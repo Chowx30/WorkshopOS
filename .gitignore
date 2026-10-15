@@ -62,6 +62,13 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 
+# Ignore static files generated for deployment.
+/staticfiles/
+
+# Ignore uploaded files while keeping the media directory in Git.
+/media/*
+!/media/.gitkeep
+
 # Flask stuff:
 instance/
 .webassets-cache

@@ -1,0 +1,31 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<header class="app-topbar">
+    <nav class="navbar workspace-navbar" aria-label="Top navigation">
+        <div class="topbar-leading d-flex align-items-center flex-grow-1">
+            <button class="icon-button menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#workshopSidebar" aria-controls="workshopSidebar" aria-label="Open navigation">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#menu"></use></svg>
+            </button>
+            <span class="brand-name mobile-brand d-sm-none">Workshop<span>OS</span></span>
+            {# Search is a visual placeholder and does not submit requests. #}
+            <div class="search-shell d-none d-sm-flex align-items-center">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
+                <input class="form-control" type="search" placeholder="Search jobs, customers, vehicles, invoices..." aria-label="Search workspace (preview only)" disabled>
+            </div>
+        </div>
+        <div class="topbar-actions d-flex align-items-center">
+            <button class="icon-button notification-button" type="button" aria-label="Notifications (preview only)" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#bell"></use></svg>
+            </button>
+            {# The profile is display-only in this foundation preview. #}
+            <div class="profile-summary d-flex align-items-center" aria-label="Sample workspace profile">
+                <span class="profile-avatar" aria-hidden="true">IK</span>
+                <div class="profile-copy">
+                    <span class="profile-name">Ibrahim Khan</span>
+                    <span class="profile-caption">Workshop workspace</span>
+                </div>
+                <svg class="ui-icon profile-chevron" aria-hidden="true"><use href="{{ workshop_icons }}#chevron-down"></use></svg>
+            </div>
+        </div>
+    </nav>
+</header>

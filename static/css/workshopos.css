@@ -1,0 +1,278 @@
+/* Shared colors and dimensions follow the finalized WorkshopOS reference. */
+:root {
+    --wo-ink: #111432;
+    --wo-muted: #7d8bad;
+    --wo-indigo: #5c57e8;
+    --wo-lavender: #efeeff;
+    --wo-line: #e7edf7;
+    --wo-workspace: #f4f7fc;
+    --wo-sidebar-width: 224px;
+    --wo-shell-gutter: 32px;
+    --bs-body-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --bs-body-color: var(--wo-ink);
+}
+
+body {
+    min-width: 320px;
+    margin: 0;
+    background: #eaf1fb;
+    -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+    width: calc(100% - 64px);
+    max-width: 1600px;
+    min-height: calc(100svh - 64px);
+    margin: var(--wo-shell-gutter) auto;
+    overflow: clip;
+    background: var(--wo-workspace);
+    border: 1px solid #fff;
+    border-radius: 20px;
+    box-shadow: 0 18px 60px rgb(97 128 177 / 9%);
+}
+
+.workspace-main {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 66px);
+    margin-left: var(--wo-sidebar-width);
+}
+
+.ui-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.brand-mark {
+    position: relative;
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+}
+
+.brand-mark::before,
+.brand-mark::after,
+.brand-mark > span {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    content: "";
+}
+
+.brand-mark::before { top: 0; left: 0; background: #51479f; }
+.brand-mark > span { top: 7px; left: 7px; background: #7065cc; }
+.brand-mark::after { right: 0; bottom: 0; background: #8c83ee; }
+
+.brand-name {
+    color: var(--wo-ink);
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -.85px;
+    white-space: nowrap;
+}
+
+.brand-name > span,
+.workspace-note-title > span { color: var(--wo-indigo); font-weight: 400; }
+
+/* Bootstrap controls the mobile drawer; its inner panel supplies the desktop surface. */
+.app-sidebar { --bs-offcanvas-width: 272px; }
+
+.sidebar-inner {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    background: linear-gradient(160deg, #fbfcff, #f5f8fe);
+    border-right: 1px solid var(--wo-line);
+}
+
+.sidebar-header { min-height: 86px; padding: 20px 23px; gap: 12px; }
+.sidebar-brand { gap: 11px; }
+.sidebar-header .btn-close { width: 12px; height: 12px; }
+
+.sidebar-navigation {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    padding: 2px 15px;
+    overflow-y: auto;
+}
+
+.sidebar-link {
+    display: flex;
+    width: 100%;
+    min-height: 46px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 15px;
+    background: transparent;
+    border: 0;
+    border-radius: 11px;
+    color: #6d7fa6;
+    font-size: 13px;
+    font-weight: 450;
+    text-align: left;
+}
+
+.sidebar-link:disabled { opacity: 1; cursor: default; }
+.sidebar-link.is-active { background: var(--wo-lavender); color: #5551e7; font-weight: 550; }
+.sidebar-link .ui-icon { width: 21px; height: 21px; }
+.sidebar-footer { flex-shrink: 0; padding: 18px 16px; }
+
+.workspace-note {
+    padding: 17px;
+    background: rgb(255 255 255 / 85%);
+    border: 1px solid #edf1f9;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgb(76 101 144 / 2%);
+}
+
+.workspace-note > .ui-icon { width: 25px; height: 25px; margin-bottom: 11px; color: var(--wo-indigo); }
+.workspace-note-title { margin: 0 0 5px; font-size: 13px; font-weight: 650; }
+.workspace-note-copy { max-width: 150px; margin: 0; color: var(--wo-muted); font-size: 12px; line-height: 1.6; }
+
+.app-topbar {
+    position: sticky;
+    z-index: 1010;
+    top: var(--wo-shell-gutter);
+    background: rgb(250 252 255 / 96%);
+    border-bottom: 1px solid var(--wo-line);
+    border-top-right-radius: 20px;
+}
+
+.workspace-navbar { min-height: 74px; flex-wrap: nowrap; gap: 20px; padding: 13px 24px; }
+.topbar-leading { min-width: 0; gap: 14px; }
+.search-shell { width: 100%; max-width: 464px; min-width: 0; padding: 0 14px; background: #edf1f8; border-radius: 11px; }
+.search-shell > .ui-icon { width: 18px; height: 18px; color: #7889ad; }
+
+.search-shell .form-control {
+    min-width: 0;
+    height: 37px;
+    padding: 8px 0 8px 13px;
+    background: transparent;
+    border: 0;
+    color: var(--wo-muted);
+    font-size: 12px;
+    box-shadow: none;
+}
+
+.search-shell .form-control:disabled { opacity: 1; background: transparent; }
+.search-shell .form-control::placeholder { opacity: 1; color: #8291b1; }
+.topbar-actions { flex-shrink: 0; gap: 18px; }
+
+.icon-button {
+    display: inline-grid;
+    width: 36px;
+    height: 38px;
+    flex-shrink: 0;
+    place-items: center;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    color: #7989af;
+}
+
+.icon-button:disabled { opacity: 1; cursor: default; }
+.menu-toggle:hover { background: var(--wo-lavender); color: var(--wo-indigo); }
+.profile-summary { gap: 10px; padding-left: 19px; border-left: 1px solid #edf0f7; }
+.profile-avatar { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; background: #e9e4df; border: 3px solid white; border-radius: 50%; color: #68625c; font-size: 10px; font-weight: 650; }
+.profile-copy { display: flex; flex-direction: column; gap: 2px; }
+.profile-name { color: var(--wo-ink); font-size: 12px; font-weight: 650; }
+.profile-caption { color: var(--wo-muted); font-size: 11px; }
+.profile-chevron { width: 17px; height: 17px; margin-left: 7px; color: #6e7fab; }
+
+.page-content { min-width: 0; flex: 1; padding: 25px 24px 22px; }
+.page-heading { align-items: center; gap: 22px; margin-bottom: 24px; }
+.page-heading h1 { margin: 0; color: #11132f; font-size: clamp(25px, 2.2vw, 31px); font-weight: 700; letter-spacing: -.9px; line-height: 1.25; }
+.page-subtitle { margin: 5px 0 0; color: var(--wo-muted); font-size: 14px; line-height: 1.65; }
+.page-actions { flex-shrink: 0; }
+.preview-badge { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; background: #eeedff; border: 1px solid #e3e0fd; border-radius: 8px; color: #655fcb; font-size: 11px; font-weight: 550; }
+.preview-badge > span { width: 6px; height: 6px; background: #847aea; border-radius: 50%; }
+
+/* Keep shared card styling separate from each page's content. */
+.workspace-card { background: #fff; border: 1px solid #eaf0f8; border-radius: 15px; box-shadow: 0 5px 24px rgb(64 85 128 / 3%); }
+.workspace-card .card-header { gap: 12px; padding: 20px 22px; background: transparent; border: 0; }
+.card-icon { width: 40px; height: 40px; flex-shrink: 0; background: var(--wo-lavender); border-radius: 11px; color: var(--wo-indigo); }
+.workspace-card h2 { margin: 0 0 4px; color: var(--wo-ink); font-size: 15px; font-weight: 650; }
+.workspace-card .card-header p { margin: 0; color: var(--wo-muted); font-size: 12px; }
+.card-kicker { color: #94a0bc; font-size: 10px; font-weight: 550; letter-spacing: 1.3px; text-transform: uppercase; }
+
+/* This empty preview surface demonstrates the layout without dashboard features. */
+.preview-canvas {
+    display: grid;
+    min-height: 400px;
+    place-items: center;
+    margin: 0 22px 22px;
+    padding: 45px 24px;
+    background: radial-gradient(ellipse at 50% 25%, #efedff 0, transparent 65%), #fafbff;
+    border: 1px dashed #dce2f1;
+    border-radius: 11px;
+    text-align: center;
+}
+
+.preview-message { max-width: 360px; }
+.preview-brand-tile { display: grid; width: 70px; height: 70px; place-items: center; margin: 0 auto 24px; background: rgb(255 255 255 / 90%); border: 1px solid #e5e2fa; border-radius: 20px; box-shadow: 0 8px 25px rgb(102 88 196 / 8%); }
+.preview-brand-tile .brand-mark { transform: scale(1.16); }
+.preview-message h3 { margin: 0 0 10px; color: var(--wo-ink); font-size: 23px; font-weight: 650; letter-spacing: -.6px; }
+.preview-message p { max-width: 280px; margin: 0 auto; color: var(--wo-muted); font-size: 13px; line-height: 1.8; }
+.preview-caption { display: inline-block; margin-top: 25px; color: #959fba; font-size: 11px; }
+.content-footer { margin: 20px 2px 0; color: #96a1bb; font-size: 11px; }
+
+.skip-link { position: fixed; z-index: 1100; top: -60px; left: 16px; padding: 10px 16px; background: white; border: 2px solid var(--wo-indigo); border-radius: 8px; color: var(--wo-ink); }
+.skip-link:focus { top: 12px; }
+.menu-toggle:focus-visible { outline: 2px solid var(--wo-indigo); outline-offset: 3px; }
+
+/* Align the fixed sidebar with the centered outer frame on wide displays. */
+@media (min-width: 992px) {
+    .app-sidebar { position: fixed; z-index: 1020; top: var(--wo-shell-gutter); bottom: var(--wo-shell-gutter); left: max(32px, calc((100vw - 1600px) / 2)); width: var(--wo-sidebar-width); }
+    .sidebar-inner { border-top-left-radius: 20px; border-bottom-left-radius: 20px; }
+}
+
+/* Remove the outer frame when the sidebar becomes a Bootstrap mobile drawer. */
+@media (max-width: 991.98px) {
+    body { background: var(--wo-workspace); }
+    .app-shell { width: 100%; min-height: 100svh; margin: 0; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+    .workspace-main { min-height: 100svh; margin-left: 0; }
+    .app-topbar { top: 0; border-radius: 0; }
+    .workspace-navbar { padding-right: 20px; padding-left: 20px; }
+    .offcanvas-backdrop.show { background: #1b2448; opacity: .28; }
+    .sidebar-header { padding-right: 18px; }
+}
+
+@media (max-width: 767.98px) {
+    .profile-copy { display: none; }
+    .profile-chevron { display: none; }
+    .profile-summary { padding-left: 14px; }
+    .topbar-actions { gap: 12px; }
+    .page-content { padding: 24px 20px; }
+    .page-heading { align-items: flex-start; flex-direction: column; gap: 13px; }
+}
+
+@media (max-width: 575.98px) {
+    .workspace-navbar { min-height: 70px; gap: 12px; padding: 12px 16px; }
+    .topbar-leading { gap: 9px; }
+    .mobile-brand { font-size: 18px; }
+    .topbar-actions { gap: 7px; }
+    .profile-summary { padding-left: 10px; }
+    .icon-button { width: 32px; }
+    .page-content { padding: 24px 16px; }
+    .page-heading h1 { font-size: 26px; }
+    .page-subtitle { font-size: 13px; }
+    .workspace-card .card-header { padding: 18px 16px; }
+    .preview-canvas { min-height: 330px; margin: 0 14px 14px; padding: 35px 20px; }
+    .preview-message h3 { font-size: 21px; }
+    .preview-brand-tile { width: 64px; height: 64px; border-radius: 18px; }
+}

@@ -1,0 +1,60 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+{# Use a fixed desktop sidebar and Bootstrap's slide-out menu on smaller screens. #}
+<aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="workshopSidebar" aria-labelledby="sidebarTitle">
+    <div class="sidebar-inner">
+        <div class="sidebar-header d-flex align-items-center">
+            <div class="sidebar-brand d-flex align-items-center" id="sidebarTitle">
+                <span class="brand-mark" aria-hidden="true"><span></span></span>
+                <span class="brand-name">Workshop<span>OS</span></span>
+            </div>
+            <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#workshopSidebar" aria-label="Close navigation"></button>
+        </div>
+        {# Navigation is display-only until real module routes are added. #}
+        <nav class="sidebar-navigation" aria-label="Workshop navigation preview">
+            <button class="sidebar-link is-active" type="button" aria-current="page" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
+                <span>Dashboard</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
+                <span>Jobs / Service</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
+                <span>Customers</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
+                <span>Vehicles</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#box"></use></svg>
+                <span>Inventory</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg>
+                <span>Invoicing</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#chart"></use></svg>
+                <span>Reports</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg>
+                <span>Users</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#settings"></use></svg>
+                <span>Settings</span>
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="workspace-note">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#shield"></use></svg>
+                <p class="workspace-note-title">Workshop<span>OS</span></p>
+                <p class="workspace-note-copy">Your everyday workshop workspace.</p>
+            </div>
+        </div>
+    </div>
+</aside>
