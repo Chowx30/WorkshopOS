@@ -17,13 +17,19 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
-from django.views.generic import TemplateView
+from django.urls import include, path
+
+from accounts.views import WorkshopPreviewView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # Preview the shared layout without an app or database queries.
-    path('ui-preview/', TemplateView.as_view(template_name='foundation_preview.html'), name='ui_preview'),
+    path('accounts/', include('accounts.urls')),
+    # Restrict the existing workshop preview to the workshop_admin business role.
+    path(
+        'ui-preview/',
+        WorkshopPreviewView.as_view(),
+        name='ui_preview',
+    ),
 ]
 
 # Serve uploaded files during development when DEBUG is enabled.

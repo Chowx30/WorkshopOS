@@ -7,25 +7,34 @@
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#menu"></use></svg>
             </button>
             <span class="brand-name mobile-brand d-sm-none">Workshop<span>OS</span></span>
+            {% if not customer_workspace %}
             {# Search is a visual placeholder and does not submit requests. #}
             <div class="search-shell d-none d-sm-flex align-items-center">
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
                 <input class="form-control" type="search" placeholder="Search jobs, customers, vehicles, invoices..." aria-label="Search workspace (preview only)" disabled>
             </div>
+            {% endif %}
         </div>
         <div class="topbar-actions d-flex align-items-center">
-            <button class="icon-button notification-button" type="button" aria-label="Notifications (preview only)" disabled>
+            <button class="icon-button notification-button d-none d-sm-flex align-items-center justify-content-center" type="button" aria-label="Notifications (preview only)" disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#bell"></use></svg>
             </button>
-            {# The profile is display-only in this foundation preview. #}
-            <div class="profile-summary d-flex align-items-center" aria-label="Sample workspace profile">
-                <span class="profile-avatar" aria-hidden="true">IK</span>
+            {# Show the authenticated identity without applying business-role permissions. #}
+            <div class="profile-summary d-flex align-items-center" aria-label="Workspace profile">
+                <span class="profile-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
                 <div class="profile-copy">
-                    <span class="profile-name">Ibrahim Khan</span>
-                    <span class="profile-caption">Workshop workspace</span>
+                    <span class="profile-name">{{ user.get_full_name|default:user.get_username }}</span>
+                    <span class="profile-caption">{% if customer_workspace %}Customer workspace{% else %}Workshop workspace{% endif %}</span>
                 </div>
                 <svg class="ui-icon profile-chevron" aria-hidden="true"><use href="{{ workshop_icons }}#chevron-down"></use></svg>
             </div>
+            {% if user.is_authenticated %}
+            {# Logout changes the session, so submit a CSRF-protected POST. #}
+            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Log out</button>
+            </form>
+            {% endif %}
         </div>
     </nav>
 </header>

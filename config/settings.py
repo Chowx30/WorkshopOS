@@ -51,7 +51,16 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'accounts.apps.AccountsConfig',
 ]
+
+# Use the custom user model for Django authentication and user relationships.
+AUTH_USER_MODEL = 'accounts.User'
+
+# Use the workspace preview until dashboards have their own routes.
+LOGIN_URL = 'accounts:login'
+LOGIN_REDIRECT_URL = 'ui_preview'
+LOGOUT_REDIRECT_URL = 'accounts:login'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

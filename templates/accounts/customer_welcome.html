@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Customer welcome | WorkshopOS{% endblock %}
+{% block page_title %}Welcome back, {{ user.get_full_name|default:user.get_username }}{% endblock %}
+{% block page_subtitle %}Your WorkshopOS customer workspace.{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+{# Reuse the shared card and typography without adding dashboard data or widgets. #}
+<section class="card workspace-card" aria-labelledby="welcome-title">
+    <div class="card-header d-flex align-items-center">
+        <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+            <svg class="ui-icon"><use href="{{ workshop_icons }}#user"></use></svg>
+        </span>
+        <div>
+            <h2 id="welcome-title">Welcome to WorkshopOS</h2>
+            <p>Your customer account is ready.</p>
+        </div>
+    </div>
+    <div class="card-body px-4 pb-5">
+        <div class="preview-message mx-auto py-5 text-center">
+            <div class="preview-brand-tile" aria-hidden="true">
+                <span class="brand-mark"><span></span></span>
+            </div>
+            <h3>You're all set.</h3>
+            <p>Your customer workspace is ready.</p>
+            <span class="preview-caption">Vehicle and service tools will be available here soon.</span>
+        </div>
+    </div>
+</section>
+<div class="content-footer d-flex justify-content-between flex-wrap gap-2">
+    <span>WorkshopOS</span>
+    <span>Your workshop. One workspace.</span>
+</div>
+{% endblock %}
