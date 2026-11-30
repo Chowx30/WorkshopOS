@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit My Workshop | WorkshopOS{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% endblock %}
+{% block page_class %}workshop-page{% endblock %}
+{% block page_title %}Edit My Workshop{% endblock %}
+{% block page_subtitle %}Update the profile for {{ workshop.name }}.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Back to profile</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="workshop-form-title">
+    <div class="card-header">
+        <h2 id="workshop-form-title">Workshop details</h2>
+        <p>Keep your workshop information up to date.</p>
+    </div>
+    <div class="card-body pt-0">
+        {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+        <form method="post" action="{% url 'workshops:edit' %}">
+            {% csrf_token %}
+            {# Render only the profile fields allowed by the server-side ModelForm. #}
+            <div class="row g-4">
+                {% for field in form %}
+                <div class="{% if field.name == 'phone' or field.name == 'email' or field.name == 'area' or field.name == 'city' %}col-12 col-md-6{% else %}col-12{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+                    {% if field.errors %}
+                    <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                <button class="btn btn-primary" type="submit">Save changes</button>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

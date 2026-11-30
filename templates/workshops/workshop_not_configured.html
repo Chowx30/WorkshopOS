@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Workshop | WorkshopOS{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% endblock %}
+{% block page_class %}workshop-page{% endblock %}
+{% block page_title %}My Workshop{% endblock %}
+{% block page_subtitle %}Your workshop profile and contact details.{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+{# This state is informational and deliberately provides no workshop form. #}
+<section class="card workspace-card" aria-labelledby="workshop-missing-title">
+    <div class="card-header d-flex align-items-center">
+        <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+            <svg class="ui-icon"><use href="{{ workshop_icons }}#wrench"></use></svg>
+        </span>
+        <div><h2 id="workshop-missing-title">Workshop not configured</h2></div>
+    </div>
+    <div class="card-body pt-0">
+        <p class="workshop-description mb-0">Your account does not have a workshop configured yet. Contact your administrator for assistance.</p>
+    </div>
+</section>
+{% endblock %}

@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'accounts.apps.AccountsConfig',
+    # Load the workshop model without adding any public workshop routes.
+    'workshops.apps.WorkshopsConfig',
 ]
 
 # Use the custom user model for Django authentication and user relationships.

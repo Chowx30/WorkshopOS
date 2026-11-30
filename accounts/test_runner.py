@@ -6,9 +6,11 @@ from django.db import connections
 from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
+from workshops.models import Workshop
+
 
 class AuthenticationTestRunner(DiscoverRunner):
-    """Run accounts tests in memory without connecting to Supabase or running migrations."""
+    """Run authentication and workshop tests in memory without Supabase or migrations."""
 
     def setup_databases(self, **kwargs):
         original_connection = connections['default']
@@ -18,9 +20,9 @@ class AuthenticationTestRunner(DiscoverRunner):
         })['default']
         connections['default'] = connection
         try:
-            # Build only the existing authentication tables directly, without migration commands.
+            # Build the related model tables directly, without applying any migrations.
             with connection.schema_editor() as editor:
-                for model in (ContentType, Permission, Group, get_user_model(), Session):
+                for model in (ContentType, Permission, Group, get_user_model(), Session, Workshop):
                     editor.create_model(model)
         except Exception:
             connection.close()
