@@ -1,0 +1,42 @@
+/* Scope profile styles to these pages so the existing workspace stays unchanged. */
+.workshop-page .page-heading > div:first-child,
+.workshop-card-heading { min-width: 0; }
+
+.workshop-page .page-heading h1,
+.workshop-card-heading h2,
+.workshop-card-heading p,
+.workshop-description,
+.workshop-details dd { overflow-wrap: anywhere; }
+
+.workshop-page .card-body { padding: 0 22px 22px; }
+.workshop-description { color: var(--wo-muted); font-size: 14px; line-height: 1.8; }
+.workshop-status { display: inline-block; padding: 5px 10px; background: var(--wo-lavender); border-radius: 7px; color: var(--wo-indigo); font-size: 12px; font-weight: 550; }
+.workshop-status-inactive { background: var(--wo-workspace); color: #687595; }
+.workshop-details dt { margin-bottom: 5px; color: var(--wo-muted); font-size: 12px; font-weight: 500; }
+.workshop-details dd { margin-bottom: 20px; color: var(--wo-ink); font-size: 14px; line-height: 1.7; }
+.workshop-details dd:last-child { margin-bottom: 0; }
+
+/* Reuse the shared indigo accent for Bootstrap buttons and input focus. */
+.workshop-page .btn-primary {
+    --bs-btn-bg: var(--wo-indigo);
+    --bs-btn-border-color: var(--wo-indigo);
+    --bs-btn-hover-bg: #4e49d2;
+    --bs-btn-hover-border-color: #4e49d2;
+    --bs-btn-active-bg: #4540c1;
+    --bs-btn-active-border-color: #4540c1;
+    --bs-btn-focus-shadow-rgb: 92, 87, 232;
+}
+
+.workshop-page .btn { padding: 9px 15px; border-radius: 9px; font-size: 13px; }
+.workshop-page .btn-outline-secondary { --bs-btn-color: #687595; --bs-btn-border-color: #dce3ef; }
+.workshop-page .form-label { color: var(--wo-ink); font-size: 13px; font-weight: 550; }
+.workshop-page .form-control { padding: 10px 12px; border-color: #dce3ef; border-radius: 9px; color: var(--wo-ink); font-size: 14px; }
+.workshop-page .form-control:focus { border-color: var(--wo-indigo); box-shadow: 0 0 0 3px rgb(92 87 232 / 12%); }
+.workshop-page .form-control[aria-invalid="true"] { border-color: var(--bs-danger); }
+.workshop-page textarea { resize: vertical; }
+.workshop-required { color: #687595; font-size: 12px; font-weight: 400; }
+
+/* Match the shared card gutters when the layout switches to phone sizes. */
+@media (max-width: 575.98px) {
+    .workshop-page .card-body { padding-right: 16px; padding-left: 16px; }
+}

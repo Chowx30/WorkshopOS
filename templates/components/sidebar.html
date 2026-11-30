@@ -10,7 +10,7 @@
             </div>
             <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#workshopSidebar" aria-label="Close navigation"></button>
         </div>
-        {# Navigation is display-only until real module routes are added. #}
+        {# Enable workshop profiles while future module destinations stay disabled. #}
         <nav class="sidebar-navigation" aria-label="{% if customer_workspace %}Customer{% else %}Workshop{% endif %} navigation preview">
             {% if customer_navigation %}
             {# Keep future customer destinations disabled on the temporary welcome page. #}
@@ -21,10 +21,16 @@
             </button>
             {% endfor %}
             {% else %}
-            <button class="sidebar-link is-active" type="button" aria-current="page" disabled>
+            <button class="sidebar-link{% if not workshop_navigation %} is-active{% endif %}" type="button"{% if not workshop_navigation %} aria-current="page"{% endif %} disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
                 <span>Dashboard</span>
             </button>
+            {% if user.is_authenticated and user.role == 'workshop_admin' %}
+            <a class="sidebar-link text-decoration-none{% if workshop_navigation %} is-active{% endif %}" href="{% url 'workshops:profile' %}"{% if workshop_navigation %} aria-current="page"{% endif %}>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
+                <span>My Workshop</span>
+            </a>
+            {% endif %}
             <button class="sidebar-link" type="button" disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
                 <span>Jobs / Service</span>

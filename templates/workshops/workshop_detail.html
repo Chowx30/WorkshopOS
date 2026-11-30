@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Workshop | WorkshopOS{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% endblock %}
+{% block page_class %}workshop-page{% endblock %}
+{% block page_title %}My Workshop{% endblock %}
+{% block page_subtitle %}Your workshop profile and contact details.{% endblock %}
+{% block page_actions %}
+<a class="btn btn-primary" href="{% url 'workshops:edit' %}">Edit profile</a>
+{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<div class="row g-4">
+    <div class="col-12">
+        <section class="card workspace-card" aria-labelledby="workshop-overview-title">
+            <div class="card-header d-flex align-items-center flex-wrap">
+                <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true">
+                    <svg class="ui-icon"><use href="{{ workshop_icons }}#wrench"></use></svg>
+                </span>
+                <div class="workshop-card-heading">
+                    <h2 id="workshop-overview-title">{{ workshop.name }}</h2>
+                    <p>Your workshop's profile at a glance.</p>
+                </div>
+                <span class="workshop-status ms-sm-auto{% if not workshop.is_active %} workshop-status-inactive{% endif %}">{% if workshop.is_active %}Active{% else %}Inactive{% endif %}</span>
+            </div>
+            <div class="card-body pt-0">
+                <p class="workshop-description mb-0">{{ workshop.description|default:'No description added yet.'|linebreaksbr }}</p>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-md-6">
+        <section class="card workspace-card h-100" aria-labelledby="workshop-contact-title">
+            <div class="card-header"><h2 id="workshop-contact-title">Contact details</h2></div>
+            <div class="card-body pt-0">
+                <dl class="workshop-details mb-0">
+                    <dt>Phone</dt><dd>{{ workshop.phone|default:'Not added' }}</dd>
+                    <dt>Email</dt><dd>{{ workshop.email|default:'Not added' }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-md-6">
+        <section class="card workspace-card h-100" aria-labelledby="workshop-location-title">
+            <div class="card-header"><h2 id="workshop-location-title">Location</h2></div>
+            <div class="card-body pt-0">
+                <dl class="workshop-details mb-0">
+                    <dt>Address</dt><dd>{{ workshop.address|default:'Not added'|linebreaksbr }}</dd>
+                    <dt>Area</dt><dd>{{ workshop.area|default:'Not added' }}</dd>
+                    <dt>City</dt><dd>{{ workshop.city|default:'Not added' }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
