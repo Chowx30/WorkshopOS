@@ -26,6 +26,7 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     # Each workshop view checks the user's role and ownership before returning data.
     path('workshops/', include('workshops.urls')),
+    path('inventory/', include('inventory.urls')),
     # Restrict the existing workshop preview to the workshop_admin business role.
     path(
         'ui-preview/',

@@ -8,11 +8,21 @@
             </button>
             <span class="brand-name mobile-brand d-sm-none">Workshop<span>OS</span></span>
             {% if not customer_workspace %}
-            {# Search is a visual placeholder and does not submit requests. #}
+            {% if inventory_navigation %}
+            {# Inventory search uses the same scoped list view and preserves active filters. #}
+            <form class="search-shell d-none d-sm-flex align-items-center" method="get" action="{% url 'inventory:list' %}" role="search" aria-label="Inventory navigation search">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
+                <input class="form-control" type="search" name="q" value="{{ request.GET.q }}" maxlength="255" placeholder="Search parts, part no, brand, category..." aria-label="Search inventory from navigation">
+                {% for key, value in request.GET.items %}{% if key == 'status' or key == 'category' or key == 'brand' or key == 'location' or key == 'recent' or key == 'sort' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+                <button class="inventory-topbar-submit" type="submit" aria-label="Submit inventory search">↵</button>
+            </form>
+            {% else %}
+            {# Other workspace searches remain visual placeholders. #}
             <div class="search-shell d-none d-sm-flex align-items-center">
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
                 <input class="form-control" type="search" placeholder="Search jobs, customers, vehicles, invoices..." aria-label="Search workspace (preview only)" disabled>
             </div>
+            {% endif %}
             {% endif %}
         </div>
         <div class="topbar-actions d-flex align-items-center">

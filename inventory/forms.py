@@ -1,0 +1,45 @@
+from django import forms
+
+from .models import InventoryItem
+
+
+class InventoryItemForm(forms.ModelForm):
+    class Meta:
+        model = InventoryItem
+        # Workshop ownership and timestamps are never editable form inputs.
+        fields = ('part_name', 'part_number', 'category', 'brand', 'description', 'quantity', 'reorder_level', 'target_stock', 'unit_price', 'storage_location')
+        widgets = {'description': forms.Textarea(attrs={'rows': 3})}
+        labels = {'unit_price': 'Unit price (BDT)'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+        self.fields['unit_price'].widget.attrs['step'] = '0.01'
+
+
+class InventoryFilterForm(forms.Form):
+    q = forms.CharField(required=False, max_length=255, label='Search inventory', widget=forms.TextInput(attrs={'type': 'search', 'placeholder': 'Search parts, numbers, brands or categories'}))
+    status = forms.ChoiceField(required=False, choices=[('all', 'All Items'), ('in_stock', 'In Stock'), ('low_stock', 'Low Stock'), ('out_of_stock', 'Out of Stock')])
+    category = forms.ChoiceField(required=False)
+    brand = forms.ChoiceField(required=False)
+    location = forms.ChoiceField(required=False, label='Storage location')
+    recent = forms.BooleanField(required=False, label='Added in the last 7 days')
+    sort = forms.ChoiceField(required=False, choices=[
+        ('part_name', 'Part Name (A–Z)'), ('-part_name', 'Part Name (Z–A)'),
+        ('quantity', 'Stock (Low–High)'), ('-quantity', 'Stock (High–Low)'),
+        ('unit_price', 'Price (Low–High)'), ('-unit_price', 'Price (High–Low)'),
+    ])
+
+    def __init__(self, *args, queryset=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        queryset = queryset if queryset is not None else InventoryItem.objects.none()
+        # Filter options come only from the authenticated workshop's inventory.
+        for name, field_name, label in (
+            ('category', 'category', 'All Categories'), ('brand', 'brand', 'All Brands'),
+            ('location', 'storage_location', 'All Locations'),
+        ):
+            values = queryset.exclude(**{field_name: ''}).order_by(field_name).values_list(field_name, flat=True).distinct()
+            self.fields[name].choices = [('', label), *((value, value) for value in values)]
+        for name, field in self.fields.items():
+            field.widget.attrs['class'] = 'form-check-input' if name == 'recent' else ('form-control' if name == 'q' else 'form-select')

@@ -47,9 +47,52 @@ Run model and authentication tests without accessing Supabase or applying migrat
 
 ```sh
 .venv/bin/python manage.py check
-.venv/bin/python manage.py test workshops accounts --testrunner=accounts.test_runner.AuthenticationTestRunner
+.venv/bin/python manage.py test inventory workshops accounts --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
 The test runner builds temporary tables directly in in-memory SQLite. These tests
 do not verify PostgreSQL-specific behavior. The My Workshop pages use the existing
 one-to-one owner relationship and require no model changes or new migrations.
+
+## Inventory management
+
+Workshop administrators can list inventory at `/inventory/`, add an item at
+`/inventory/add/`, edit it at `/inventory/<pk>/edit/`, and export matching items at
+`/inventory/export/`. The module uses only the existing accounts and workshops
+apps. Every lookup and filter option is scoped to `request.user.workshop`.
+Other roles receive 403, anonymous visitors go to login, and cross-workshop item
+IDs return 404. An administrator without a workshop gets an informational state.
+
+`InventoryItem.workshop` is a protected foreign key with reverse access through
+`workshop.inventory_items`. Part name and part number are required. Category,
+brand, description, and storage location are optional. Quantities and prices
+cannot be negative; target stock may be absent or zero. Part numbers are unique
+within a workshop after ignoring case and surrounding spaces. Separate workshops
+can use the same part number. No ownership or timestamp fields are form inputs.
+
+Stock status is derived: zero is Out of Stock, a positive quantity at or below
+the reorder level is Low Stock, and a higher quantity is In Stock. Item value is
+quantity multiplied by unit price. Overview totals cover the entire workshop,
+independently of filters, and use Decimal arithmetic on streamed quantity/price
+values so both PostgreSQL and SQLite preserve cents without float calculations.
+
+The directory searches part name, part number, category, and brand; it filters by
+stock status, category, brand, location, and items added in the last seven days.
+Name, quantity, and price sorting is available in either direction. Pagination
+shows ten records and preserves query parameters. CSV export uses the same filters
+and sorting, exports all matching pages, and prefixes potentially dangerous text
+cells with an apostrophe to prevent spreadsheet formula execution. Stored text
+is unchanged by export. Supplier and stock-movement features remain unavailable.
+
+The inventory toolbar follows the approved reference with real stock-count badges,
+compact cards, and numbered pagination. More Filters opens sorting and the recent
+checkbox; the search icon submits the search and selected category/brand/location.
+The top navigation search also searches inventory while preserving active filters.
+
+Migration `inventory/0001_initial.py` is generated but has not been applied to
+Supabase. Inspect and apply it manually when ready:
+
+```sh
+.venv/bin/python manage.py migrate inventory --plan
+.venv/bin/python manage.py migrate inventory
+```
