@@ -54,6 +54,8 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     # Load the workshop model without adding any public workshop routes.
     'workshops.apps.WorkshopsConfig',
+    # Register workshop customer records separately from authentication accounts.
+    'customers.apps.CustomersConfig',
 ]
 
 # Use the custom user model for Django authentication and user relationships.
