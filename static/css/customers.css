@@ -1,0 +1,64 @@
+/* Use the existing WorkshopOS tokens and cards for every customer page. */
+.customer-page .page-subtitle,
+.customer-page .page-heading h1,
+.customer-identity,
+.customer-name-link,
+.customer-notes { overflow-wrap: anywhere; }
+
+.customer-search { width: min(100%, 440px); }
+.customer-search .form-control { min-width: 0; }
+.customer-search-summary { padding: 0 22px 18px; color: #687595; font-size: 13px; overflow-wrap: anywhere; }
+.customer-search-summary a { margin-left: 8px; color: var(--wo-indigo); }
+.customer-table { --bs-table-bg: transparent; --bs-table-border-color: var(--wo-line); color: var(--wo-ink); font-size: 13px; }
+.customer-table th, .customer-table td { padding: 16px 22px; }
+.customer-table thead th { background: #f8faff; color: #687595; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.customer-table tbody tr:last-child > * { border-bottom: 0; }
+.customer-table tbody tr:hover { background: #fbfcff; }
+.customer-table tbody th { min-width: 180px; max-width: 320px; font-weight: 550; }
+.customer-table td { max-width: 280px; overflow-wrap: anywhere; }
+/* Keep hidden table labels inside the scroll container on narrow screens. */
+.customer-page .table-responsive { position: relative; }
+.customer-directory-table { min-width: 760px; }
+.customer-directory-table td:nth-child(2) { white-space: nowrap; }
+.customer-name-link { color: var(--wo-ink); text-decoration: none; }
+.customer-name-link:hover, .customer-action:hover { color: var(--wo-indigo); text-decoration: underline; }
+.customer-action { color: var(--wo-indigo); font-size: 12px; font-weight: 550; text-decoration: none; }
+.customer-empty { padding: 28px 22px; text-align: center; }
+.customer-empty h3 { color: var(--wo-ink); font-size: 18px; }
+.customer-empty p, .customer-pagination { color: #687595; font-size: 13px; }
+.customer-empty p { margin: 8px 0 0; }
+.customer-pagination { padding: 18px 22px; border-top: 1px solid var(--wo-line); }
+.customer-page .form-select { padding: 10px 36px 10px 12px; border-color: #dce3ef; border-radius: 9px; color: var(--wo-ink); font-size: 14px; }
+.customer-page .form-select:focus { border-color: var(--wo-indigo); box-shadow: 0 0 0 3px rgb(92 87 232 / 12%); }
+.customer-page .form-select[aria-invalid="true"] { border-color: var(--bs-danger); }
+
+/* Keep profile identity and contact information flexible on narrow screens. */
+.customer-profile-header .card-body { padding-top: 24px; }
+.customer-avatar { display: grid; width: 64px; height: 64px; flex-shrink: 0; place-items: center; background: var(--wo-lavender); border: 1px solid #e3e0fd; border-radius: 18px; color: var(--wo-indigo); font-size: 25px; font-weight: 600; }
+.customer-identity { min-width: 0; flex-basis: 240px; }
+.customer-reference { margin: 0 0 6px; color: #687595; font-size: 11px; }
+.workspace-card .customer-identity h2 { margin-bottom: 8px; font-size: 23px; letter-spacing: -.4px; }
+.customer-contact-line { color: #687595; font-size: 13px; }
+.customer-since { display: flex; flex-direction: column; gap: 7px; padding: 6px 0; color: #687595; font-size: 12px; }
+.customer-since strong { color: var(--wo-ink); font-size: 13px; font-weight: 550; }
+.customer-tabs { gap: 8px; padding: 0 22px; border-top: 1px solid var(--wo-line); }
+.customer-tab { padding: 15px 12px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: #687595; font-size: 13px; text-decoration: none; }
+.customer-tab.is-active { border-bottom-color: var(--wo-indigo); color: var(--wo-indigo); font-weight: 550; }
+.customer-tab:disabled { color: #929db5; cursor: default; }
+.customer-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
+.customer-overview-grid > div { min-width: 0; }
+.customer-records-empty { padding: 20px 0; color: #687595; font-size: 13px; text-align: center; }
+.customer-table .customer-records-empty { padding: 30px 22px; }
+.customer-notes { color: #687595; font-size: 14px; line-height: 1.9; }
+#customer-overview { scroll-margin-top: 120px; }
+
+@media (max-width: 575.98px) {
+    .customer-search { width: 100%; }
+    .customer-tabs { gap: 0; padding-right: 8px; padding-left: 8px; }
+    .customer-tab { padding: 13px 9px; font-size: 12px; }
+    .customer-profile-header .card-body { padding-top: 20px; }
+    .customer-overview-grid { grid-template-columns: minmax(0, 1fr); }
+    .customer-contact-divider { display: none; }
+    .customer-contact-line { flex-direction: column; }
+    .customer-search-summary { padding-right: 16px; padding-left: 16px; }
+}

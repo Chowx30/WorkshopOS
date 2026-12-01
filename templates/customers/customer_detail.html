@@ -1,0 +1,71 @@
+{% extends 'customers/base.html' %}
+{% load static %}
+
+{% block title %}{{ customer.full_name }} | WorkshopOS{% endblock %}
+{% block page_title %}Customer Profile{% endblock %}
+{% block page_subtitle %}Contact details, workshop notes, and customer records.{% endblock %}
+{% block page_actions %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{% url 'customers:list' %}">All customers</a><a class="btn btn-primary" href="{% url 'customers:edit' customer.pk %}">Edit Customer</a></div>{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as customer_icons %}
+<section class="card workspace-card customer-profile-header" aria-labelledby="customer-name">
+    <div class="card-body d-flex align-items-center flex-wrap gap-3">
+        <span class="customer-avatar" aria-hidden="true">{{ customer.full_name|first|upper }}</span>
+        <div class="customer-identity flex-grow-1">
+            <p class="customer-reference">Customer #{{ customer.pk }}</p>
+            <h2 id="customer-name">{{ customer.full_name }}</h2>
+            <div class="customer-contact-line d-flex flex-wrap gap-2"><span>{{ customer.phone }}</span>{% if customer.email %}<span class="customer-contact-divider" aria-hidden="true">·</span><span>{{ customer.email }}</span>{% endif %}</div>
+        </div>
+        <div class="customer-since"><span>Customer since</span><strong>{{ customer.created_at|date:'M j, Y' }}</strong></div>
+    </div>
+    <nav class="customer-tabs d-flex flex-wrap" aria-label="Customer profile sections">
+        <a class="customer-tab is-active" href="#customer-overview" aria-current="location">Overview</a>
+        {# Future-module tabs stay disabled until their records and actions exist. #}
+        <button class="customer-tab" type="button" disabled>Vehicles</button>
+        <button class="customer-tab" type="button" disabled>Service History</button>
+        <button class="customer-tab" type="button" disabled>Billing</button>
+    </nav>
+</section>
+
+<div class="row g-4 mt-0">
+    <div class="col-12 col-xl-8 d-flex flex-column gap-4">
+        <section class="card workspace-card" id="customer-overview" aria-labelledby="overview-title">
+            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#user"></use></svg></span><div><h2 id="overview-title">Overview</h2><p>Customer contact information</p></div></div>
+            <div class="card-body pt-0">
+                <dl class="workshop-details customer-overview-grid mb-0">
+                    <div><dt>Full name</dt><dd>{{ customer.full_name }}</dd></div>
+                    <div><dt>Phone</dt><dd>{{ customer.phone }}</dd></div>
+                    <div><dt>Email</dt><dd>{{ customer.email|default:'Not added' }}</dd></div>
+                    <div><dt>Preferred contact</dt><dd>{{ customer.get_preferred_contact_method_display|default:'Not specified' }}</dd></div>
+                    <div><dt>Address</dt><dd>{{ customer.address|default:'Not added'|linebreaksbr }}</dd></div>
+                    <div><dt>City</dt><dd>{{ customer.city|default:'Not added' }}</dd></div>
+                </dl>
+            </div>
+        </section>
+        <section class="card workspace-card" aria-labelledby="vehicles-title">
+            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#car"></use></svg></span><h2 id="vehicles-title">Vehicles</h2></div>
+            <div class="card-body pt-0"><p class="customer-records-empty mb-0">No records available</p></div>
+        </section>
+        <section class="card workspace-card" aria-labelledby="activity-title">
+            <div class="card-header"><h2 id="activity-title">Recent Service Activity</h2></div>
+            <div class="table-responsive">
+                <table class="table customer-table mb-0"><caption class="visually-hidden">Recent customer service activity</caption><thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col">Vehicle</th><th scope="col">Status</th></tr></thead><tbody><tr><td class="customer-records-empty" colspan="4">No records available</td></tr></tbody></table>
+            </div>
+        </section>
+        <section class="card workspace-card" aria-labelledby="jobs-title">
+            <div class="card-header"><h2 id="jobs-title">Open Jobs</h2></div>
+            <div class="card-body pt-0"><p class="customer-records-empty mb-0">No records available</p></div>
+        </section>
+    </div>
+    <aside class="col-12 col-xl-4 d-flex flex-column gap-4" aria-label="Customer notes and billing">
+        <section class="card workspace-card" aria-labelledby="notes-title">
+            <div class="card-header d-flex align-items-center justify-content-between"><h2 id="notes-title">Customer Notes</h2><a class="customer-action" href="{% url 'customers:edit' customer.pk %}#id_notes">Edit notes</a></div>
+            <div class="card-body pt-0"><p class="customer-notes mb-0">{{ customer.notes|default:'No notes added yet.'|linebreaksbr }}</p></div>
+        </section>
+        <section class="card workspace-card" aria-labelledby="billing-title">
+            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#invoice"></use></svg></span><h2 id="billing-title">Billing Snapshot</h2></div>
+            <div class="card-body pt-0"><p class="customer-records-empty mb-0">No records available</p></div>
+        </section>
+    </aside>
+</div>
+{% endblock %}

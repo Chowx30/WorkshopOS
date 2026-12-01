@@ -1,0 +1,52 @@
+{% extends 'customers/base.html' %}
+
+{% block title %}Customers | WorkshopOS{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block page_subtitle %}Your workshop's customers and contact information.{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'customers:add' %}">Add Customer</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="customers-title">
+    <div class="card-header d-flex align-items-center flex-wrap justify-content-between">
+        <div><h2 id="customers-title">Customer directory</h2><p>{{ paginator.count }} customer{{ paginator.count|pluralize }}{% if search_query %} found{% endif %}</p></div>
+        <form class="customer-search" method="get" action="{% url 'customers:list' %}" role="search">
+            <label class="visually-hidden" for="{{ search_form.q.id_for_label }}">{{ search_form.q.label }}</label>
+            <div class="d-flex gap-2">{{ search_form.q }}<button class="btn btn-primary" type="submit">Search</button></div>
+            {% if search_form.q.errors %}<div class="invalid-feedback d-block" id="{{ search_form.q.auto_id }}_error">{% for error in search_form.q.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+        </form>
+    </div>
+    {% if search_query %}<div class="customer-search-summary">Results for “{{ search_query }}” <a href="{% url 'customers:list' %}">Clear search</a></div>{% endif %}
+    {% if customers %}
+    <div class="table-responsive">
+        <table class="table customer-table customer-directory-table align-middle mb-0">
+            <caption class="visually-hidden">Customers registered with your workshop</caption>
+            <thead><tr><th scope="col">Customer name</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Customer since</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <th scope="row"><a class="customer-name-link" href="{% url 'customers:detail' customer.pk %}">{{ customer.full_name }}</a></th>
+                    <td>{{ customer.phone }}</td><td>{{ customer.email|default:'Not added' }}</td><td class="text-nowrap">{{ customer.created_at|date:'M j, Y' }}</td>
+                    <td class="text-end"><a class="customer-action text-nowrap" href="{% url 'customers:detail' customer.pk %}" aria-label="View profile for {{ customer.full_name }}">View Profile</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="customer-empty py-5">
+        <h3>{% if search_query %}No matching customers{% elif search_form.errors %}Check your search{% else %}No customers yet{% endif %}</h3>
+        <p>{% if search_query %}Try another name, phone number or email address.{% elif search_form.errors %}Enter a search of 255 characters or fewer.{% else %}Add your first customer to keep their details in one place.{% endif %}</p>
+        {% if not search_query and not search_form.errors %}<a class="btn btn-outline-secondary mt-2" href="{% url 'customers:add' %}">Add Customer</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if is_paginated %}
+    <nav class="customer-pagination d-flex align-items-center justify-content-between flex-wrap gap-2" aria-label="Customer pages">
+        <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        <div class="d-flex gap-2">
+            {% if page_obj.has_previous %}<a class="btn btn-outline-secondary" href="?q={{ search_query|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+            {% if page_obj.has_next %}<a class="btn btn-outline-secondary" href="?q={{ search_query|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}
