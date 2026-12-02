@@ -1,0 +1,20 @@
+{% extends 'accounts/login.html' %}
+{% load static %}
+{% block title %}Register Your Workshop | WorkshopOS{% endblock %}
+{% block auth_shell_class %}auth-registration auth-workshop-registration{% endblock %}
+{% block auth_panel %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<section class="auth-signin" aria-labelledby="workshop-register-title">
+    <div class="auth-brand d-flex align-items-center"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="brand-name">Workshop<span>OS</span></span></div>
+    <div class="auth-heading mt-4 mb-4"><h2 id="workshop-register-title">Register your workshop</h2><p>Create your Workshop Owner account and set up your workshop together.</p></div>
+    {% if owner_form.errors or workshop_form.errors %}<div class="alert alert-danger auth-errors" role="alert"><p class="mb-0">Please correct the errors below.</p>{% for error in owner_form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}{% for error in workshop_form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}</div>{% endif %}
+    <form method="post" action="{% url 'accounts:workshop_register' %}">
+        {% csrf_token %}
+        <fieldset class="auth-registration-section"><legend><span aria-hidden="true">1</span>Owner account</legend><p>Use these details to sign in as a Workshop Owner.</p>{% include 'accounts/registration_fields.html' with registration_form=owner_form %}</fieldset>
+        <fieldset class="auth-registration-section"><legend><span aria-hidden="true">2</span>Workshop information</legend><p>Contact and location details for your workshop.</p>{% include 'accounts/registration_fields.html' with registration_form=workshop_form workshop_fields=True %}</fieldset>
+        <button class="btn auth-submit w-100" type="submit">Create Workshop Owner Account</button>
+    </form>
+    <p class="auth-contact mt-4">Already have an account? <a href="{% url 'accounts:login' %}?account_type=workshop_admin">Sign in</a></p>
+    <p class="auth-alternate">Looking for a personal account? <a href="{% url 'accounts:register' %}">Create Car Owner Account</a></p>
+</section>
+{% endblock %}
