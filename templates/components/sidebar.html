@@ -21,7 +21,7 @@
             </button>
             {% endfor %}
             {% else %}
-            <button class="sidebar-link{% if not workshop_navigation and not inventory_navigation %} is-active{% endif %}" type="button"{% if not workshop_navigation and not inventory_navigation %} aria-current="page"{% endif %} disabled>
+            <button class="sidebar-link{% if not workshop_navigation and not customers_navigation and not inventory_navigation %} is-active{% endif %}" type="button"{% if not workshop_navigation and not customers_navigation and not inventory_navigation %} aria-current="page"{% endif %} disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
                 <span>Dashboard</span>
             </button>
@@ -35,10 +35,17 @@
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
                 <span>Jobs / Service</span>
             </button>
+            {% if user.is_authenticated and user.role == 'workshop_admin' %}
+            <a class="sidebar-link text-decoration-none{% if customers_navigation %} is-active{% endif %}" href="{% url 'customers:list' %}"{% if customers_navigation %} aria-current="page"{% endif %}>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
+                <span>Customers</span>
+            </a>
+            {% else %}
             <button class="sidebar-link" type="button" disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
                 <span>Customers</span>
             </button>
+            {% endif %}
             <button class="sidebar-link" type="button" disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
                 <span>Vehicles</span>

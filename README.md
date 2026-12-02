@@ -47,12 +47,45 @@ Run model and authentication tests without accessing Supabase or applying migrat
 
 ```sh
 .venv/bin/python manage.py check
-.venv/bin/python manage.py test inventory workshops accounts --testrunner=accounts.test_runner.AuthenticationTestRunner
+.venv/bin/python manage.py test accounts workshops customers inventory --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
 The test runner builds temporary tables directly in in-memory SQLite. These tests
 do not verify PostgreSQL-specific behavior. The My Workshop pages use the existing
 one-to-one owner relationship and require no model changes or new migrations.
+
+## Workshop customer management
+
+`customers.WorkshopCustomer` stores walk-in customer details separately from
+authentication accounts. Each record belongs to one workshop through a protected
+foreign key (`workshop.customers`). Names and phone numbers may repeat, and records
+are never automatically merged. Phone validation accepts 7–15 digits with common
+formatting; choosing email as the preferred contact method requires an email.
+
+The nullable `account` foreign key is reserved for a future link to an existing
+customer login. These pages never create or link accounts. Deleting a linked login
+sets this field to null and preserves the workshop customer record. The form
+excludes workshop ownership, account links, and timestamps.
+
+Workshop administrators can use `/customers/`, `/customers/add/`,
+`/customers/<pk>/`, and `/customers/<pk>/edit/`. All queries are scoped to the
+authenticated administrator's workshop. Anonymous users are redirected to login,
+other business roles receive 403, and another workshop's customer IDs return 404.
+An unconfigured administrator receives an informational state and cannot save.
+
+The directory searches names, phone numbers, and email addresses within that
+workshop and paginates results in groups of 20. The profile uses real customer
+details and notes; vehicles, service activity, jobs, and billing show empty
+placeholders until their modules exist. The existing theme and section order are
+used as approved for this implementation.
+
+Migration `customers/0001_initial.py` is generated but has not been applied to
+Supabase. Inspect and apply it manually when ready:
+
+```sh
+.venv/bin/python manage.py migrate customers --plan
+.venv/bin/python manage.py migrate customers
+```
 
 ## Inventory management
 
