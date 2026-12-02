@@ -29,6 +29,8 @@ urlpatterns = [
     # Customer views enforce the administrator role and workshop boundary.
     path('customers/', include('customers.urls')),
     path('inventory/', include('inventory.urls')),
+    path('vehicles/', include('vehicles.urls')),
+    path('job-cards/', include('job_cards.urls')),
     # Restrict the existing workshop preview to the workshop_admin business role.
     path(
         'ui-preview/',

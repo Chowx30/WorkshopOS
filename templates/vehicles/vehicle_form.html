@@ -1,0 +1,6 @@
+{% extends 'job_cards/base.html' %}
+{% block title %}Register Vehicle | WorkshopOS{% endblock %}
+{% block page_title %}Register Vehicle{% endblock %}
+{% block page_subtitle %}Add a vehicle to an existing workshop customer.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'job_cards:add' %}">Back to Create Job Card</a>{% endblock %}
+{% block content %}<section class="card workspace-card"><div class="card-header"><h2>Vehicle information</h2><p>Only customers registered in your workshop can be selected.</p></div><div class="card-body"><form method="post" action="{% url 'vehicles:add' %}">{% csrf_token %}{% include 'job_cards/fields.html' %}<div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary" type="submit">Register Vehicle</button><a class="btn btn-outline-secondary" href="{% url 'job_cards:add' %}">Cancel</a></div></form></div></section>{% endblock %}

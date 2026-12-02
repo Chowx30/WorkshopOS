@@ -1,0 +1,42 @@
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
+
+from .models import JobCard
+
+
+def filter_jobs(queryset, filters):
+    query = filters.get('q')
+    if query:
+        search = Q(customer__full_name__icontains=query) | Q(vehicle__registration_number__icontains=query) | Q(vehicle__make__icontains=query) | Q(vehicle__model__icontains=query)
+        reference = query.upper().removeprefix('JC-')
+        # Bound numeric references before passing them to a BigAutoField database lookup.
+        if reference.isascii() and reference.isdecimal() and 0 < int(reference) <= 9223372036854775807:
+            search |= Q(pk=int(reference))
+        queryset = queryset.filter(search)
+    if filters.get('status'):
+        queryset = queryset.filter(status=filters['status'])
+    if filters.get('date_from'):
+        queryset = queryset.filter(created_at__date__gte=filters['date_from'])
+    if filters.get('date_to'):
+        queryset = queryset.filter(created_at__date__lte=filters['date_to'])
+    # Sorting is allowlisted by the filter form and stays within the owned queryset.
+    return queryset.order_by('created_at', 'pk') if filters.get('sort') == 'oldest' else queryset.order_by('-created_at', '-pk')
+
+
+def job_summary(queryset):
+    valid_completion = Q(status=JobCard.Status.COMPLETED, completed_at__gte=F('created_at'))
+    result = queryset.aggregate(
+        total=Count('pk'),
+        in_progress=Count('pk', filter=Q(status=JobCard.Status.IN_PROGRESS)),
+        pending=Count('pk', filter=Q(status=JobCard.Status.PENDING)),
+        completed=Count('pk', filter=Q(status=JobCard.Status.COMPLETED)),
+        timed_completions=Count('pk', filter=valid_completion),
+        average=Avg(ExpressionWrapper(F('completed_at') - F('created_at'), output_field=DurationField()), filter=valid_completion),
+    )
+    # Average turnaround uses recorded completion times only, never an estimate.
+    result['turnaround'] = None
+    if result['average'] is not None:
+        minutes = int(result['average'].total_seconds() // 60)
+        days, minutes = divmod(minutes, 1440)
+        hours, minutes = divmod(minutes, 60)
+        result['turnaround'] = (f'{days}d {hours}h' if days else f'{hours}h {minutes}m') if hours or days else (f'{minutes}m' if minutes else '<1 min')
+    return result

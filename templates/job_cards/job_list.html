@@ -1,0 +1,65 @@
+{% extends 'job_cards/base.html' %}
+{% load static %}
+{% block title %}Job Card List | WorkshopOS{% endblock %}
+{% block page_title %}Job Card List{% endblock %}
+{% block page_subtitle %}Track, manage and update service jobs from check-in to completion.{% endblock %}
+{% block page_actions %}
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'job_cards:add' %}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Job Card</a>
+    <button class="btn btn-outline-secondary" type="button" disabled title="CSV export is not available yet"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></svg>Export</button>
+    <a class="btn btn-outline-secondary" href="#job-filters"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v8l-4-2v-6L3 4Z"/></svg>Filters</a>
+</div>
+{% endblock %}
+{% block content %}
+{% static 'icons/workshopos.svg' as job_icons %}
+<div class="job-stats" aria-label="Workshop job overview">
+    <section class="card workspace-card job-stat"><div class="job-stat-heading"><span class="job-stat-icon is-blue"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#car"></use></svg></span><h2>Total Job Cards</h2></div><p>{{ summary.total }}</p><small>All workshop jobs</small></section>
+    <section class="card workspace-card job-stat"><div class="job-stat-heading"><span class="job-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span><h2>In Progress</h2></div><p>{{ summary.in_progress }}</p><small>Work underway</small></section>
+    <section class="card workspace-card job-stat"><div class="job-stat-heading"><span class="job-stat-icon is-amber"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#invoice"></use></svg></span><h2>Pending</h2></div><p>{{ summary.pending }}</p><small>Awaiting inspection</small></section>
+    <section class="card workspace-card job-stat"><div class="job-stat-heading"><span class="job-stat-icon is-green"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg></span><h2>Completed</h2></div><p>{{ summary.completed }}</p><small>Finished jobs</small></section>
+    <section class="card workspace-card job-stat"><div class="job-stat-heading"><span class="job-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#chart"></use></svg></span><h2>Avg. Turnaround Time</h2></div><p class="job-turnaround">{{ summary.turnaround|default:'Not available yet' }}</p><small>{% if summary.timed_completions %}{{ summary.timed_completions }} recorded completion{{ summary.timed_completions|pluralize }}{% else %}Available after a job is completed{% endif %}</small></section>
+</div>
+
+<form method="get" action="{% url 'job_cards:list' %}" class="card workspace-card job-filters" id="job-filters" role="search" aria-label="Job card filters">
+    <input type="hidden" name="sort" value="{{ filter_form.sort.value|default:'newest' }}">
+    <div class="job-filter-grid">
+        <div class="job-search-field"><label class="visually-hidden" for="{{ filter_form.q.id_for_label }}">Search job cards</label><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#search"></use></svg>{{ filter_form.q }}</div>
+        <div><label class="form-label" for="{{ filter_form.status.id_for_label }}">Status</label>{{ filter_form.status }}</div>
+        {# These relationships are not implemented, so their filters cannot submit values. #}
+        <div><label class="form-label" for="job-service-filter">Service Type</label><select class="form-select" id="job-service-filter" disabled title="Not available yet"><option>Not available yet</option></select></div>
+        <div><label class="form-label" for="job-technician-filter">Technician</label><select class="form-select" id="job-technician-filter" disabled title="Not available yet"><option>Not available yet</option></select></div>
+        <fieldset class="job-date-range"><legend>Check-in Date Range</legend><div><label class="visually-hidden" for="{{ filter_form.date_from.id_for_label }}">Check-in from</label>{{ filter_form.date_from }}<span aria-hidden="true">–</span><label class="visually-hidden" for="{{ filter_form.date_to.id_for_label }}">Check-in through</label>{{ filter_form.date_to }}</div></fieldset>
+        <div class="job-filter-actions"><button class="btn btn-primary" type="submit">Apply</button><a class="job-link" href="{% url 'job_cards:list' %}">Reset</a></div>
+    </div>
+    {% if filter_form.errors %}<div class="alert alert-danger mt-3 mb-0" role="alert">{% for error in filter_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}{% for field in filter_form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}</div>{% endif %}
+</form>
+
+<section class="card workspace-card job-directory" aria-labelledby="job-directory-title">
+    <div class="card-header job-directory-heading">
+        <h2 id="job-directory-title"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#car"></use></svg>Job Cards <span>({{ paginator.count }})</span></h2>
+        <form class="job-sort-form" method="get" action="{% url 'job_cards:list' %}">
+            {# Changing order resets pagination but keeps the active search and filters. #}
+            {% for key, value in request.GET.items %}{% if key == 'q' or key == 'status' or key == 'date_from' or key == 'date_to' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+            <label for="job-table-sort">Sort by</label><select class="form-select" name="sort" id="job-table-sort" data-job-sort>{% for value, label in filter_form.fields.sort.choices %}<option value="{{ value }}"{% if filter_form.sort.value == value or not filter_form.sort.value and value == 'newest' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><noscript><button class="btn btn-outline-secondary" type="submit">Sort</button></noscript>
+        </form>
+    </div>
+    {% if jobs %}
+    <div class="table-responsive"><table class="table job-table align-middle mb-0">
+        <caption class="visually-hidden">Job cards belonging to your workshop</caption>
+        <thead><tr><th scope="col">Job ID</th><th scope="col">Vehicle</th><th scope="col">Customer</th><th scope="col">Service / Complaint</th><th scope="col">Technician</th><th scope="col">Check-in Date</th><th scope="col">Est. Completion</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+        <tbody>{% for job in jobs %}<tr data-job-url="{% url 'job_cards:detail' job.pk %}">
+            <th scope="row"><a class="job-reference" href="{% url 'job_cards:detail' job.pk %}">{{ job.reference }}</a></th>
+            <td><div class="job-table-vehicle"><span class="job-vehicle-glyph" aria-hidden="true"><svg class="ui-icon"><use href="{{ job_icons }}#car"></use></svg></span><div><strong>{{ job.vehicle.make }} {{ job.vehicle.model }}</strong><span class="job-table-secondary">{{ job.vehicle.registration_number }}</span></div></div></td>
+            <td><div class="job-table-customer"><span class="job-avatar job-avatar-small" aria-hidden="true">{{ job.customer.full_name|first|upper }}</span><span>{{ job.customer.full_name }}</span></div></td>
+            <td class="job-complaint-summary">{{ job.complaint|truncatechars:55 }}</td><td class="job-muted">Not assigned</td>
+            <td class="text-nowrap">{{ job.created_at|date:'j M Y' }}<span class="job-table-secondary">{{ job.created_at|date:'H:i' }} UTC</span></td>
+            <td class="text-nowrap">{% if job.estimated_completion %}{{ job.estimated_completion|date:'j M Y' }}<span class="job-table-secondary">{{ job.estimated_completion|date:'H:i' }} UTC</span>{% else %}<span class="job-muted">Not set</span>{% endif %}</td>
+            <td><span class="job-status job-status-{{ job.status }}">{{ job.get_status_display }}</span></td>
+            <td class="text-end text-nowrap"><a class="job-row-action" href="{% url 'job_cards:detail' job.pk %}" aria-label="View {{ job.reference }}" title="View details"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#invoice"></use></svg></a><a class="job-row-action" href="{% url 'job_cards:edit' job.pk %}" aria-label="Edit {{ job.reference }}" title="Edit job card"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14v6Z"/></svg></a></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="job-empty"><span class="job-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#invoice"></use></svg></span><h3>{% if filter_form.errors %}Check your filters{% elif summary.total %}No matching job cards{% else %}No job cards yet{% endif %}</h3><p>{% if filter_form.errors %}Correct the search or date filters above.{% elif summary.total %}Try another search or reset your filters.{% else %}Create a job card for an existing customer and their vehicle.{% endif %}</p><a class="btn btn-outline-secondary mt-2" href="{% if summary.total %}{% url 'job_cards:list' %}{% else %}{% url 'job_cards:add' %}{% endif %}">{% if summary.total %}Reset Filters{% else %}Create Job Card{% endif %}</a></div>{% endif %}
+    <div class="job-pagination"><span>{% if paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} job cards{% else %}0 jobs{% endif %}</span>{% if is_paginated %}<nav class="job-page-links" aria-label="Job card pages">{% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">‹</a>{% else %}<span class="is-disabled" aria-disabled="true" aria-label="Previous page">‹</span>{% endif %}{% for number in page_links %}{% if number == paginator.ELLIPSIS %}<span class="job-page-ellipsis">{{ number }}</span>{% elif number == page_obj.number %}<span class="is-active" aria-current="page">{{ number }}</span>{% else %}<a href="{% querystring page=number %}" aria-label="Page {{ number }}">{{ number }}</a>{% endif %}{% endfor %}{% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">›</a>{% else %}<span class="is-disabled" aria-disabled="true" aria-label="Next page">›</span>{% endif %}</nav>{% endif %}</div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/job_cards.js' %}" defer></script>{% endblock %}
