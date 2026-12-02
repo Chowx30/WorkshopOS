@@ -1,0 +1,12 @@
+{% extends 'customers/base.html' %}
+
+{% block title %}Customers | WorkshopOS{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block page_subtitle %}Your workshop's customers and contact information.{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="customer-workshop-missing-title">
+    <div class="card-header"><h2 id="customer-workshop-missing-title">Workshop not configured</h2></div>
+    <div class="card-body pt-0"><p class="workshop-description mb-0">Your account does not have a workshop configured yet. Contact your administrator for assistance.</p></div>
+</section>
+{% endblock %}

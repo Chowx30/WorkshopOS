@@ -1,0 +1,32 @@
+{% extends 'customers/base.html' %}
+
+{% block title %}{% if customer %}Edit Customer{% else %}Add Customer{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if customer %}Edit Customer{% else %}Add Customer{% endif %}{% endblock %}
+{% block page_subtitle %}{% if customer %}Update contact details and notes for {{ customer.full_name }}.{% else %}Register a customer with your workshop.{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% if customer %}{% url 'customers:detail' customer.pk %}{% else %}{% url 'customers:list' %}{% endif %}">Back to {% if customer %}profile{% else %}customers{% endif %}</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="customer-form-title">
+    <div class="card-header"><h2 id="customer-form-title">Customer information</h2><p>Keep contact information accurate and workshop notes up to date.</p></div>
+    <div class="card-body pt-0">
+        {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+        <form method="post" action="{% if customer %}{% url 'customers:edit' customer.pk %}{% else %}{% url 'customers:add' %}{% endif %}">
+            {% csrf_token %}
+            {# The ModelForm supplies only the seven editable customer fields. #}
+            <div class="row g-4">
+                {% for field in form %}
+                <div class="{% if field.name == 'phone' or field.name == 'email' or field.name == 'city' or field.name == 'preferred_contact_method' %}col-12 col-md-6{% else %}col-12{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+                <button class="btn btn-primary" type="submit">{% if customer %}Save changes{% else %}Save customer{% endif %}</button>
+                <a class="btn btn-outline-secondary" href="{% if customer %}{% url 'customers:detail' customer.pk %}{% else %}{% url 'customers:list' %}{% endif %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

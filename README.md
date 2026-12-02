@@ -47,12 +47,45 @@ Run model and authentication tests without accessing Supabase or applying migrat
 
 ```sh
 .venv/bin/python manage.py check
-.venv/bin/python manage.py test inventory workshops accounts --testrunner=accounts.test_runner.AuthenticationTestRunner
+.venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
 The test runner builds temporary tables directly in in-memory SQLite. These tests
 do not verify PostgreSQL-specific behavior. The My Workshop pages use the existing
 one-to-one owner relationship and require no model changes or new migrations.
+
+## Workshop customer management
+
+`customers.WorkshopCustomer` stores walk-in customer details separately from
+authentication accounts. Each record belongs to one workshop through a protected
+foreign key (`workshop.customers`). Names and phone numbers may repeat, and records
+are never automatically merged. Phone validation accepts 7–15 digits with common
+formatting; choosing email as the preferred contact method requires an email.
+
+The nullable `account` foreign key is reserved for a future link to an existing
+customer login. These pages never create or link accounts. Deleting a linked login
+sets this field to null and preserves the workshop customer record. The form
+excludes workshop ownership, account links, and timestamps.
+
+Workshop administrators can use `/customers/`, `/customers/add/`,
+`/customers/<pk>/`, and `/customers/<pk>/edit/`. All queries are scoped to the
+authenticated administrator's workshop. Anonymous users are redirected to login,
+other business roles receive 403, and another workshop's customer IDs return 404.
+An unconfigured administrator receives an informational state and cannot save.
+
+The directory searches names, phone numbers, and email addresses within that
+workshop and paginates results in groups of 20. The profile uses real customer
+details and notes; vehicles, service activity, jobs, and billing show empty
+placeholders until their modules exist. The existing theme and section order are
+used as approved for this implementation.
+
+Migration `customers/0001_initial.py` is generated but has not been applied to
+Supabase. Inspect and apply it manually when ready:
+
+```sh
+.venv/bin/python manage.py migrate customers --plan
+.venv/bin/python manage.py migrate customers
+```
 
 ## Inventory management
 
@@ -96,3 +129,77 @@ Supabase. Inspect and apply it manually when ready:
 .venv/bin/python manage.py migrate inventory --plan
 .venv/bin/python manage.py migrate inventory
 ```
+
+## Job cards and minimal vehicle registration
+
+`vehicles.Vehicle` belongs to an existing workshop customer and workshop through
+protected foreign keys. It stores registration, make, model, optional year/color,
+and timestamps. Registration numbers are not assumed globally unique. Model
+validation rejects a customer from another workshop. This is a registration and
+read-only record flow, not a full vehicle-management module.
+
+`job_cards.JobCard` belongs to a workshop, customer, and that customer's vehicle.
+All three relationships are protected and validated together. The immutable web
+reference is derived from its primary key, for example `JC-000001`. The four
+statuses are Pending, Diagnosing, In Progress, and Completed. `notes` stores the
+additional job notes; `completed_at` records actual completion. Completing a job
+sets this timestamp, repeated saves retain it, and reopening clears it. Turnaround
+is the mean of actual completion minus check-in for completed jobs with valid
+recorded timestamps; without such records the UI shows "Not available yet".
+
+Routes:
+
+- `/job-cards/`: real overview counts, ID/customer/vehicle search, status and
+  inclusive check-in date filtering, newest/oldest sorting, and ten-row pagination
+  preserving parameters.
+- `/job-cards/add/`: select a customer and their vehicle, record a complaint, choose
+  a status, and optionally estimate completion. New-customer and vehicle-registration
+  links are provided. Vehicle choices update in the browser and are revalidated
+  against the selected customer on the server.
+- `/job-cards/<pk>/`: vehicle/customer summaries, actual complaint/inspection/repair
+  notes, status form, customer/vehicle links, and supported quick actions.
+- `/job-cards/<pk>/edit/`: edit complaint, diagnosis, work description, additional
+  notes, status, and estimate; customer/vehicle/workshop relationships stay fixed.
+- `/job-cards/<pk>/status/`: CSRF-protected POST-only status changes.
+- `/vehicles/add/?customer=<pk>`: optional scoped customer preselection. Registration
+  returns to job creation with the customer and vehicle selected.
+- `/vehicles/<pk>/`: minimal read-only vehicle record and Create Job Card link.
+
+Every route requires a logged-in `workshop_admin`. Other roles receive 403,
+anonymous visitors redirect to the unchanged login flow, and cross-workshop IDs
+return 404. Missing workshops show an informational state and cannot create records.
+Ownership is assigned server-side; GET never changes records. The views also hide
+inconsistent external records before rendering related customer information.
+Outside these ModelForms, application code must call `full_clean()` before saving:
+Django's `save()`, bulk writes, and queryset updates do not run model validation,
+and bulk status updates bypass completion timestamp tracking.
+
+Diagnosis and Repairs tabs show stored fields with edit links. Parts, Quotation,
+Timeline, and Invoice display "Not available yet". Export, technician, and service
+filters remain unavailable. No inventory dependency or fabricated operational data
+is included. Times are explicitly displayed and entered in the existing UTC
+application time zone. Both screens now follow the supplied Job Cards visual
+references while preserving the shared sidebar/navbar, the four MVP statuses,
+and real data. Generic vehicle icons and customer initials replace unavailable
+photos. Summary cards do not invent monthly trends; unavailable features remain
+explicitly marked. The status rail highlights only the current status, and its
+Update Status control opens the CSRF-protected editor.
+
+Run the complete isolated SQLite suite:
+
+```sh
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
+New migrations are `vehicles/0001_initial.py` and `job_cards/0001_initial.py`.
+They have not been applied to Supabase. Review their plan and apply manually:
+
+```sh
+.venv/bin/python manage.py migrate job_cards --plan
+.venv/bin/python manage.py migrate job_cards
+```
+
+The Job Cards migration depends on the Vehicle migration and existing Customer/
+Workshop migrations; Django includes those dependencies in its plan. PostgreSQL
+execution remains for manual verification; automated checks use isolated SQLite.
