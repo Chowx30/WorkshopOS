@@ -1,9 +1,12 @@
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
+from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.views import LoginView
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -11,7 +14,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView
 
-from .forms import CustomerRegistrationForm
+from .forms import CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
 from .models import User
 
 
@@ -20,6 +23,13 @@ class RoleBasedLoginView(LoginView):
         User.Role.CUSTOMER: 'accounts:customer_welcome',
         User.Role.WORKSHOP_ADMIN: 'ui_preview',
     }
+
+    def get_initial(self):
+        initial = super().get_initial()
+        account_type = self.request.GET.get('account_type')
+        if account_type in (User.Role.CUSTOMER, User.Role.WORKSHOP_ADMIN):
+            initial['account_type'] = account_type
+        return initial
 
     def get_default_redirect_url(self):
         destination = self.role_destinations.get(self.request.user.role)
@@ -56,7 +66,51 @@ class CustomerRegistrationView(SuccessMessageMixin, CreateView):
     http_method_names = ['get', 'post', 'head', 'options']
     # Require a normal login after saving through the project's existing default database.
     success_url = reverse_lazy('accounts:login')
-    success_message = 'Your customer account has been created. You can now sign in.'
+    success_message = 'Your Car Owner account has been created. You can now sign in.'
+
+
+@method_decorator([
+    sensitive_post_parameters('owner-password1', 'owner-password2'), csrf_protect, never_cache,
+], name='dispatch')
+class WorkshopOwnerRegistrationView(TemplateView):
+    template_name = 'accounts/workshop_register.html'
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def dispatch(self, request, *args, **kwargs):
+        # Onboarding creates a new account; signed-in users cannot add another workshop here.
+        if request.user.is_authenticated:
+            raise PermissionDenied('Sign out before registering a new Workshop Owner account.')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault('owner_form', WorkshopOwnerRegistrationForm(prefix='owner'))
+        context.setdefault('workshop_form', WorkshopRegistrationForm(prefix='workshop'))
+        return context
+
+    def post(self, request, *args, **kwargs):
+        owner_form = WorkshopOwnerRegistrationForm(request.POST, prefix='owner')
+        workshop_form = WorkshopRegistrationForm(request.POST, prefix='workshop')
+        # Validate both forms before either record is written.
+        owner_valid = owner_form.is_valid()
+        workshop_valid = workshop_form.is_valid()
+        if owner_valid and workshop_valid:
+            try:
+                # A failed workshop save must roll back the new owner account as well.
+                with transaction.atomic():
+                    owner = owner_form.save()
+                    workshop = workshop_form.save(commit=False)
+                    workshop.owner = owner
+                    workshop.full_clean()
+                    workshop.save()
+            except ValidationError as error:
+                workshop_form.add_error(None, error.messages)
+            except IntegrityError:
+                owner_form.add_error(None, 'We could not create your account. Please try again.')
+            else:
+                messages.success(request, 'Your Workshop Owner account and workshop have been created. You can now sign in.')
+                return redirect(f"{reverse('accounts:login')}?{urlencode({'account_type': User.Role.WORKSHOP_ADMIN})}")
+        return self.render_to_response(self.get_context_data(owner_form=owner_form, workshop_form=workshop_form))
 
 
 @method_decorator(never_cache, name='dispatch')

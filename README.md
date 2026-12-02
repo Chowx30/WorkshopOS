@@ -203,3 +203,47 @@ They have not been applied to Supabase. Review their plan and apply manually:
 The Job Cards migration depends on the Vehicle migration and existing Customer/
 Workshop migrations; Django includes those dependencies in its plan. PostgreSQL
 execution remains for manual verification; automated checks use isolated SQLite.
+
+## Car Owner and Workshop Owner authentication
+
+`/accounts/login/` keeps Django's username/password authentication and now offers
+Car Owner (`customer`) and Workshop Owner (`workshop_admin`) selections. A supplied
+selection must match the authenticated account's stored role. Mismatches use the
+same generic error as invalid credentials and do not start an authenticated
+session or modify the user. Older clients may omit the selection; existing
+role-based restrictions and safe redirect rules still apply. Reserved staff roles
+do not gain access to either public workspace.
+
+Car Owner signup remains at `/accounts/register/`. The existing user creation
+form validates names, username, email, and passwords, forces the customer role,
+and disables Django staff/superuser flags. It creates no Workshop or
+WorkshopCustomer record and returns to login with a success message.
+
+New Workshop Owners register at `/accounts/workshop/register/`. The page validates
+an owner form and a workshop profile form before writing either record. Both
+records are saved inside `transaction.atomic()`, with ownership assigned only to
+the newly created administrator. Full Workshop validation includes the existing
+owner-role restriction and one-to-one uniqueness. Failure rolls back the new
+owner; database integrity errors show a generic retry message. Privilege flags,
+owner IDs, active status, and timestamps cannot be submitted through these forms.
+Phone, email, address, area, and city are required for public onboarding;
+description is optional. Existing workshop profile validation is unchanged.
+
+Workshop registration uses `owner-` and `workshop-` field prefixes so the two
+email fields and other details cannot collide. Signed-in users receive 403 from
+this public registration endpoint; it never attaches another workshop to an
+existing account. Registration does not sign the owner in automatically. It
+returns to login with the Workshop Owner choice selected, then uses the existing
+workshop workspace after successful authentication. The Customer welcome page
+remains the Car Owner destination. No Add Workshop action is added to the app.
+
+All POST forms retain CSRF protection and password masking. Both signup paths
+reuse the existing split authentication layout, workshop artwork, and CSS.
+No model or migration changes are required. The test suite includes registration
+rollback, relationship/privilege tampering, account-type mismatch, session and
+redirect compatibility, and the existing six modules:
+
+```sh
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
