@@ -315,7 +315,8 @@ class AuthenticationTests(TestCase):
         self.user.save(update_fields=['role'])
         welcome_url = reverse('accounts:customer_welcome')
         response = self.login(next=welcome_url)
-        self.assertRedirects(response, welcome_url)
+        self.assertRedirects(response, reverse('customer_portal:dashboard'))
+        self.assertEqual(self.client.get(welcome_url).status_code, 200)
 
         self.client.post(self.logout_url, {'csrfmiddlewaretoken': self.csrf_token()})
 
@@ -578,7 +579,7 @@ class CustomerRegistrationTests(TestCase):
             'csrfmiddlewaretoken': self.csrf_token(),
         })
 
-        self.assertRedirects(response, reverse('accounts:customer_welcome'))
+        self.assertRedirects(response, reverse('customer_portal:dashboard'))
         user = User.objects.get(username=self.data['username'])
         self.assertEqual(self.client.session[SESSION_KEY], str(user.pk))
         self.assert_customer_privileges(user)
@@ -621,17 +622,18 @@ class CustomerWelcomeTests(SimpleTestCase):
         self.assertContains(response, 'card workspace-card')
         self.assertIn('no-store', response.headers['Cache-Control'])
 
-    def test_customer_navigation_is_static_and_has_no_workshop_search(self):
+    def test_customer_navigation_links_to_dashboard_without_workshop_search(self):
         response = self.render_welcome()
 
-        self.assertContains(response, 'Customer navigation preview')
+        self.assertContains(response, 'Customer navigation')
+        self.assertContains(response, f'href="{reverse("customer_portal:dashboard")}"')
         for label in (
             'Dashboard', 'My Vehicles', 'My Job Cards', 'Service Requests',
             'Quotations', 'Invoices', 'Appointments', 'Messages',
         ):
             with self.subTest(label=label):
                 self.assertContains(response, f'<span>{label}</span>')
-        self.assertContains(response, 'class="sidebar-link" type="button" disabled>', count=7)
+        self.assertContains(response, 'class="sidebar-link" type="button" disabled>', count=5)
         self.assertNotContains(response, 'Search jobs, customers, vehicles, invoices...')
         self.assertNotContains(response, '<table')
 
@@ -673,7 +675,7 @@ class TwoRoleAuthenticationTests(TestCase):
     def setUp(self):
         self.client = Client(enforce_csrf_checks=True)
         self.login_url = reverse('accounts:login')
-        self.customer_url = reverse('accounts:customer_welcome')
+        self.customer_url = reverse('customer_portal:dashboard')
         self.workshop_url = reverse('ui_preview')
         self.deferred_roles = (
             User.Role.SERVICE_ADVISOR, User.Role.TECHNICIAN, User.Role.INVENTORY_BILLING,
@@ -695,7 +697,7 @@ class TwoRoleAuthenticationTests(TestCase):
             HTTP_ORIGIN=f'{"https" if secure else "http"}://testserver',
         )
 
-    def test_customer_login_redirects_to_customer_welcome(self):
+    def test_customer_login_redirects_to_customer_dashboard(self):
         response = self.login(User.Role.CUSTOMER)
 
         self.assertRedirects(response, self.customer_url)
@@ -719,7 +721,7 @@ class TwoRoleAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotIn('Location', response.headers)
 
-    def test_workshop_admin_cannot_access_customer_welcome(self):
+    def test_workshop_admin_cannot_access_customer_dashboard(self):
         self.client.force_login(self.users[User.Role.WORKSHOP_ADMIN])
 
         response = self.client.get(self.customer_url)

@@ -234,8 +234,9 @@ email fields and other details cannot collide. Signed-in users receive 403 from
 this public registration endpoint; it never attaches another workshop to an
 existing account. Registration does not sign the owner in automatically. It
 returns to login with the Workshop Owner choice selected, then uses the existing
-workshop workspace after successful authentication. The Customer welcome page
-remains the Car Owner destination. No Add Workshop action is added to the app.
+workshop workspace after successful authentication. Car Owners now land on their
+personal dashboard; the older welcome page remains available. No Add Workshop
+action is added to the app.
 
 All POST forms retain CSRF protection and password masking. Both signup paths
 reuse the existing split authentication layout, workshop artwork, and CSS.
@@ -246,4 +247,68 @@ redirect compatibility, and the existing six modules:
 ```sh
 .venv/bin/python manage.py check
 .venv/bin/python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
+## Customer Dashboard
+
+`/customer/dashboard/` is the read-only Car Owner workspace, implemented inside
+the existing accounts app (`customer_portal:dashboard`). Only authenticated users
+with `role="customer"` may access it. Anonymous visitors go to login, while
+Workshop Admins and reserved roles receive 403 regardless of Django privilege
+flags. Car Owner login now uses this destination with the existing same-host,
+same-role safe redirect checks. `/accounts/customer/welcome/` still renders its
+protected welcome screen and links to the dashboard; it does not redirect in a
+loop. Workshop Owner login is unchanged.
+
+All data starts with `WorkshopCustomer.objects.filter(account=request.user)`.
+Names, phone numbers, email addresses, and submitted account/customer IDs cannot
+select or associate records. Vehicle and JobCard queries also require matching
+customer/workshop/vehicle relationships, excluding inconsistent legacy records.
+Multiple linked records and independent workshops are supported. Vehicle totals
+count records, so the same registration at two workshops remains two records.
+The Workshops visited card counts distinct workshops with explicitly linked
+customer records, not inferred appointments or physical visits.
+
+The dashboard displays real overview counts, vehicle records, active repairs,
+current repair status, completed service history, and the five most recently
+created or updated job records. Pending, Diagnosing, and In Progress are active;
+Completed belongs in service history. Status indicators highlight only the
+current stored status and do not imply historical transitions or percentages.
+Completion dates use `completed_at` only; missing dates and estimates are labeled
+as unavailable. Displayed times use the existing application time zone (UTC).
+Vehicles, repairs, and history have independent, bounded pagination.
+
+Customer-facing queries export allowlisted dictionaries rather than full model
+instances. Workshop customer notes, addresses, diagnosis, work descriptions,
+internal job notes, account links, and workshop owner details are not exposed.
+Customer navigation stays within the dashboard; no workshop-admin detail/edit
+links are provided. GET/HEAD/OPTIONS are read-only and modifying methods are
+rejected. Pages use `never_cache`, shared Bootstrap/sidebar/navbar components,
+and the existing WorkshopOS design tokens. No JavaScript data polling, account
+linking, models, migrations, or additional dependencies are introduced.
+
+Existing unlinked walk-in records intentionally remain invisible. Account
+linking is a separate future task; this feature never changes existing records.
+
+Run all modules, including dashboard tests, using the isolated SQLite runner:
+
+```sh
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
+To check migration consistency without accessing Supabase, use an in-process
+SQLite override (this creates and applies no migrations):
+
+```sh
+DATABASE_URL=postgresql://unused:unused@127.0.0.1/unused .venv/bin/python - <<'PY'
+import os
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
+from django.conf import settings
+settings.DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}}
+import django
+django.setup()
+from django.core.management import call_command
+call_command('makemigrations', check=True, dry_run=True)
+PY
 ```

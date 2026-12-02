@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load static tz %}
+
+{% block title %}Customer Dashboard | WorkshopOS{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/customer_dashboard.css' %}">{% endblock %}
+{% block page_class %}customer-dashboard{% endblock %}
+{% block page_title %}Welcome back, {{ greeting_name }}{% endblock %}
+{% block page_subtitle %}Your vehicles, repairs and service history, all in one place.{% endblock %}
+{% block page_actions %}<a class="dashboard-shortcut" href="#active-repairs">View my repairs <span aria-hidden="true">↗</span></a>{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as dashboard_icons %}
+{% get_current_timezone as dashboard_timezone %}
+<div class="dashboard-overview" role="group" aria-label="Your overview">
+    <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><div><h2>Registered vehicles</h2><p>{{ summary.vehicles }}</p><small>Vehicle records at your workshops</small></div></section>
+    <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon dashboard-icon-blue" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span><div><h2>Active repairs</h2><p>{{ summary.active }}</p><small>Pending, diagnosing or in progress</small></div></section>
+    <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon dashboard-icon-green" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#shield"></use></svg></span><div><h2>Completed services</h2><p>{{ summary.completed }}</p><small>Jobs marked as completed</small></div></section>
+    <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon dashboard-icon-amber" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#home"></use></svg></span><div><h2>Workshops visited</h2><p>{{ summary.workshops }}</p><small>Workshops with linked customer records</small></div></section>
+</div>
+
+{% if not has_customer_records %}
+<div class="dashboard-link-notice" role="status"><span class="card-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#user"></use></svg></span><div><h2>No workshop records linked yet</h2><p>Your vehicles and service jobs will appear once a workshop links your customer record to this account.</p></div></div>
+{% endif %}
+
+<section class="card workspace-card dashboard-section" id="my-vehicles" aria-labelledby="vehicles-title">
+    <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><div><h2 id="vehicles-title">My Vehicles <span class="dashboard-count">{{ summary.vehicles }}</span></h2><p>Your registered vehicle records across workshops.</p></div></div>
+    {% if vehicle_page %}
+    <div class="dashboard-vehicles">{% for vehicle in vehicle_page %}<article class="dashboard-vehicle"><div class="dashboard-vehicle-top"><span class="dashboard-vehicle-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><span class="dashboard-registration">{{ vehicle.registration_number }}</span></div><h3>{{ vehicle.make }} {{ vehicle.model }}</h3><p>{% if vehicle.year %}{{ vehicle.year|stringformat:'d' }}{% else %}Year not recorded{% endif %}</p><div class="dashboard-workshop"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#wrench"></use></svg><span>{{ vehicle.workshop_name }}</span></div></article>{% endfor %}</div>
+    {% else %}<div class="dashboard-empty"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#car"></use></svg><h3>No vehicles yet</h3><p>Vehicle records linked to your account will appear here.</p></div>{% endif %}
+    {% include 'accounts/dashboard_pagination.html' with page=vehicle_page label='Vehicle' %}
+</section>
+
+<div class="dashboard-columns">
+    <div class="dashboard-main-column">
+        <section class="card workspace-card dashboard-section" id="active-repairs" aria-labelledby="repairs-title">
+            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span><div><h2 id="repairs-title">Active Repairs <span class="dashboard-count">{{ summary.active }}</span></h2><p>Check the current status of your service jobs.</p></div></div>
+            {% if active_page %}<div class="dashboard-repairs">{% for job in active_page %}
+            <article class="dashboard-repair" aria-labelledby="repair-{{ job.pk }}"><div class="dashboard-repair-heading"><h3 id="repair-{{ job.pk }}">{{ job.reference }}</h3><span class="dashboard-status dashboard-status-{{ job.status }}">{{ job.status_label }}</span></div><p class="dashboard-repair-vehicle">{{ job.vehicle_make }} {{ job.vehicle_model }} <span>· {{ job.registration_number }}</span></p><p class="dashboard-repair-workshop">{{ job.workshop_name }}</p><div class="dashboard-complaint"><span>Customer complaint</span><p>{{ job.complaint|truncatechars:200 }}</p></div><div class="dashboard-estimate"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#calendar"></use></svg><span>Estimated completion <strong>{% if job.estimated_completion %}<time datetime="{{ job.estimated_completion|date:'c' }}">{{ job.estimated_completion|date:'j M Y · H:i' }}</time> {{ dashboard_timezone }}{% else %}Not set{% endif %}</strong></span></div>
+                {# Highlight only the stored current status, without implying previous transitions. #}
+                <div class="dashboard-progress"><h4>Repair Progress</h4><ol aria-label="{{ job.reference }} repair progress">{% for status, label in repair_statuses %}<li{% if job.status == status %} class="is-current" aria-current="step"{% endif %}><span class="dashboard-stage-dot" aria-hidden="true"></span><span>{% if job.status == status %}<span class="visually-hidden">Current status: </span>{% endif %}{{ label }}</span></li>{% endfor %}</ol></div>
+            </article>{% endfor %}</div>{% else %}<div class="dashboard-empty"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#shield"></use></svg><h3>No active repairs</h3><p>You have no pending, diagnosing or in-progress jobs.</p></div>{% endif %}
+            {% include 'accounts/dashboard_pagination.html' with page=active_page label='Active repair' %}
+        </section>
+
+        <section class="card workspace-card dashboard-section" id="service-history" aria-labelledby="history-title">
+            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#invoice"></use></svg></span><div><h2 id="history-title">Service History <span class="dashboard-count">{{ summary.completed }}</span></h2><p>Completed service jobs at your workshops.</p></div></div>
+            {% if history_page %}<div class="table-responsive dashboard-table-wrap" tabindex="0" role="region" aria-label="Completed service jobs"><table class="table dashboard-table align-middle mb-0"><caption class="visually-hidden">Completed jobs linked to your account</caption><thead><tr><th scope="col">Job reference</th><th scope="col">Vehicle</th><th scope="col">Workshop</th><th scope="col">Completed</th></tr></thead><tbody>{% for job in history_page %}<tr><th scope="row">{{ job.reference }}<span class="dashboard-history-label">Completed</span></th><td><strong>{{ job.vehicle_make }} {{ job.vehicle_model }}</strong><span>{{ job.registration_number }}</span></td><td>{{ job.workshop_name }}</td><td>{% if job.completed_at %}<time datetime="{{ job.completed_at|date:'c' }}">{{ job.completed_at|date:'j M Y' }}<span>{{ job.completed_at|date:'H:i' }} {{ dashboard_timezone }}</span></time>{% else %}<span>Not recorded</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="dashboard-empty"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#invoice"></use></svg><h3>No completed services yet</h3><p>Your completed job cards will appear here after a workshop finishes a service.</p></div>{% endif %}
+            {% include 'accounts/dashboard_pagination.html' with page=history_page label='Service history' %}
+        </section>
+    </div>
+
+    <section class="card workspace-card dashboard-section dashboard-activity" id="recent-activity" aria-labelledby="activity-title"><div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#calendar"></use></svg></span><div><h2 id="activity-title">Recent Activity</h2><p>The five most recent job records.</p></div></div>{% if recent_activity %}<ol class="dashboard-activity-list">{% for job in recent_activity %}<li><span class="dashboard-activity-dot" aria-hidden="true"></span><div><div class="dashboard-activity-heading"><strong>{{ job.reference }}</strong><span class="dashboard-status dashboard-status-{{ job.status }}">{{ job.status_label }}</span></div><p>{{ job.vehicle_make }} {{ job.vehicle_model }} · {{ job.registration_number }}</p><p>{{ job.workshop_name }}</p><span class="dashboard-activity-time">Last activity <time datetime="{{ job.activity_at|date:'c' }}">{{ job.activity_at|date:'j M Y · H:i' }}</time> {{ dashboard_timezone }}</span></div></li>{% endfor %}</ol>{% else %}<div class="dashboard-empty"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#calendar"></use></svg><h3>No recent activity</h3><p>New or updated job cards will appear here.</p></div>{% endif %}</section>
+</div>
+<div class="content-footer d-flex justify-content-between flex-wrap gap-2"><span>WorkshopOS</span><span>Your vehicles. Your service history.</span></div>
+{% endblock %}

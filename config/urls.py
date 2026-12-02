@@ -24,6 +24,8 @@ from accounts.views import WorkshopPreviewView
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
+    # Personal vehicle and repair summaries require the customer business role.
+    path('customer/', include('accounts.dashboard_urls')),
     # Each workshop view checks the user's role and ownership before returning data.
     path('workshops/', include('workshops.urls')),
     # Customer views enforce the administrator role and workshop boundary.

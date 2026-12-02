@@ -1,0 +1,70 @@
+from urllib.parse import urlencode
+
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Q
+from django.db.models.functions import Greatest
+
+from customers.models import WorkshopCustomer
+from job_cards.models import JobCard
+from vehicles.models import Vehicle
+
+
+def job_rows(queryset):
+    # Export only customer-visible fields; workshop notes and diagnosis never enter the context.
+    rows = list(queryset.values(
+        'pk', 'status', 'complaint', 'estimated_completion', 'completed_at',
+        'created_at', 'updated_at',
+        vehicle_make=F('vehicle__make'), vehicle_model=F('vehicle__model'),
+        registration_number=F('vehicle__registration_number'), workshop_name=F('workshop__name'),
+        activity_at=Greatest('created_at', 'updated_at'),
+    ))
+    for row in rows:
+        # Reuse the existing reference format without fetching another database record.
+        row['reference'] = JobCard(pk=row['pk']).reference
+        row['status_label'] = JobCard.Status(row['status']).label
+    return rows
+
+
+def dashboard_context(user, parameters):
+    # Only an explicit account link can make a workshop's customer record visible.
+    customers = WorkshopCustomer.objects.filter(account=user)
+    links = customers.aggregate(records=Count('pk'), workshops=Count('workshop_id', distinct=True))
+    vehicles = Vehicle.objects.filter(
+        customer__in=customers, workshop_id=F('customer__workshop_id'),
+    )
+    # Also reject inconsistent legacy relationships instead of exposing another person's vehicle.
+    jobs = JobCard.objects.filter(
+        customer__in=customers, workshop_id=F('customer__workshop_id'),
+        vehicle__customer_id=F('customer_id'), vehicle__workshop_id=F('workshop_id'),
+    )
+    active_statuses = (JobCard.Status.PENDING, JobCard.Status.DIAGNOSING, JobCard.Status.IN_PROGRESS)
+    counts = jobs.aggregate(
+        active=Count('pk', filter=Q(status__in=active_statuses)),
+        completed=Count('pk', filter=Q(status=JobCard.Status.COMPLETED)),
+    )
+    vehicle_page = Paginator(vehicles.order_by('registration_number', 'pk').values(
+        'make', 'model', 'registration_number', 'year', workshop_name=F('workshop__name'),
+    ), 6).get_page(parameters.get('vehicles_page'))
+    active_page = Paginator(jobs.filter(status__in=active_statuses).order_by('-created_at', '-pk'), 4).get_page(parameters.get('repairs_page'))
+    history_page = Paginator(jobs.filter(status=JobCard.Status.COMPLETED).order_by(
+        F('completed_at').desc(nulls_last=True), '-created_at', '-pk',
+    ), 5).get_page(parameters.get('history_page'))
+    active_page.object_list = job_rows(active_page.object_list)
+    history_page.object_list = job_rows(history_page.object_list)
+    recent_activity = job_rows(jobs.order_by(Greatest('created_at', 'updated_at').desc(), '-pk')[:5])
+    # Pagination preserves only the other page numbers, never submitted account IDs.
+    page_parameters = {key: parameters[key] for key in ('vehicles_page', 'repairs_page', 'history_page') if key in parameters}
+    for page, parameter, section in (
+        (vehicle_page, 'vehicles_page', 'my-vehicles'),
+        (active_page, 'repairs_page', 'active-repairs'),
+        (history_page, 'history_page', 'service-history'),
+    ):
+        page.previous_url = f'?{urlencode({**page_parameters, parameter: page.previous_page_number()})}#{section}' if page.has_previous() else None
+        page.next_url = f'?{urlencode({**page_parameters, parameter: page.next_page_number()})}#{section}' if page.has_next() else None
+    return {
+        'greeting_name': user.first_name.strip() or user.get_username(),
+        'has_customer_records': bool(links['records']),
+        'summary': {'vehicles': vehicle_page.paginator.count, 'workshops': links['workshops'], **counts},
+        'vehicle_page': vehicle_page, 'active_page': active_page, 'history_page': history_page,
+        'recent_activity': recent_activity, 'repair_statuses': JobCard.Status.choices,
+    }

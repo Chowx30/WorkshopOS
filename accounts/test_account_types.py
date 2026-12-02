@@ -54,7 +54,7 @@ class AccountTypeLoginTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_matching_types_keep_the_existing_role_destinations(self):
-        for user, selection, destination in ((self.customer, 'customer', 'accounts:customer_welcome'), (self.owner, 'workshop_admin', 'ui_preview')):
+        for user, selection, destination in ((self.customer, 'customer', 'customer_portal:dashboard'), (self.owner, 'workshop_admin', 'ui_preview')):
             self.client.logout()
             response = self.login(user, selection)
             self.assertRedirects(response, reverse(destination))
@@ -109,7 +109,7 @@ class AccountTypeLoginTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_type_selection_preserves_safe_and_cross_role_redirect_validation(self):
-        car_url, owner_url = reverse('accounts:customer_welcome'), reverse('ui_preview')
+        car_url, owner_url = reverse('customer_portal:dashboard'), reverse('ui_preview')
         for user, selection, permitted, forbidden in ((self.customer, 'customer', car_url, owner_url), (self.owner, 'workshop_admin', owner_url, car_url)):
             for target, expected in ((f'{permitted}?from=login', f'{permitted}?from=login'), (forbidden, permitted), (f'https://attacker.example{permitted}', permitted)):
                 self.client.logout()
