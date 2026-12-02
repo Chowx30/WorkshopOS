@@ -14,13 +14,14 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView
 
+from .dashboard import dashboard_context
 from .forms import CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
 from .models import User
 
 
 class RoleBasedLoginView(LoginView):
     role_destinations = {
-        User.Role.CUSTOMER: 'accounts:customer_welcome',
+        User.Role.CUSTOMER: 'customer_portal:dashboard',
         User.Role.WORKSHOP_ADMIN: 'ui_preview',
     }
 
@@ -118,20 +119,22 @@ class CustomerWelcomeView(RoleRequiredMixin, TemplateView):
     required_role = User.Role.CUSTOMER
     template_name = 'accounts/customer_welcome.html'
     http_method_names = ['get', 'head', 'options']
-    # Supply static navigation labels without querying or implementing customer modules.
-    extra_context = {
-        'customer_workspace': True,
-        'customer_navigation': (
-            ('Dashboard', 'home'),
-            ('My Vehicles', 'car'),
-            ('My Job Cards', 'invoice'),
-            ('Service Requests', 'wrench'),
-            ('Quotations', 'invoice'),
-            ('Invoices', 'invoice'),
-            ('Appointments', 'calendar'),
-            ('Messages', 'messages'),
-        ),
-    }
+    # Keep the old welcome URL available without querying customer records.
+    extra_context = {'customer_workspace': True}
+
+
+@method_decorator(never_cache, name='dispatch')
+class CustomerDashboardView(RoleRequiredMixin, TemplateView):
+    required_role = User.Role.CUSTOMER
+    template_name = 'accounts/customer_dashboard.html'
+    http_method_names = ['get', 'head', 'options']
+    extra_context = {'customer_workspace': True}
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Page parameters control pagination only, never which account owns the data.
+        context.update(dashboard_context(self.request.user, self.request.GET))
+        return context
 
 
 @method_decorator(never_cache, name='dispatch')

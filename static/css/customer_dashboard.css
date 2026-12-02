@@ -1,0 +1,105 @@
+/* Extend the existing WorkshopOS cards and color tokens for the personal dashboard. */
+.customer-dashboard .page-heading h1, .customer-dashboard .page-subtitle { overflow-wrap: anywhere; }
+.dashboard-shortcut { display: inline-flex; align-items: center; gap: 14px; padding: 10px 15px; border: 1px solid #dddaf8; border-radius: 9px; background: #f0edff; color: #625ac7; text-decoration: none; font-size: 12px; font-weight: 550; }
+.dashboard-shortcut:hover { background: #e7e3ff; color: #5149b5; }
+.dashboard-shortcut:focus-visible, .dashboard-pagination a:focus-visible { outline: 2px solid var(--wo-indigo); outline-offset: 3px; }
+.dashboard-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+.dashboard-stat { display: flex; flex-direction: row; align-items: flex-start; gap: 13px; padding: 21px 18px; }
+.dashboard-stat > div { min-width: 0; }
+.dashboard-stat-icon { display: grid; width: 40px; height: 40px; flex-shrink: 0; place-items: center; border-radius: 12px; background: var(--wo-lavender); color: var(--wo-indigo); }
+.dashboard-stat h2 { margin: 2px 0 8px; color: #687595; font-size: 12px; line-height: 1.6; font-weight: 500; }
+.dashboard-stat p { margin: 0 0 6px; color: var(--wo-ink); font-size: 29px; line-height: 1.2; font-weight: 700; letter-spacing: -.7px; }
+.dashboard-stat small { display: block; color: #8b97b3; font-size: 10px; line-height: 1.6; }
+.dashboard-icon-blue { background: #eaf1ff; color: #5a82d7; }
+.dashboard-icon-green { background: #e0f7ee; color: #28a182; }
+.dashboard-icon-amber { background: #fff3df; color: #c29341; }
+.dashboard-link-notice { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; padding: 18px 22px; border: 1px solid #e1ddf6; border-radius: 13px; background: #f0edfc; }
+.dashboard-link-notice .card-icon { display: grid; place-items: center; background: #e7e1fa; }
+.dashboard-link-notice h2 { margin: 0 0 4px; color: #554d94; font-size: 14px; }
+.dashboard-link-notice p { margin: 0; color: #7b739e; font-size: 12px; line-height: 1.8; }
+.dashboard-section { min-width: 0; margin-bottom: 22px; scroll-margin-top: 120px; }
+.dashboard-section .card-header > div { min-width: 0; }
+.dashboard-count { display: inline-block; min-width: 24px; margin-left: 5px; padding: 3px 6px; border-radius: 6px; background: #f0eefb; color: #7e73b9; font-size: 10px; font-weight: 500; text-align: center; vertical-align: middle; }
+.dashboard-vehicles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0 22px 20px; }
+.dashboard-vehicle { min-width: 0; padding: 17px; border: 1px solid var(--wo-line); border-radius: 12px; background: #fcfdff; }
+.dashboard-vehicle-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.dashboard-vehicle-icon { display: grid; width: 40px; height: 38px; flex-shrink: 0; place-items: center; border-radius: 10px; background: #eeefff; color: #7c79c6; }
+.dashboard-registration { padding: 4px 7px; border: 1px solid #e3e7f2; border-radius: 5px; color: #6d7b9a; font-size: 10px; line-height: 1.6; text-align: center; }
+.dashboard-vehicle h3 { margin: 0 0 6px; color: var(--wo-ink); font-size: 15px; font-weight: 600; }
+.dashboard-vehicle > p { margin: 0 0 15px; color: #93a0b9; font-size: 11px; }
+.dashboard-workshop { display: flex; align-items: center; gap: 7px; padding-top: 12px; border-top: 1px solid var(--wo-line); color: #7f8caa; font-size: 11px; }
+.dashboard-workshop .ui-icon { width: 15px; height: 15px; }
+.dashboard-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr); align-items: start; gap: 20px; }
+.dashboard-main-column { min-width: 0; }
+.dashboard-repairs { display: grid; gap: 14px; padding: 0 22px 20px; }
+.dashboard-repair { min-width: 0; padding: 18px; border: 1px solid var(--wo-line); border-radius: 12px; background: #fdfdff; }
+.dashboard-repair-heading, .dashboard-activity-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dashboard-repair-heading h3 { margin: 0; color: var(--wo-ink); font-size: 14px; font-weight: 650; }
+.dashboard-status { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 6px; font-size: 10px; line-height: 1.4; white-space: nowrap; }
+.dashboard-status-pending { background: #fff1d8; color: #af811f; }
+.dashboard-status-diagnosing { background: #eee8ff; color: #8261c2; }
+.dashboard-status-in_progress { background: #e6eeff; color: #5d77ce; }
+.dashboard-status-completed { background: #dcf7ee; color: #269f7e; }
+.dashboard-repair-vehicle { margin: 13px 0 5px; color: #465272; font-size: 13px; font-weight: 550; }
+.dashboard-repair-vehicle > span { color: #8a96b0; font-size: 11px; font-weight: 400; }
+.dashboard-repair-workshop { margin: 0 0 14px; color: #8793ad; font-size: 11px; }
+.dashboard-complaint { padding: 12px 14px; border: 1px solid #edf0f8; border-radius: 9px; background: #f6f7fc; }
+.dashboard-complaint > span { display: block; margin-bottom: 5px; color: #8a94af; font-size: 10px; }
+.dashboard-complaint p { margin: 0; color: #6f7d9a; font-size: 12px; line-height: 1.8; }
+.dashboard-estimate { display: flex; align-items: center; gap: 9px; margin: 15px 0; color: #8b96af; font-size: 10px; }
+.dashboard-estimate > .ui-icon { width: 17px; height: 17px; color: #9b9ac3; }
+.dashboard-estimate strong { display: block; margin-top: 3px; color: #697797; font-size: 11px; font-weight: 500; }
+.dashboard-progress { padding-top: 14px; border-top: 1px solid var(--wo-line); }
+.dashboard-progress h4 { margin: 0 0 14px; color: #687595; font-size: 11px; font-weight: 500; }
+/* Only the current dot is highlighted; this is a status guide rather than a history. */
+.dashboard-progress ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dashboard-progress li { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 8px; color: #929db6; font-size: 10px; text-align: center; }
+.dashboard-progress li::before { position: absolute; top: 5px; right: calc(50% + 9px); left: calc(-50% + 5px); height: 2px; background: #e9eaf5; content: ''; }
+.dashboard-progress li:first-child::before { display: none; }
+.dashboard-stage-dot { z-index: 1; width: 12px; height: 12px; flex-shrink: 0; border: 3px solid #e3e4f1; border-radius: 50%; background: #fdfdff; }
+.dashboard-progress .is-current { color: #7062c8; font-weight: 600; }
+.dashboard-progress .is-current .dashboard-stage-dot { border-color: #8c7fe0; background: #eee9ff; }
+.dashboard-table-wrap { position: relative; }
+.dashboard-table { min-width: 590px; --bs-table-bg: transparent; --bs-table-border-color: var(--wo-line); color: #687595; font-size: 11px; }
+.dashboard-table th, .dashboard-table td { max-width: 220px; padding: 16px 18px; vertical-align: middle; }
+.dashboard-table thead th { background: #f8faff; color: #8a95af; font-size: 10px; font-weight: 500; white-space: nowrap; }
+.dashboard-table tbody th { color: #5b6388; font-weight: 600; }
+.dashboard-table td strong { color: #586686; font-size: 11px; font-weight: 550; }
+.dashboard-table td span { display: block; margin-top: 4px; color: #96a0b6; font-size: 10px; font-weight: 400; }
+.dashboard-history-label { display: block; margin-top: 5px; color: #299e7d; font-size: 9px; font-weight: 400; }
+.dashboard-table tbody tr:last-child > * { border-bottom: 0; }
+.dashboard-activity-list { margin: 0; padding: 0 22px 8px; list-style: none; }
+.dashboard-activity-list > li { position: relative; display: flex; gap: 12px; padding: 0 0 22px; }
+.dashboard-activity-list > li:not(:last-child)::before { position: absolute; top: 9px; bottom: 0; left: 4px; border-left: 1px solid #e9e6f5; content: ''; }
+.dashboard-activity-list > li > div { min-width: 0; flex: 1; }
+.dashboard-activity-dot { z-index: 1; width: 9px; height: 9px; flex-shrink: 0; margin-top: 5px; border: 2px solid #d5cff2; border-radius: 50%; background: #eeeafd; }
+.dashboard-activity-heading strong { color: #646d90; font-size: 11px; font-weight: 600; }
+.dashboard-activity-list p { margin: 7px 0 0; color: #8a96af; font-size: 11px; line-height: 1.7; }
+.dashboard-activity-time { display: block; margin-top: 10px; color: #a0a9be; font-size: 10px; line-height: 1.8; }
+.dashboard-empty { padding: 24px 22px 30px; text-align: center; }
+.dashboard-empty > .ui-icon { width: 28px; height: 28px; margin-bottom: 14px; color: #bbb5dc; }
+.dashboard-empty h3 { margin: 0 0 8px; color: #626d8d; font-size: 14px; font-weight: 550; }
+.dashboard-empty p { max-width: 320px; margin: 0 auto; color: #93a0b9; font-size: 12px; line-height: 1.8; }
+.dashboard-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--wo-line); color: #939eb7; font-size: 10px; }
+.dashboard-pagination nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dashboard-pagination a { padding: 5px 9px; border: 1px solid #e6e4f2; border-radius: 6px; color: #7d72be; text-decoration: none; }
+.dashboard-pagination a:hover { background: var(--wo-lavender); }
+.dashboard-vehicle, .dashboard-repair, .dashboard-activity-list, .dashboard-link-notice, .dashboard-table td { overflow-wrap: anywhere; }
+@media (max-width: 1199.98px) {
+    .dashboard-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-vehicles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 575.98px) {
+    .dashboard-overview { gap: 10px; }
+    .dashboard-stat { flex-direction: column; gap: 10px; padding: 16px 13px; }
+    .dashboard-stat h2 { font-size: 11px; }
+    .dashboard-stat p { font-size: 26px; }
+    .dashboard-vehicles { grid-template-columns: minmax(0, 1fr); padding-right: 16px; padding-left: 16px; }
+    .dashboard-repairs { padding-right: 14px; padding-left: 14px; }
+    .dashboard-repair { padding: 14px 12px; }
+    .dashboard-progress li { font-size: 9px; }
+    .dashboard-activity-list { padding-right: 16px; padding-left: 16px; }
+    .dashboard-link-notice { align-items: flex-start; padding: 17px 16px; }
+    .dashboard-pagination { padding-right: 16px; padding-left: 16px; }
+}
