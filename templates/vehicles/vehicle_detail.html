@@ -1,0 +1,6 @@
+{% extends 'job_cards/base.html' %}
+{% block title %}{{ vehicle.registration_number }} | WorkshopOS{% endblock %}
+{% block page_title %}Vehicle Record{% endblock %}
+{% block page_subtitle %}{{ vehicle.registration_number }} · {{ vehicle.make }} {{ vehicle.model }}{% endblock %}
+{% block page_actions %}<div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{% url 'customers:detail' vehicle.customer.pk %}">Customer Profile</a><a class="btn btn-primary" href="{% url 'job_cards:add' %}?customer={{ vehicle.customer_id }}&amp;vehicle={{ vehicle.pk }}">Create Job Card</a></div>{% endblock %}
+{% block content %}<section class="card workspace-card"><div class="card-header"><h2>{{ vehicle.make }} {{ vehicle.model }}</h2></div><div class="card-body"><dl class="job-vehicle-fields"><div><dt>Registration number</dt><dd>{{ vehicle.registration_number }}</dd></div><div><dt>Customer</dt><dd><a class="job-link" href="{% url 'customers:detail' vehicle.customer.pk %}">{{ vehicle.customer.full_name }}</a></dd></div><div><dt>Year</dt><dd>{{ vehicle.year|default_if_none:'Not added' }}</dd></div><div><dt>Color</dt><dd>{{ vehicle.color|default:'Not added' }}</dd></div></dl></div></section>{% endblock %}

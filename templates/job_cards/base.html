@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}
+{# Extend the shared workspace styles only within the new job and vehicle pages. #}
+<link rel="stylesheet" href="{% static 'css/workshops.css' %}">
+<link rel="stylesheet" href="{% static 'css/job_cards.css' %}">
+{% endblock %}
+{% block page_class %}workshop-page job-page{% endblock %}

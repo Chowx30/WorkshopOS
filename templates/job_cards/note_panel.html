@@ -1,0 +1,5 @@
+{# Reuse the same note card for actual complaint, diagnosis, repair, and notes fields. #}
+<section class="card workspace-card job-notes-panel {{ panel_class }}">
+    <div class="card-header"><div class="job-panel-heading"><span class="job-panel-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#{{ icon }}"></use></svg></span><h2>{{ heading }}</h2></div><a class="job-link" href="{% url 'job_cards:edit' job.pk %}#id_{{ field_name }}">Edit{% if edit_label %} {{ edit_label }}{% endif %}</a></div>
+    <div class="card-body"><p class="job-notes">{{ text|default:placeholder|linebreaksbr }}</p></div>
+</section>

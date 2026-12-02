@@ -1,0 +1,14 @@
+{% extends 'job_cards/base.html' %}
+{% load static %}
+{% block title %}{% if job %}Edit {{ job.reference }}{% else %}Create Job Card{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if job %}Edit {{ job.reference }}{% else %}Create Job Card{% endif %}{% endblock %}
+{% block page_subtitle %}{% if job %}Update inspection notes, repair work, and progress.{% else %}Check in an existing customer's vehicle for service.{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% if job %}{% url 'job_cards:detail' job.pk %}{% else %}{% url 'job_cards:list' %}{% endif %}">Back to {% if job %}job card{% else %}job cards{% endif %}</a>{% endblock %}
+{% block content %}
+{% if not job %}<div class="job-form-help"><p>New customer or vehicle? Register them first, then return here.</p><div class="d-flex flex-wrap gap-2"><a class="job-link" href="{% url 'customers:add' %}">+ Add Customer</a><a class="job-link" href="{% url 'vehicles:add' %}" id="register-job-vehicle">+ Register Vehicle</a></div></div>{% else %}<div class="job-fixed-relationships"><strong>{{ job.customer.full_name }}</strong><span>{{ job.vehicle }} · Relationships are fixed after creation.</span></div>{% endif %}
+<section class="card workspace-card"><div class="card-header"><h2>{% if job %}Job information{% else %}Customer, vehicle, and check-in{% endif %}</h2></div><div class="card-body"><form method="post" action="{% if job %}{% url 'job_cards:edit' job.pk %}{% else %}{% url 'job_cards:add' %}{% endif %}" id="job-card-form">{% csrf_token %}{% include 'job_cards/fields.html' %}
+{% if not job %}<noscript><p class="job-muted mt-3">To preselect a vehicle without JavaScript, open its vehicle record and choose Create Job Card, or register a vehicle using the link above.</p></noscript>{% endif %}
+<div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary" type="submit">{% if job %}Save Changes{% else %}Create Job Card{% endif %}</button><a class="btn btn-outline-secondary" href="{% if job %}{% url 'job_cards:detail' job.pk %}{% else %}{% url 'job_cards:list' %}{% endif %}">Cancel</a></div></form></div></section>
+{% if not job %}{{ vehicle_choices|json_script:'job-vehicle-choices' }}{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/job_cards.js' %}" defer></script>{% endblock %}
