@@ -8,6 +8,7 @@ from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
 from customers.models import WorkshopCustomer
+from inventory.models import InventoryItem
 from workshops.models import Workshop
 
 
@@ -24,7 +25,7 @@ class AuthenticationTestRunner(DiscoverRunner):
         try:
             # Build the related model tables directly, without applying any migrations.
             with connection.schema_editor() as editor:
-                for model in (ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop, WorkshopCustomer):
+                for model in (ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop, WorkshopCustomer, InventoryItem):
                     editor.create_model(model)
         except Exception:
             connection.close()

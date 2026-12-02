@@ -56,6 +56,8 @@ INSTALLED_APPS = [
     'workshops.apps.WorkshopsConfig',
     # Register workshop customer records separately from authentication accounts.
     'customers.apps.CustomersConfig',
+    # Inventory belongs to a workshop and is independent of other feature apps.
+    'inventory.apps.InventoryConfig',
 ]
 
 # Use the custom user model for Django authentication and user relationships.

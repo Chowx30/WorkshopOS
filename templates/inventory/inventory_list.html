@@ -1,0 +1,103 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Inventory | WorkshopOS{% endblock %}
+{% block page_title %}Inventory{% endblock %}
+{% block page_subtitle %}Manage workshop parts, stock levels, and inventory value.{% endblock %}
+{% block page_actions %}
+<div class="d-flex flex-wrap gap-2">
+    {% if filter_form.errors %}<button class="btn btn-outline-secondary" type="button" disabled>Export CSV</button>{% else %}<a class="btn btn-outline-secondary inventory-export" href="{% url 'inventory:export' %}{% querystring page=None %}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7"/></svg>Export CSV</a>{% endif %}
+    <a class="btn btn-primary inventory-add" href="{% url 'inventory:add' %}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add New Item</a>
+</div>
+{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as inventory_icons %}
+<div class="row g-3 inventory-overview" aria-label="Workshop inventory overview">
+    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat h-100">
+        <span class="inventory-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#box"></use></svg></span>
+        <div class="inventory-stat-copy"><h2>Total Items</h2><p>{{ summary.total_items|floatformat:'0g' }}</p><span>Parts in your workshop</span></div>
+    </section></div>
+    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-alert h-100">
+        <span class="inventory-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span>
+        <div class="inventory-stat-copy"><h2>Low Stock</h2><p>{{ summary.low_stock|floatformat:'0g' }}</p><span>Above zero, at or below reorder</span></div>
+    </section></div>
+    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-value h-100">
+        <span class="inventory-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 12h11l3-9H6m3 13h.01M18 20h.01"/></svg></span>
+        <div class="inventory-stat-copy"><h2>Total Value (BDT)</h2><p class="inventory-money">৳ {{ summary.total_value|floatformat:'2g' }}</p><span>Across your entire inventory</span></div>
+    </section></div>
+    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-suppliers h-100">
+        <span class="inventory-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#invoice"></use></svg></span>
+        <div class="inventory-stat-copy"><h2>Active Suppliers</h2><p class="inventory-unavailable">Not available yet</p><span>Supplier management</span></div>
+    </section></div>
+</div>
+
+<section aria-labelledby="inventory-table-title">
+    <h2 id="inventory-table-title" class="visually-hidden">Inventory Items</h2>
+    <nav class="inventory-tabs" aria-label="Stock filters">
+        <a class="inventory-tab{% if not filters.status or filters.status == 'all' %} is-active{% endif %}"{% if not filters.status or filters.status == 'all' %} aria-current="true"{% endif %} href="{% querystring status='all' page=None %}">All Items <span class="inventory-tab-count">{{ summary.total_items|floatformat:'0g' }}</span></a>
+        <a class="inventory-tab{% if filters.status == 'in_stock' %} is-active{% endif %}"{% if filters.status == 'in_stock' %} aria-current="true"{% endif %} href="{% querystring status='in_stock' page=None %}">In Stock <span class="inventory-tab-count">{{ stock_counts.in_stock }}</span></a>
+        <a class="inventory-tab{% if filters.status == 'low_stock' %} is-active{% endif %}"{% if filters.status == 'low_stock' %} aria-current="true"{% endif %} href="{% querystring status='low_stock' page=None %}">Low Stock <span class="inventory-tab-count">{{ summary.low_stock }}</span></a>
+        <a class="inventory-tab{% if filters.status == 'out_of_stock' %} is-active{% endif %}"{% if filters.status == 'out_of_stock' %} aria-current="true"{% endif %} href="{% querystring status='out_of_stock' page=None %}">Out of Stock <span class="inventory-tab-count">{{ stock_counts.out_of_stock }}</span></a>
+        {# Movement-based tabs stay disabled until actual movement records exist. #}
+        <button class="inventory-tab" type="button" disabled title="Not available yet">Fast Moving</button>
+        <button class="inventory-tab" type="button" disabled title="Not available yet">Slow Moving</button>
+        <a class="inventory-tab{% if filters.recent %} is-active{% endif %}"{% if filters.recent %} aria-current="true"{% endif %} href="{% if filters.recent %}{% querystring recent=None page=None %}{% else %}{% querystring recent='1' page=None %}{% endif %}" title="Items added in the last 7 days">Recently Added <span class="inventory-tab-count">{{ stock_counts.recently_added }}</span></a>
+    </nav>
+    <form class="inventory-filters" method="get" action="{% url 'inventory:list' %}" role="search" aria-label="Inventory filters">
+        <input type="hidden" name="status" value="{{ filters.status|default:'all' }}">
+        <div class="inventory-filter-toolbar">
+            <div class="inventory-search-field">
+                <label class="visually-hidden" for="{{ filter_form.q.id_for_label }}">Search inventory</label>{{ filter_form.q }}
+                <button class="inventory-search-submit" type="submit" aria-label="Apply search and filters"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#search"></use></svg></button>
+            </div>
+            <div><label class="visually-hidden" for="{{ filter_form.category.id_for_label }}">Category</label>{{ filter_form.category }}</div>
+            <div><label class="visually-hidden" for="{{ filter_form.brand.id_for_label }}">Brand</label>{{ filter_form.brand }}</div>
+            <div><label class="visually-hidden" for="{{ filter_form.location.id_for_label }}">Storage location</label>{{ filter_form.location }}</div>
+            <button class="btn btn-outline-secondary inventory-more-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#inventory-more-filters" aria-controls="inventory-more-filters" aria-expanded="{% if filters.sort or filters.recent or filter_form.errors %}true{% else %}false{% endif %}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 11h12m-9 6h6M8 2v6m8 0v6m-4 0v6"/></svg>More Filters</button>
+        </div>
+        {# Keep advanced controls available without crowding the main search row. #}
+        <div class="collapse{% if filters.sort or filters.recent or filter_form.errors %} show{% endif %}" id="inventory-more-filters">
+            <div class="inventory-advanced-controls">
+                <div class="inventory-sort-field"><label class="form-label" for="{{ filter_form.sort.id_for_label }}">Sort by</label>{{ filter_form.sort }}</div>
+                <div class="form-check inventory-recent">{{ filter_form.recent }}<label class="form-check-label" for="{{ filter_form.recent.id_for_label }}">{{ filter_form.recent.label }}</label></div>
+                <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">Apply Filters</button><a class="btn btn-outline-secondary" href="{% url 'inventory:list' %}">Reset</a></div>
+            </div>
+        </div>
+        {% if filter_form.errors %}<div class="alert alert-danger mt-3 mb-0" role="alert">{% for field in filter_form %}{% for error in field.errors %}<p class="mb-0">{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}</div>{% endif %}
+    </form>
+    <div class="card workspace-card inventory-table-card">
+    {% if items %}
+    <div class="table-responsive">
+        <table class="table inventory-table align-middle mb-0">
+            <caption class="visually-hidden">Inventory belonging to your workshop</caption>
+            <thead><tr><th scope="col">Part Name</th><th scope="col">Part Number</th><th scope="col">Category</th><th scope="col">Brand</th><th scope="col">Stock</th><th scope="col" class="text-end">Unit Price (BDT)</th><th scope="col" class="text-end">Total Value (BDT)</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col" class="text-end">Actions</th></tr></thead>
+            <tbody>{% for item in items %}<tr>
+                <th scope="row"><span class="inventory-part-name">{{ item.part_name }}</span>{% if item.description %}<span class="inventory-description">{{ item.description|truncatechars:45 }}</span>{% endif %}</th>
+                <td><span class="inventory-part-number">{{ item.part_number }}</span></td><td>{{ item.category|default:'Not set' }}</td><td>{{ item.brand|default:'Not set' }}</td>
+                <td class="text-nowrap"><strong class="inventory-stock-{{ item.stock_status_code }}">{{ item.quantity }}</strong>{% if item.target_stock != None %}<span class="inventory-target">Target: {{ item.target_stock }}</span>{% endif %}</td>
+                <td class="text-nowrap text-end">{{ item.unit_price|floatformat:'2g' }}</td><td class="text-nowrap text-end">{{ item.total_value|floatformat:'2g' }}</td><td>{{ item.storage_location|default:'Not set' }}</td>
+                <td><span class="inventory-status inventory-status-{{ item.stock_status_code }}">{{ item.stock_status }}</span></td>
+                <td class="text-end"><a class="inventory-edit" href="{% url 'inventory:edit' item.pk %}" aria-label="Edit {{ item.part_name }}" title="Edit Item"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14v6Z"/></svg><span class="visually-hidden">Edit Item</span></a></td>
+            </tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="inventory-empty">
+        <span class="inventory-empty-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#box"></use></svg></span>
+        <h3>{% if filter_form.errors %}Check your filters{% elif summary.total_items %}No matching items{% else %}Your inventory is empty{% endif %}</h3>
+        <p>{% if filter_form.errors %}Correct the filter values above to continue.{% elif summary.total_items %}Try another search or reset your filters.{% else %}Add your first part to start managing stock for your workshop.{% endif %}</p>
+        {% if not summary.total_items %}<a class="btn btn-outline-secondary mt-3" href="{% url 'inventory:add' %}">Add New Item</a>{% else %}<a class="btn btn-outline-secondary mt-3" href="{% url 'inventory:list' %}">Reset Filters</a>{% endif %}
+    </div>
+    {% endif %}
+    <div class="inventory-pagination">
+        <span>{% if paginator.count %}Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count|floatformat:'0g' }} item{{ paginator.count|pluralize }}{% else %}0 items{% endif %}</span>
+        {% if is_paginated %}<nav class="inventory-page-links" aria-label="Inventory pages">
+            {% if page_obj.has_previous %}<a class="inventory-page-link" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">←</a>{% else %}<span class="inventory-page-link is-disabled" aria-disabled="true" aria-label="Previous page">←</span>{% endif %}
+            {% for page_number in page_links %}{% if page_number == paginator.ELLIPSIS %}<span class="inventory-page-ellipsis">{{ page_number }}</span>{% elif page_number == page_obj.number %}<span class="inventory-page-link is-active" aria-current="page">{{ page_number }}</span>{% else %}<a class="inventory-page-link" href="{% querystring page=page_number %}" aria-label="Page {{ page_number }}">{{ page_number }}</a>{% endif %}{% endfor %}
+            {% if page_obj.has_next %}<a class="inventory-page-link" href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">→</a>{% else %}<span class="inventory-page-link is-disabled" aria-disabled="true" aria-label="Next page">→</span>{% endif %}
+        </nav>{% endif %}
+    </div>
+    </div>
+</section>
+{% endblock %}
