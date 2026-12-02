@@ -1,0 +1,50 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<header class="app-topbar">
+    <nav class="navbar workspace-navbar" aria-label="Top navigation">
+        <div class="topbar-leading d-flex align-items-center flex-grow-1">
+            <button class="icon-button menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#workshopSidebar" aria-controls="workshopSidebar" aria-label="Open navigation">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#menu"></use></svg>
+            </button>
+            <span class="brand-name mobile-brand d-sm-none">Workshop<span>OS</span></span>
+            {% if not customer_workspace %}
+            {% if inventory_navigation %}
+            {# Inventory search uses the same scoped list view and preserves active filters. #}
+            <form class="search-shell d-none d-sm-flex align-items-center" method="get" action="{% url 'inventory:list' %}" role="search" aria-label="Inventory navigation search">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
+                <input class="form-control" type="search" name="q" value="{{ request.GET.q }}" maxlength="255" placeholder="Search parts, part no, brand, category..." aria-label="Search inventory from navigation">
+                {% for key, value in request.GET.items %}{% if key == 'status' or key == 'category' or key == 'brand' or key == 'location' or key == 'recent' or key == 'sort' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+                <button class="inventory-topbar-submit" type="submit" aria-label="Submit inventory search">↵</button>
+            </form>
+            {% else %}
+            {# Other workspace searches remain visual placeholders. #}
+            <div class="search-shell d-none d-sm-flex align-items-center">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#search"></use></svg>
+                <input class="form-control" type="search" placeholder="Search jobs, customers, vehicles, invoices..." aria-label="Search workspace (preview only)" disabled>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+        <div class="topbar-actions d-flex align-items-center">
+            <button class="icon-button notification-button d-none d-sm-flex align-items-center justify-content-center" type="button" aria-label="Notifications (preview only)" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#bell"></use></svg>
+            </button>
+            {# Show the authenticated identity without applying business-role permissions. #}
+            <div class="profile-summary d-flex align-items-center" aria-label="Workspace profile">
+                <span class="profile-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
+                <div class="profile-copy">
+                    <span class="profile-name">{{ user.get_full_name|default:user.get_username }}</span>
+                    <span class="profile-caption">{% if customer_workspace %}Customer workspace{% else %}Workshop workspace{% endif %}</span>
+                </div>
+                <svg class="ui-icon profile-chevron" aria-hidden="true"><use href="{{ workshop_icons }}#chevron-down"></use></svg>
+            </div>
+            {% if user.is_authenticated %}
+            {# Logout changes the session, so submit a CSRF-protected POST. #}
+            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Log out</button>
+            </form>
+            {% endif %}
+        </div>
+    </nav>
+</header>

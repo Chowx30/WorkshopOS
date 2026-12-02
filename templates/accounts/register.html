@@ -1,0 +1,54 @@
+{% extends 'accounts/login.html' %}
+{% load static %}
+
+{% block title %}Customer registration | WorkshopOS{% endblock %}
+{% block auth_shell_class %}auth-registration{% endblock %}
+
+{% block auth_panel %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<section class="auth-signin" aria-labelledby="register-title">
+    <div class="auth-brand d-flex align-items-center">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-name">Workshop<span>OS</span></span>
+    </div>
+    <div class="auth-heading mt-4 mb-4">
+        <h2 id="register-title">Create your account</h2>
+        <p>Register for a WorkshopOS customer account.</p>
+    </div>
+    {% if form.errors %}
+    <div class="alert alert-danger auth-errors" role="alert">
+        <p class="mb-0">Please correct the errors below.</p>
+        {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" action="{% url 'accounts:register' %}">
+        {% csrf_token %}
+        {# Render only the form's allowlisted fields with the existing authentication styles. #}
+        <div class="row g-3">
+            {% for field in form %}
+            <div class="{% if field.name == 'first_name' or field.name == 'last_name' %}col-sm-6{% else %}col-12{% endif %}">
+                <div class="auth-field mb-0">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    <div class="auth-input">
+                        <svg class="ui-icon auth-input-icon" aria-hidden="true">
+                            {% if field.name == 'password1' or field.name == 'password2' %}
+                            <path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M12 15v3"/>
+                            {% elif field.name == 'email' %}
+                            <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 5 10 8L22 5"/>
+                            {% else %}
+                            <use href="{{ workshop_icons }}#user"></use>
+                            {% endif %}
+                        </svg>
+                        {{ field }}
+                    </div>
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                    {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn auth-submit w-100 mt-4" type="submit">Create customer account</button>
+    </form>
+    <p class="auth-contact mt-4">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+</section>
+{% endblock %}

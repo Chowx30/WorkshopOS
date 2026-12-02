@@ -1,0 +1,83 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+{# Use a fixed desktop sidebar and Bootstrap's slide-out menu on smaller screens. #}
+<aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="workshopSidebar" aria-labelledby="sidebarTitle">
+    <div class="sidebar-inner">
+        <div class="sidebar-header d-flex align-items-center">
+            <div class="sidebar-brand d-flex align-items-center" id="sidebarTitle">
+                <span class="brand-mark" aria-hidden="true"><span></span></span>
+                <span class="brand-name">Workshop<span>OS</span></span>
+            </div>
+            <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#workshopSidebar" aria-label="Close navigation"></button>
+        </div>
+        {# Enable workshop profiles while future module destinations stay disabled. #}
+        <nav class="sidebar-navigation" aria-label="{% if customer_workspace %}Customer{% else %}Workshop{% endif %} navigation preview">
+            {% if customer_navigation %}
+            {# Keep future customer destinations disabled on the temporary welcome page. #}
+            {% for label, icon in customer_navigation %}
+            <button class="sidebar-link{% if forloop.first %} is-active{% endif %}" type="button"{% if forloop.first %} aria-current="page"{% endif %} disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#{{ icon }}"></use></svg>
+                <span>{{ label }}</span>
+            </button>
+            {% endfor %}
+            {% else %}
+            <button class="sidebar-link{% if not workshop_navigation and not inventory_navigation %} is-active{% endif %}" type="button"{% if not workshop_navigation and not inventory_navigation %} aria-current="page"{% endif %} disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
+                <span>Dashboard</span>
+            </button>
+            {% if user.is_authenticated and user.role == 'workshop_admin' %}
+            <a class="sidebar-link text-decoration-none{% if workshop_navigation %} is-active{% endif %}" href="{% url 'workshops:profile' %}"{% if workshop_navigation %} aria-current="page"{% endif %}>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
+                <span>My Workshop</span>
+            </a>
+            {% endif %}
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
+                <span>Jobs / Service</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
+                <span>Customers</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
+                <span>Vehicles</span>
+            </button>
+            {% if user.is_authenticated and user.role == 'workshop_admin' %}
+            <a class="sidebar-link text-decoration-none{% if inventory_navigation %} is-active{% endif %}" href="{% url 'inventory:list' %}"{% if inventory_navigation %} aria-current="page"{% endif %}>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#box"></use></svg>
+                <span>Inventory</span>
+            </a>
+            {% else %}
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#box"></use></svg>
+                <span>Inventory</span>
+            </button>
+            {% endif %}
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg>
+                <span>Invoicing</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#chart"></use></svg>
+                <span>Reports</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg>
+                <span>Users</span>
+            </button>
+            <button class="sidebar-link" type="button" disabled>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#settings"></use></svg>
+                <span>Settings</span>
+            </button>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <div class="workspace-note">
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#shield"></use></svg>
+                <p class="workspace-note-title">Workshop<span>OS</span></p>
+                <p class="workspace-note-copy">Your everyday workshop workspace.</p>
+            </div>
+        </div>
+    </div>
+</aside>

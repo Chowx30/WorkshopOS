@@ -1,0 +1,95 @@
+{% extends 'base_auth.html' %}
+{% load static %}
+
+{% block title %}Log in | WorkshopOS{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+<div class="auth-shell {% block auth_shell_class %}{% endblock %}">
+    <section class="auth-intro" aria-labelledby="intro-title">
+        {# Crop the workshop artwork from the supplied reference using CSS. #}
+        <div class="auth-artwork" aria-hidden="true">
+            <img src="{% static 'images/login-workshop.png' %}" alt="">
+        </div>
+        <div class="auth-intro-content">
+            <div class="auth-brand d-flex align-items-center">
+                <span class="brand-mark" aria-hidden="true"><span></span></span>
+                <span class="brand-name">Workshop<span>OS</span></span>
+            </div>
+            <p class="auth-eyebrow">Modern workshop management</p>
+            <h1 id="intro-title">Keep your workshop<br>running <span>smoothly.</span></h1>
+            <p class="auth-description">Manage jobs, vehicles, customers and invoicing<br class="d-none d-xl-inline"> in one simple, powerful platform.</p>
+            <div class="auth-features">
+                <div class="auth-feature">
+                    <span class="auth-feature-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ workshop_icons }}#car"></use></svg></span>
+                    <h2>Track Jobs</h2>
+                    <p>From intake<br>to completion</p>
+                </div>
+                <div class="auth-feature">
+                    <span class="auth-feature-icon auth-feature-blue" aria-hidden="true"><svg class="ui-icon"><use href="{{ workshop_icons }}#settings"></use></svg></span>
+                    <h2>Manage Vehicles</h2>
+                    <p>All vehicle data<br>in one place</p>
+                </div>
+                <div class="auth-feature">
+                    <span class="auth-feature-icon auth-feature-green" aria-hidden="true"><svg class="ui-icon"><use href="{{ workshop_icons }}#invoice"></use></svg></span>
+                    <h2>Smart Invoicing</h2>
+                    <p>Create and send<br>invoices with ease</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    {% block auth_panel %}
+    <section class="auth-signin" aria-labelledby="login-title">
+        <div class="auth-brand d-flex align-items-center">
+            <span class="brand-mark" aria-hidden="true"><span></span></span>
+            <span class="brand-name">Workshop<span>OS</span></span>
+        </div>
+        <div class="auth-heading">
+            <h2 id="login-title">Welcome back</h2>
+            <p>Sign in to manage your workshop operations.</p>
+        </div>
+        {# Show the one-time confirmation after successful customer registration. #}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} auth-errors" role="status">{{ message }}</div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger auth-errors" role="alert">
+            {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+        <form method="post" action="{% url 'accounts:login' %}">
+            {% csrf_token %}
+            {# Django supplies only a validated same-host redirect target. #}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <div class="auth-field">
+                <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                <div class="auth-input">
+                    <svg class="ui-icon auth-input-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg>
+                    {{ form.username }}
+                </div>
+                {% if form.username.errors %}<div class="invalid-feedback d-block">{{ form.username.errors }}</div>{% endif %}
+            </div>
+            <div class="auth-field">
+                <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                <div class="auth-input">
+                    <svg class="ui-icon auth-input-icon" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M12 15v3"/></svg>
+                    {{ form.password }}
+                    <button class="auth-password-toggle" type="button" aria-controls="{{ form.password.auto_id }}" aria-label="Show password" aria-pressed="false" hidden>
+                        <svg class="ui-icon" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                {% if form.password.errors %}<div class="invalid-feedback d-block">{{ form.password.errors }}</div>{% endif %}
+            </div>
+            <button class="btn auth-submit w-100" type="submit">
+                Sign In <svg class="ui-icon" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+            </button>
+        </form>
+        <div class="auth-security d-flex align-items-center">
+            <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#shield"></use></svg>
+            <p>Secure access for workshop staff<span>Use the account provided by your administrator.</span></p>
+        </div>
+        <p class="auth-contact">Don't have an account? <a href="{% url 'accounts:register' %}">Register as a customer</a></p>
+    </section>
+    {% endblock %}
+</div>
+{% endblock %}

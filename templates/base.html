@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fc">
+    <title>{% block title %}WorkshopOS{% endblock %}</title>
+    {# Keep Bootstrap local so the layout does not depend on a CDN. #}
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/workshopos.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="app-shell">
+        {% include 'components/sidebar.html' %}
+        <div class="workspace-main">
+            {% include 'components/navbar.html' %}
+            <main class="page-content {% block page_class %}{% endblock %}" id="main-content" tabindex="-1">
+                {% block page_header %}
+                <div class="page-heading d-flex justify-content-between">
+                    <div>
+                        <h1>{% block page_title %}Workshop workspace{% endblock %}</h1>
+                        <p class="page-subtitle">{% block page_subtitle %}Your workshop, all in one place.{% endblock %}</p>
+                    </div>
+                    <div class="page-actions">{% block page_actions %}{% endblock %}</div>
+                </div>
+                {% endblock %}
+                {# Show server messages as escaped text using Bootstrap's alert styles. #}
+                {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
+                {% endfor %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {# Bootstrap manages the mobile menu, focus trapping, and Escape key. #}
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

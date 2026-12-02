@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fc">
+    <title>{% block title %}WorkshopOS{% endblock %}</title>
+    {# Reuse the shared assets in a layout without workshop navigation. #}
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/workshopos.css' %}">
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+</head>
+<body class="auth-page">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <main class="auth-main" id="main-content" tabindex="-1">
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'js/auth.js' %}" defer></script>
+</body>
+</html>

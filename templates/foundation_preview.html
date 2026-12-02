@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Layout preview | WorkshopOS{% endblock %}
+{% block page_title %}Good morning, Ibrahim{% endblock %}
+{% block page_subtitle %}A preview of your shared WorkshopOS workspace.{% endblock %}
+{% block page_actions %}<span class="preview-badge"><span aria-hidden="true"></span>Foundation preview</span>{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as workshop_icons %}
+{# Keep this preview minimal; dashboard data and features belong to later work. #}
+<div class="row g-4">
+    <div class="col-12">
+        <section class="card workspace-card" aria-labelledby="preview-title">
+            <div class="card-header d-flex align-items-center">
+                <span class="card-icon d-inline-flex align-items-center justify-content-center">
+                    <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#layout"></use></svg>
+                </span>
+                <div>
+                    <h2 id="preview-title">Workspace preview</h2>
+                    <p>The foundation for your workshop.</p>
+                </div>
+                <span class="card-kicker d-none d-sm-inline ms-auto">Shared layout</span>
+            </div>
+            <div class="preview-canvas">
+                <div class="preview-message">
+                    <div class="preview-brand-tile" aria-hidden="true">
+                        <span class="brand-mark"><span></span></span>
+                    </div>
+                    <h3>Everything in its place.</h3>
+                    <p>This space is ready for your workshop dashboard.</p>
+                    <span class="preview-caption">Your workshop. One workspace.</span>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<div class="content-footer d-flex justify-content-between flex-wrap gap-2">
+    <span>WorkshopOS</span>
+    <span>Shared workspace preview</span>
+</div>
+{% endblock %}

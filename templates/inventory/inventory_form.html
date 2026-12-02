@@ -1,0 +1,27 @@
+{% extends 'inventory/base.html' %}
+
+{% block title %}{% if item %}Edit Inventory Item{% else %}Add Inventory Item{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if item %}Edit Inventory Item{% else %}Add New Item{% endif %}{% endblock %}
+{% block page_subtitle %}{% if item %}Update stock and part details for {{ item.part_name }}.{% else %}Register a part in your workshop's inventory.{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'inventory:list' %}">Back to inventory</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="inventory-form-title">
+    <div class="card-header"><h2 id="inventory-form-title">Item details</h2><p>Stock status and total value are calculated from these details.</p></div>
+    <div class="card-body pt-0">
+        {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+        <form method="post" action="{% if item %}{% url 'inventory:edit' item.pk %}{% else %}{% url 'inventory:add' %}{% endif %}">
+            {% csrf_token %}
+            {# Render only the fields allowed by the inventory ModelForm. #}
+            <div class="row g-4">
+                {% for field in form %}<div class="{% if field.name == 'description' %}col-12{% else %}col-12 col-md-6{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
+                    {{ field }}
+                    {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+                </div>{% endfor %}
+            </div>
+            <div class="d-flex gap-2 flex-wrap mt-4 pt-2"><button class="btn btn-primary" type="submit">{% if item %}Save changes{% else %}Add Item{% endif %}</button><a class="btn btn-outline-secondary" href="{% url 'inventory:list' %}">Cancel</a></div>
+        </form>
+    </div>
+</section>
+{% endblock %}
