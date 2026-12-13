@@ -14,8 +14,10 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, TemplateView
 
+from config.db_errors import is_unique_conflict
+
 from .dashboard import dashboard_context
-from .forms import CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
+from .forms import PUBLIC_LOGIN_ROLES, CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
 from .models import User
 
 
@@ -28,13 +30,13 @@ class RoleBasedLoginView(LoginView):
     def get_initial(self):
         initial = super().get_initial()
         account_type = self.request.GET.get('account_type')
-        if account_type in (User.Role.CUSTOMER, User.Role.WORKSHOP_ADMIN):
+        if account_type in PUBLIC_LOGIN_ROLES:
             initial['account_type'] = account_type
         return initial
 
     def get_default_redirect_url(self):
         destination = self.role_destinations.get(self.request.user.role)
-        # Deferred roles authenticate normally but have no permitted temporary destination.
+        # The login form rejects unsupported roles before the session is created.
         if destination is None:
             raise PermissionDenied('This role does not have access to a temporary workspace.')
         return reverse(destination)
@@ -68,6 +70,18 @@ class CustomerRegistrationView(SuccessMessageMixin, CreateView):
     # Require a normal login after saving through the project's existing default database.
     success_url = reverse_lazy('accounts:login')
     success_message = 'Your Car Owner account has been created. You can now sign in.'
+
+    def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                return super().form_valid(form)
+        except IntegrityError as error:
+            if not is_unique_conflict(
+                error, constraint='accounts_user_username_key', sqlite_target='accounts_user.username',
+            ):
+                raise
+            form.add_error('username', User._meta.get_field('username').error_messages['unique'])
+            return self.form_invalid(form)
 
 
 @method_decorator([

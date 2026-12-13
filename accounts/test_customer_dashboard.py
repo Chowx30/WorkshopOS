@@ -192,8 +192,9 @@ class CustomerDashboardTests(TestCase):
         self.assertEqual(self.context()['summary']['vehicles'], 2)
 
     def test_mismatched_workshop_vehicle_records_are_excluded(self):
-        invalid = Vehicle.objects.create(workshop=self.workshops[1], customer=self.records[0], make='PRIVATE-MISMATCH', model='Invalid', registration_number='PRIVATE-MISMATCH-REG')
-        invalid_job = JobCard.objects.create(workshop=self.workshops[0], customer=self.records[0], vehicle=invalid, complaint='PRIVATE-MISMATCH-COMPLAINT')
+        # Bulk writes let these tests model inconsistent records created outside normal saves.
+        invalid, = Vehicle.objects.bulk_create([Vehicle(workshop=self.workshops[1], customer=self.records[0], make='PRIVATE-MISMATCH', model='Invalid', registration_number='PRIVATE-MISMATCH-REG')])
+        invalid_job, = JobCard.objects.bulk_create([JobCard(workshop=self.workshops[0], customer=self.records[0], vehicle=invalid, complaint='PRIVATE-MISMATCH-COMPLAINT')])
         response = self.client.get(self.url)
         self.assertEqual(response.context['summary']['vehicles'], 2)
         self.assertEqual(response.context['summary']['active'], 3)
@@ -207,7 +208,7 @@ class CustomerDashboardTests(TestCase):
             (self.workshops[0], self.other_record, self.vehicles[0]),
             (self.workshops[0], self.records[0], self.vehicles[1]),
         ):
-            job = JobCard.objects.create(workshop=workshop, customer=customer, vehicle=vehicle, complaint='PRIVATE-INCONSISTENT-JOB')
+            job, = JobCard.objects.bulk_create([JobCard(workshop=workshop, customer=customer, vehicle=vehicle, complaint='PRIVATE-INCONSISTENT-JOB')])
             response = self.client.get(self.url)
             self.assertNotContains(response, job.reference)
             self.assertNotContains(response, 'PRIVATE-INCONSISTENT-JOB')

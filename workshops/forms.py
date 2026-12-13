@@ -1,6 +1,13 @@
 from django import forms
+from django.core.validators import RegexValidator
 
 from .models import Workshop
+
+
+validate_workshop_phone = RegexValidator(
+    r'^\+?(?:[ ().-]*[0-9]){7,15}[ ().-]*$',
+    'Enter a phone number with 7–15 digits; spaces, parentheses, dots and dashes are allowed.',
+)
 
 
 class WorkshopForm(forms.ModelForm):
@@ -19,6 +26,7 @@ class WorkshopForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['phone'].validators.append(validate_workshop_phone)
         # Reuse Bootstrap inputs while keeping Django's model field validation.
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'

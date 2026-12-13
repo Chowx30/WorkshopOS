@@ -41,6 +41,8 @@ class JobCardCreateForm(forms.ModelForm):
 
 
 class JobCardEditForm(forms.ModelForm):
+    original_status = forms.ChoiceField(choices=JobCard.Status.choices, required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = JobCard
         # Customer, vehicle, workshop, and timestamps stay fixed after creation.
@@ -54,7 +56,25 @@ class JobCardEditForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.initial['original_status'] = self.initial.get('status')
         style_fields(self)
+
+    def clean(self):
+        data = super().clean()
+        # Keep a newer status when the editor submitted the status it first displayed.
+        if data.get('original_status') and data.get('status') == data['original_status']:
+            data['status'] = self.initial['status']
+        return data
+
+    def save(self, commit=True):
+        job = super().save(commit=False)
+        if not commit:
+            return job
+        changed_fields = set(self.changed_data).intersection(self.Meta.fields)
+        if job.status == self.initial['status']:
+            changed_fields.discard('status')
+        job.save(update_fields=changed_fields | {'updated_at'})
+        return job
 
 
 class JobStatusForm(forms.ModelForm):
@@ -65,6 +85,12 @@ class JobStatusForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         style_fields(self)
+
+    def save(self, commit=True):
+        job = super().save(commit=False)
+        if commit:
+            job.save(update_fields={'status', 'updated_at'})
+        return job
 
 
 class JobFilterForm(forms.Form):

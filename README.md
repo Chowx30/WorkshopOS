@@ -209,10 +209,10 @@ execution remains for manual verification; automated checks use isolated SQLite.
 `/accounts/login/` keeps Django's username/password authentication and now offers
 Car Owner (`customer`) and Workshop Owner (`workshop_admin`) selections. A supplied
 selection must match the authenticated account's stored role. Mismatches use the
-same generic error as invalid credentials and do not start an authenticated
-session or modify the user. Older clients may omit the selection; existing
-role-based restrictions and safe redirect rules still apply. Reserved staff roles
-do not gain access to either public workspace.
+same generic error as invalid credentials and leave the session unauthenticated.
+Older clients may omit the selection. The public login form still checks the
+account's role before Django creates a session. Only Car Owner and Workshop Owner
+accounts can sign in through this form. Safe redirect rules still apply.
 
 Car Owner signup remains at `/accounts/register/`. The existing user creation
 form validates names, username, email, and passwords, forces the customer role,
@@ -226,8 +226,9 @@ the newly created administrator. Full Workshop validation includes the existing
 owner-role restriction and one-to-one uniqueness. Failure rolls back the new
 owner; database integrity errors show a generic retry message. Privilege flags,
 owner IDs, active status, and timestamps cannot be submitted through these forms.
-Phone, email, address, area, and city are required for public onboarding;
-description is optional. Existing workshop profile validation is unchanged.
+Phone, email, address, area, and city are required for public onboarding, and
+description is optional. Signup and profile editing accept the same phone formats.
+Profile editing allows an empty phone number.
 
 Workshop registration uses `owner-` and `workshop-` field prefixes so the two
 email fields and other details cannot collide. Signed-in users receive 403 from
@@ -312,3 +313,26 @@ from django.core.management import call_command
 call_command('makemigrations', check=True, dry_run=True)
 PY
 ```
+
+## Core hardening
+
+Regular model saves validate new or changed workshop ownership, customer account
+links, and the workshop/customer/vehicle relationships on vehicles and jobs.
+Changes to a user role, a customer's workshop, or a vehicle's owner also check
+their dependent records. Django admin validates linked roles when editing a user.
+
+Bulk writes (`update()`, `bulk_create()`, and `bulk_update()`), fixture loading,
+and raw SQL bypass these save checks. The existing database foreign keys and
+constraints still apply. A Django `CheckConstraint` cannot validate values from
+other tables. If PostgreSQL needs to reject cross-table violations from every
+writer, audit existing rows first, then evaluate composite foreign keys for the
+ownership relationships and triggers for related user roles. The username
+constraint enforces exact uniqueness. Case-insensitive username validation
+still runs in the signup form.
+
+Job edits and status updates lock the job row on PostgreSQL. The status action
+writes only status, completion time, and the modification timestamp. The edit
+form also keeps a status changed since the editor opened if the editor left the
+status field at its original value. SQLite regression tests cover stale data and
+field isolation. Verifying row locks, overlapping transactions, and uniqueness
+error diagnostics requires a separate, disposable PostgreSQL database.

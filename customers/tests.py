@@ -121,6 +121,26 @@ class CustomerModelTests(TestCase):
 
         self.assertIn('account', error.exception.message_dict)
 
+    def test_direct_customer_account_link_rejects_non_customer_roles(self):
+        with self.assertRaises(ValidationError):
+            WorkshopCustomer.objects.create(workshop=self.workshop, full_name='Direct write', phone='01712345678', account=self.owner)
+        customer = self.create_customer()
+        customer.account = self.owner
+        with self.assertRaises(ValidationError):
+            customer.save(update_fields={'account'})
+        customer.refresh_from_db()
+        self.assertIsNone(customer.account_id)
+
+    def test_linked_customer_account_cannot_change_to_a_different_role(self):
+        account = User.objects.create_user(username='linked-customer-role')
+        self.create_customer(account=account)
+        account.role = User.Role.TECHNICIAN
+        with self.assertRaises(ValidationError) as error:
+            account.save(update_fields={'role'})
+        self.assertIn('role', error.exception.message_dict)
+        account.refresh_from_db()
+        self.assertEqual(account.role, User.Role.CUSTOMER)
+
     def test_deleting_a_linked_login_preserves_customer_records(self):
         account = User.objects.create_user(username='linked-customer-account')
         customer = self.create_customer(account=account)

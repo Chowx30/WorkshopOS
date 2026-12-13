@@ -12,6 +12,7 @@ from customers.models import WorkshopCustomer
 from inventory.models import InventoryItem
 from job_cards.models import JobCard
 from vehicles.models import Vehicle
+from workshops.forms import WorkshopForm
 from workshops.models import Workshop
 
 from .forms import CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
@@ -165,6 +166,15 @@ class WorkshopOwnerRegistrationTests(TestCase):
             self.assertContains(response, f'name="{field}"')
         for field in ('owner-role', 'owner-is_staff', 'owner-is_superuser', 'workshop-owner', 'workshop-is_active', 'workshop-created_at'):
             self.assertNotContains(response, f'name="{field}"')
+
+    def test_signup_and_profile_forms_accept_the_same_phone_formats(self):
+        for phone, valid in (('+880 (1712) 345-678', True), ('017.1234.5678', True), ('123456', False), ('call me', False)):
+            with self.subTest(phone=phone):
+                data = {**self.workshop_data, 'phone': phone}
+                self.assertEqual(WorkshopRegistrationForm(data).is_valid(), valid)
+                self.assertEqual(WorkshopForm(data).is_valid(), valid)
+        self.assertIn('phone', WorkshopRegistrationForm({**self.workshop_data, 'phone': ''}).errors)
+        self.assertTrue(WorkshopForm({**self.workshop_data, 'phone': ''}).is_valid())
 
     def test_success_creates_one_hashed_owner_and_one_workshop_without_login(self):
         response = self.post()
