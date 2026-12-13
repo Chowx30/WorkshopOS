@@ -72,6 +72,26 @@ class JobModelTests(JobFixtures):
             self.job.full_clean()
         self.assertIn('Select a vehicle belonging to this customer and workshop.', error.exception.messages)
 
+    def test_direct_job_writes_reject_cross_workshop_and_mismatched_vehicle_relationships(self):
+        for field, value in (('customer', self.other_customer), ('vehicle', self.other_vehicle), ('vehicle', self.second_vehicle)):
+            kwargs = {'workshop': self.workshop, 'customer': self.customer, 'vehicle': self.vehicle}
+            kwargs[field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValidationError):
+                JobCard.objects.create(complaint='Direct write', **kwargs)
+
+        self.job.vehicle = self.second_vehicle
+        with self.assertRaises(ValidationError):
+            self.job.save(update_fields={'vehicle_id'})
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.vehicle, self.vehicle)
+
+    def test_vehicle_with_a_job_cannot_move_to_a_different_customer(self):
+        self.vehicle.customer = self.second_customer
+        with self.assertRaises(ValidationError):
+            self.vehicle.save(update_fields={'customer'})
+        self.vehicle.refresh_from_db()
+        self.assertEqual(self.vehicle.customer, self.customer)
+
     def test_model_requires_relationships_complaint_and_valid_status(self):
         for field, value in (('workshop', None), ('customer', None), ('vehicle', None), ('complaint', ''), ('complaint', '  '), ('status', 'cancelled')):
             with self.subTest(field=field, value=value):
@@ -123,6 +143,24 @@ class JobModelTests(JobFixtures):
         self.job.refresh_from_db()
         self.assertEqual(self.job.status, 'pending')
         self.assertIsNone(self.job.completed_at)
+
+    def test_stale_status_form_preserves_newer_job_fields_and_completion_time(self):
+        stale = JobCard.objects.get(pk=self.job.pk)
+        original_completion = self.job.created_at + timedelta(hours=1)
+        edited = {'complaint': 'New complaint', 'diagnosis': 'New diagnosis', 'work_description': 'New work', 'notes': 'New note'}
+        JobCard.objects.filter(pk=self.job.pk).update(**edited)
+        with patch('django.utils.timezone.now', return_value=original_completion):
+            self.job.status = JobCard.Status.COMPLETED
+            self.job.save(update_fields={'status'})
+
+        form = JobStatusForm(data={'status': JobCard.Status.COMPLETED}, instance=stale)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.completed_at, original_completion)
+        for field, value in edited.items():
+            self.assertEqual(getattr(self.job, field), value)
 
     def test_reference_and_checkin_are_stable_when_job_changes(self):
         reference, checked_in = self.job.reference, self.job.created_at
@@ -286,8 +324,9 @@ class JobPageTests(JobFixtures):
 
     def test_edit_form_omits_relationships_and_shows_existing_fields(self):
         response = self.client.get(self.edit_url)
-        self.assertEqual(tuple(JobCardEditForm().fields), tuple(self.edit_data))
+        self.assertEqual(tuple(field.name for field in JobCardEditForm().visible_fields()), tuple(self.edit_data))
         self.assertEqual(response.context['form'].initial['complaint'], self.job.complaint)
+        self.assertContains(response, 'type="hidden" name="original_status" value="pending"')
         for field in ('workshop', 'customer', 'vehicle', 'created_at', 'updated_at', 'completed_at'):
             self.assertNotContains(response, f'name="{field}"')
 
@@ -313,6 +352,25 @@ class JobPageTests(JobFixtures):
         self.post(self.status_url, {'status': 'diagnosing'})
         self.job.refresh_from_db()
         self.assertEqual(self.job.status, 'diagnosing')
+        self.assertIsNone(self.job.completed_at)
+
+    def test_edit_from_an_older_page_keeps_a_status_the_editor_did_not_change(self):
+        form = self.client.get(self.edit_url).context['form']
+        data = {**form.initial, 'estimated_completion': '', 'notes': 'Edited while status changed.'}
+        self.post(self.status_url, {'status': JobCard.Status.COMPLETED})
+        self.job.refresh_from_db()
+        completed_at = self.job.completed_at
+
+        self.assertRedirects(self.post(self.edit_url, data), self.detail_url)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, JobCard.Status.COMPLETED)
+        self.assertEqual(self.job.completed_at, completed_at)
+        self.assertEqual(self.job.notes, data['notes'])
+
+        data['status'] = JobCard.Status.DIAGNOSING
+        self.assertRedirects(self.post(self.edit_url, data), self.detail_url)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, JobCard.Status.DIAGNOSING)
         self.assertIsNone(self.job.completed_at)
 
     def test_invalid_status_update_renders_an_error_and_changes_nothing(self):
@@ -409,11 +467,8 @@ class JobPageTests(JobFixtures):
 
     def test_customers_reserved_unknown_and_privileged_wrong_roles_get_403(self):
         before = self.snapshot()
-        self.owner.is_staff = True
-        self.owner.is_superuser = True
         for role in (*[value for value, label in User.Role.choices if value != 'workshop_admin'], 'unknown'):
-            self.owner.role = role
-            self.owner.save()
+            User.objects.filter(pk=self.owner.pk).update(role=role, is_staff=True, is_superuser=True)
             for url in (self.list_url, self.add_url, self.detail_url, self.edit_url):
                 self.assertEqual(self.client.get(url).status_code, 403)
             for url, data in ((self.add_url, self.data), (self.edit_url, self.edit_data), (self.status_url, {'status': 'completed'})):

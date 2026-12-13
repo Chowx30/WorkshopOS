@@ -3,13 +3,17 @@ from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
+from config.model_validation import RelationshipValidationMixin, validate_related_user_role
 
-class WorkshopCustomer(models.Model):
+
+class WorkshopCustomer(RelationshipValidationMixin, models.Model):
     class ContactMethod(models.TextChoices):
         PHONE = 'phone', 'Phone call'
         SMS = 'sms', 'SMS'
         WHATSAPP = 'whatsapp', 'WhatsApp'
         EMAIL = 'email', 'Email'
+
+    relationship_fields = ('workshop_id', 'account_id')
 
     # Protect customer records from accidental deletion of their workshop.
     workshop = models.ForeignKey('workshops.Workshop', on_delete=models.PROTECT, related_name='customers')
@@ -49,6 +53,17 @@ class WorkshopCustomer(models.Model):
         # Email can be optional unless the customer chooses it as their contact method.
         if self.preferred_contact_method == self.ContactMethod.EMAIL and not self.email:
             raise ValidationError({'email': 'Add an email address to use email as the preferred contact method.'})
+
+    def validate_relationship_change(self, current, updated, using):
+        if current is None or current['account_id'] != updated['account_id']:
+            validate_related_user_role(
+                updated.get('account_id'), 'customer', 'account', 'Select a Customer account.', using,
+            )
+        if current is not None and current['workshop_id'] != updated['workshop_id']:
+            workshop_id = updated['workshop_id']
+            if (self.vehicles.using(using).exclude(workshop_id=workshop_id).exists()
+                    or self.job_cards.using(using).exclude(workshop_id=workshop_id).exists()):
+                raise ValidationError({'workshop': "The new workshop must match this customer's vehicles and job cards."})
 
     def __str__(self):
         return self.full_name

@@ -169,6 +169,30 @@ class WorkshopModelTests(TestCase):
         workshop.refresh_from_db()
         self.assertEqual(workshop.owner, self.owner)
 
+    def test_direct_writes_reject_invalid_owner_roles(self):
+        customer = User.objects.create_user(username='invalid-direct-owner')
+        with self.assertRaises(ValidationError):
+            Workshop.objects.create(name='Invalid owner', owner=customer)
+
+        workshop = self.create_workshop()
+        workshop.owner = customer
+        with self.assertRaises(ValidationError):
+            workshop.save(update_fields={'owner_id'})
+        workshop.refresh_from_db()
+        self.assertEqual(workshop.owner, self.owner)
+
+    def test_owner_role_changes_are_rejected_by_user_forms_and_direct_saves(self):
+        self.create_workshop()
+        form_class = modelform_factory(User, fields=('role',))
+        form = form_class(data={'role': User.Role.CUSTOMER}, instance=self.owner)
+        self.assertIn('role', form.errors)
+
+        self.owner.role = User.Role.CUSTOMER
+        with self.assertRaises(ValidationError):
+            self.owner.save(update_fields={'role'})
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.role, User.Role.WORKSHOP_ADMIN)
+
     def test_model_form_rejects_a_forged_customer_owner_on_the_server(self):
         customer = User.objects.create_user(username='forged-owner')
         # Generated forms validate submitted owner IDs, not just dropdown choices.

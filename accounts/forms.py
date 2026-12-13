@@ -1,16 +1,22 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from django.core.validators import RegexValidator
 
 from workshops.forms import WorkshopForm
 
 from .models import User
 
 
+PUBLIC_ACCOUNT_TYPES = (
+    (User.Role.CUSTOMER, 'Car Owner'),
+    (User.Role.WORKSHOP_ADMIN, 'Workshop Owner'),
+)
+PUBLIC_LOGIN_ROLES = frozenset(role for role, _ in PUBLIC_ACCOUNT_TYPES)
+
+
 class LoginForm(AuthenticationForm):
     # Older clients may omit the selector; any supplied choice must match the stored role.
     account_type = forms.ChoiceField(
-        choices=[(User.Role.CUSTOMER, 'Car Owner'), (User.Role.WORKSHOP_ADMIN, 'Workshop Owner')],
+        choices=PUBLIC_ACCOUNT_TYPES,
         required=False, initial=User.Role.CUSTOMER, label='Sign in as',
         widget=forms.RadioSelect(attrs={'class': 'auth-account-radio'}),
     )
@@ -32,7 +38,9 @@ class LoginForm(AuthenticationForm):
         data = super().clean()
         account_type = data.get('account_type')
         if self.user_cache is not None and (
-            'account_type' in self.errors or account_type and self.user_cache.role != account_type
+            self.user_cache.role not in PUBLIC_LOGIN_ROLES
+            or 'account_type' in self.errors
+            or (account_type and self.user_cache.role != account_type)
         ):
             # Use the same error as invalid credentials without changing the account or session.
             self.user_cache = None
@@ -91,12 +99,8 @@ class WorkshopOwnerRegistrationForm(CustomerRegistrationForm):
 class WorkshopRegistrationForm(WorkshopForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Public onboarding needs contact details; the existing profile form stays unchanged.
+        # Public onboarding requires the contact details that profile editing can leave blank.
         self.order_fields(('name', 'phone', 'email', 'address', 'area', 'city', 'description'))
         for name, field in self.fields.items():
             field.required = name != 'description'
             field.label = f'Workshop {name}' if name in ('name', 'phone', 'email', 'address') else name.capitalize()
-        self.fields['phone'].validators.append(RegexValidator(
-            r'^\+?(?:[ ().-]*[0-9]){7,15}[ ().-]*$',
-            'Enter a phone number with 7–15 digits; spaces, parentheses, dots and dashes are allowed.',
-        ))

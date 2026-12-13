@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib import admin
@@ -9,6 +10,7 @@ from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
+from django.db import IntegrityError
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
 
@@ -428,6 +430,27 @@ class CustomerRegistrationTests(TestCase):
         self.assertIn('username', response.context['form'].errors)
         self.assertEqual(User.objects.count(), 1)
 
+    def test_username_conflict_during_save_returns_the_bound_form(self):
+        save = CustomerRegistrationForm.save
+
+        def register_same_username(form):
+            User.objects.create_user(username=form.cleaned_data['username'])
+            return save(form)
+
+        with patch.object(CustomerRegistrationForm, 'save', register_same_username):
+            response = self.register()
+
+        self.assertContains(response, 'A user with that username already exists.')
+        self.assertContains(response, 'value="nadia@example.com"')
+        self.assertNotContains(response, self.password)
+        self.assertIn('username', response.context['form'].errors)
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_registration_does_not_hide_an_unrelated_integrity_error(self):
+        with patch.object(CustomerRegistrationForm, 'save', side_effect=IntegrityError('Unexpected database error')):
+            with self.assertRaisesMessage(IntegrityError, 'Unexpected database error'):
+                self.register()
+
     def test_invalid_username_is_rejected(self):
         response = self.register(username='invalid username!')
 
@@ -736,21 +759,26 @@ class TwoRoleAuthenticationTests(TestCase):
                 with self.subTest(role=role, url=url):
                     self.assertEqual(self.client.get(url).status_code, 403)
 
-    def test_deferred_roles_authenticate_but_receive_403_instead_of_a_landing_page(self):
+    def test_deferred_roles_without_a_selector_are_rejected_before_login(self):
         for role in self.deferred_roles:
             with self.subTest(role=role):
                 response = self.login(role)
-                self.assertEqual(response.status_code, 403)
+                self.assertContains(response, 'Please enter a correct username and password.')
                 self.assertNotIn('Location', response.headers)
-                self.assertEqual(self.client.session[SESSION_KEY], str(self.users[role].pk))
+                self.assertNotIn(settings.SESSION_COOKIE_NAME, response.cookies)
+                self.assertIsNone(response.context['form'].get_user())
+                self.assertFalse(Session.objects.exists())
+                self.users[role].refresh_from_db()
+                self.assertIsNone(self.users[role].last_login)
 
     def test_next_cannot_grant_deferred_roles_a_destination(self):
         for role in self.deferred_roles:
             for url in (self.customer_url, self.workshop_url):
                 with self.subTest(role=role, url=url):
                     response = self.login(role, next=url)
-                    self.assertEqual(response.status_code, 403)
+                    self.assertContains(response, 'Please enter a correct username and password.')
                     self.assertNotIn('Location', response.headers)
+                    self.assertFalse(Session.objects.exists())
 
     def test_safe_next_within_own_destination_preserves_query_string(self):
         for role, url in (
@@ -892,6 +920,8 @@ class TwoRoleAuthenticationTests(TestCase):
         user.role = 'unknown-role'
         user.save(update_fields=['role'])
 
-        self.assertEqual(self.login(User.Role.TECHNICIAN, next=self.workshop_url).status_code, 403)
-        self.assertEqual(self.client.get(self.customer_url).status_code, 403)
-        self.assertEqual(self.client.get(self.workshop_url).status_code, 403)
+        response = self.login(User.Role.TECHNICIAN, next=self.workshop_url)
+        self.assertContains(response, 'Please enter a correct username and password.')
+        self.assertFalse(Session.objects.exists())
+        for url in (self.customer_url, self.workshop_url):
+            self.assertRedirects(self.client.get(url), f'{self.login_url}?next={url}', fetch_redirect_response=False)
