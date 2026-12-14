@@ -11,6 +11,10 @@ def workshop_jobs(workshop):
     )
 
 
+def lock_job_rows(queryset):
+    return queryset.select_for_update(of=('self',), no_key=True)
+
+
 def filter_jobs(queryset, filters):
     query = filters.get('q')
     if query:

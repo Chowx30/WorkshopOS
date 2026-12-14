@@ -16,6 +16,24 @@ class InventoryItemForm(forms.ModelForm):
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
         self.fields['unit_price'].widget.attrs['step'] = '0.01'
+        self.fields['quantity'].show_hidden_initial = not self.instance._state.adding
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data['quantity']
+        initial_key = self.add_initial_prefix('quantity')
+        if self.instance._state.adding or initial_key not in self.data:
+            return quantity
+        conflict = 'Stock changed since you opened this item. Reload the item before changing stock.'
+        try:
+            original = self.fields['quantity'].clean(self.data[initial_key])
+        except forms.ValidationError as error:
+            raise forms.ValidationError(conflict) from error
+        # A metadata edit should keep any stock change made while the form was open.
+        if quantity == original:
+            return self.instance.quantity
+        if original != self.instance.quantity:
+            raise forms.ValidationError(conflict)
+        return quantity
 
 
 class InventoryFilterForm(forms.Form):
