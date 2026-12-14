@@ -1,7 +1,8 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import F, Q
+from django.db.models import F, Q, Value
+from django.db.models.functions import Lower, Trim
 from django.utils import timezone
 
 
@@ -12,10 +13,24 @@ STOCK_FILTERS = {
 }
 
 
+def lock_inventory_rows(queryset):
+    return queryset.select_for_update(no_key=True)
+
+
+def matching_part_number(queryset, part_number):
+    return queryset.alias(normalized_part_number=Lower(Trim('part_number'))).filter(
+        normalized_part_number=Lower(Trim(Value(part_number))),
+    )
+
+
+def inventory_search(query):
+    return Q(part_name__icontains=query) | Q(part_number__icontains=query) | Q(brand__icontains=query) | Q(category__icontains=query)
+
+
 def filter_inventory(queryset, filters):
     query = filters.get('q')
     if query:
-        queryset = queryset.filter(Q(part_name__icontains=query) | Q(part_number__icontains=query) | Q(brand__icontains=query) | Q(category__icontains=query))
+        queryset = queryset.filter(inventory_search(query))
     stock_filter = STOCK_FILTERS.get(filters.get('status'))
     if stock_filter is not None:
         queryset = queryset.filter(stock_filter)

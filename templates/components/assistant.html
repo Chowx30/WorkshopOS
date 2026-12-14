@@ -1,0 +1,63 @@
+<div class="wo-assistant" data-assistant
+     data-chat="{% url 'assistant:chat' %}" data-transcribe="{% url 'assistant:transcribe' %}"
+     data-confirm="{% url 'assistant:confirm' %}" data-cancel="{% url 'assistant:cancel' %}"
+     data-reset="{% url 'assistant:reset' %}" data-logout="{% url 'accounts:logout' %}">
+    <button class="wo-ai-launch" type="button" data-launch aria-controls="wo-ai-panel" aria-expanded="false">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9.7 8.7 3 11l6.7 2.3L12 20l2.3-6.7L21 11l-6.7-2.3L12 2ZM19 2v4m-2-2h4M4 16v5m-2-2.5h4"/></svg>
+        Ask AI
+    </button>
+    <section class="wo-ai-panel" id="wo-ai-panel" aria-labelledby="wo-ai-title" hidden>
+        <header class="wo-ai-header">
+            <div>
+                <h2 id="wo-ai-title">WorkshopOS AI</h2>
+                <p>Customers, job cards, and inventory</p>
+            </div>
+            <button type="button" data-close class="wo-ai-icon-button" aria-label="Minimize assistant">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+            </button>
+        </header>
+        <p class="wo-ai-privacy" id="wo-ai-privacy">Use fictional data only. Gemini processes the messages and recordings you send.</p>
+        <div class="wo-ai-modes">
+            <span data-mode-name>Text mode</span>
+            <button type="button" data-start-voice class="wo-ai-primary">Start Voice Mode</button>
+            <button type="button" data-resume-voice class="wo-ai-primary" hidden>Resume Voice Mode</button>
+            <button type="button" data-text-mode hidden>Text Mode</button>
+            <button type="button" data-end-voice hidden>End Voice Mode</button>
+        </div>
+        <div class="wo-ai-voice-indicator" data-voice-indicator hidden>
+            <span class="wo-ai-wave" data-wave hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span data-phase role="status"></span>
+        </div>
+        <div class="wo-ai-feed" data-feed role="log" aria-label="Conversation history" tabindex="0"></div>
+        <div class="wo-ai-review" data-review hidden>
+            <h3>Review proposed change</h3>
+            <p data-operation></p>
+            <p data-expiration></p>
+            <div class="wo-ai-preview" data-preview tabindex="0" aria-label="Proposed values"></div>
+            <div class="wo-ai-actions">
+                <button type="button" class="wo-ai-primary" data-confirm>Confirm</button>
+                <button type="button" data-cancel>Cancel change</button>
+            </div>
+        </div>
+        <form data-form>
+            {% csrf_token %}
+            <label class="visually-hidden" for="wo-ai-command">Message WorkshopOS AI</label>
+            <textarea id="wo-ai-command" data-command rows="2" maxlength="2000"
+                      placeholder="Ask about your workshop…" aria-describedby="wo-ai-privacy"></textarea>
+            <div class="wo-ai-actions">
+                <button type="button" data-mic aria-pressed="false">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg>
+                    <span data-mic-label>Record for review</span>
+                </button>
+                <button type="button" data-discard hidden>Discard recording</button>
+                <button type="submit" class="wo-ai-primary" data-send>Send</button>
+            </div>
+        </form>
+        <p class="wo-ai-status" data-status role="status"></p>
+        <footer class="wo-ai-footer">
+            <label><input type="checkbox" data-voice> Speak replies</label>
+            <button type="button" data-stop-speech>Stop speaking</button>
+            <button type="button" data-reset>Reset chat</button>
+        </footer>
+    </section>
+</div>

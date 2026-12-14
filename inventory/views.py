@@ -18,13 +18,13 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
-from config.db_errors import is_unique_conflict
 from workshops.models import Workshop
 
 from .csv_utils import safe_csv_text
 from .forms import InventoryFilterForm, InventoryItemForm
 from .models import InventoryItem
-from .queries import filter_inventory, inventory_summary
+from .queries import filter_inventory, inventory_summary, lock_inventory_rows
+from .validation import DUPLICATE_PART_NUMBER, is_part_number_conflict
 
 
 class ConfiguredWorkshopMixin:
@@ -101,10 +101,9 @@ class InventoryFormMixin(SuccessMessageMixin):
             with transaction.atomic():
                 return super().form_valid(form)
         except IntegrityError as error:
-            constraint = 'inv_workshop_part_number_unique'
-            if not is_unique_conflict(error, constraint=constraint, sqlite_target=f"index '{constraint}'"):
+            if not is_part_number_conflict(error):
                 raise
-            form.add_error('part_number', 'This part number already exists in your workshop.')
+            form.add_error('part_number', DUPLICATE_PART_NUMBER)
             return self.form_invalid(form)
 
     def form_invalid(self, form):
@@ -127,6 +126,17 @@ class InventoryCreateView(InventoryAccessMixin, InventoryFormMixin, CreateView):
 @method_decorator(csrf_protect, name='dispatch')
 class InventoryUpdateView(InventoryAccessMixin, InventoryFormMixin, UpdateView):
     success_message = 'Inventory item updated successfully.'
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            return super().post(request, *args, **kwargs)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.method == 'POST':
+            # Use the same row lock as confirmed stock adjustments.
+            queryset = lock_inventory_rows(queryset)
+        return queryset
 
 
 class InventoryExportView(InventoryAccessMixin, InventoryFilterMixin, View):

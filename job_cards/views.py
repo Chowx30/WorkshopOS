@@ -14,7 +14,7 @@ from vehicles.models import Vehicle
 
 from .forms import JobCardCreateForm, JobCardEditForm, JobFilterForm, JobStatusForm
 from .models import JobCard
-from .queries import filter_jobs, job_summary, workshop_jobs
+from .queries import filter_jobs, job_summary, lock_job_rows, workshop_jobs
 
 
 class JobAccessMixin(WorkshopAdminMixin):
@@ -122,7 +122,7 @@ class JobUpdateView(JobAccessMixin, JobFormMixin, UpdateView):
         if self.request.method == 'POST':
             queryset = self.get_queryset() if queryset is None else queryset
             # Lock the scoped job before binding the form to it.
-            queryset = queryset.select_for_update(of=('self',), no_key=True)
+            queryset = lock_job_rows(queryset)
         return super().get_object(queryset)
 
 

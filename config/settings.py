@@ -34,6 +34,14 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 # Parse the environment value as a boolean.
 DEBUG = os.getenv("DEBUG", "False").strip().lower() in {"true", "1", "yes", "on"}
 
+# Gemini is optional. Leave the workshop allowlist empty to disable assistant access.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
+GEMINI_ALLOWED_WORKSHOP_IDS = os.getenv("GEMINI_ALLOWED_WORKSHOP_IDS", "")
+GEMINI_MAX_API_REQUESTS = os.getenv("GEMINI_MAX_API_REQUESTS", "4")
+GEMINI_MAX_TOOL_CALLS = os.getenv("GEMINI_MAX_TOOL_CALLS", "6")
+GEMINI_WEB_REQUESTS_PER_MINUTE = os.getenv("GEMINI_WEB_REQUESTS_PER_MINUTE", "8")
+
 # Parse comma-separated hosts and discard empty entries.
 ALLOWED_HOSTS = [
     host.strip()
@@ -61,6 +69,7 @@ INSTALLED_APPS = [
     # Vehicles and jobs share the existing workshop/customer ownership boundary.
     'vehicles.apps.VehiclesConfig',
     'job_cards.apps.JobCardsConfig',
+    'assistant.apps.AssistantConfig',
 ]
 
 # Use the custom user model for Django authentication and user relationships.
@@ -75,6 +84,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'assistant.views.AssistantRequestLimits',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -82,6 +92,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'config.urls'
+CSRF_FAILURE_VIEW = 'assistant.views.csrf_failure'
 
 TEMPLATES = [
     {
@@ -94,6 +105,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'assistant.context_processors.assistant_widget',
             ],
         },
     },
@@ -111,10 +123,11 @@ DATABASES = {
         os.environ["DATABASE_URL"],
         # Close the database connection after each request.
         conn_max_age=0,
-        # Require SSL encryption when connecting to PostgreSQL.
-        ssl_require=True,
     )
 }
+# Keep PostgreSQL encrypted while allowing an isolated local SQLite database.
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
 
 
 # Password validation
