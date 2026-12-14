@@ -1,0 +1,25 @@
+{# Share labels, password controls, and errors between the two allowlisted registration forms. #}
+<div class="row g-3">
+    {% for field in registration_form %}
+    <div class="{% if field.name == 'first_name' or field.name == 'last_name' %}col-12 col-sm-6{% elif workshop_fields and field.name != 'name' and field.name != 'address' and field.name != 'description' %}col-12 col-sm-6{% else %}col-12{% endif %}">
+        <div class="auth-field mb-0">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="auth-optional">(optional)</span>{% endif %}</label>
+            <div class="auth-input">
+                <svg class="ui-icon auth-input-icon" aria-hidden="true">
+                    {% if field.name == 'password1' or field.name == 'password2' %}<path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M12 15v3"/>
+                    {% elif field.name == 'email' %}<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 5 10 8L22 5"/>
+                    {% elif field.name == 'name' %}<use href="{{ workshop_icons }}#wrench"></use>
+                    {% elif field.name == 'address' or field.name == 'area' or field.name == 'city' %}<use href="{{ workshop_icons }}#home"></use>
+                    {% elif field.name == 'description' %}<use href="{{ workshop_icons }}#invoice"></use>
+                    {% elif field.name == 'phone' %}<path d="m5 3 4 4-2 3a15 15 0 0 0 7 7l3-2 4 4-2 3C10 23 1 14 2 5l3-2Z"/>
+                    {% else %}<use href="{{ workshop_icons }}#user"></use>{% endif %}
+                </svg>
+                {{ field }}
+                {% if field.name == 'password1' or field.name == 'password2' %}<button class="auth-password-toggle" type="button" aria-controls="{{ field.auto_id }}" aria-label="Show password" aria-pressed="false" hidden><svg class="ui-icon" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>{% endif %}
+            </div>
+            {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+            {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{{ field.errors }}</div>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>

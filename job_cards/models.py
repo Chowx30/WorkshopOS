@@ -1,18 +1,21 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, router, transaction
 from django.utils import timezone
 
+from config.model_validation import RelationshipValidationMixin, relationship_rows
 from customers.models import WorkshopCustomer
 from vehicles.models import Vehicle
 
 
-class JobCard(models.Model):
+class JobCard(RelationshipValidationMixin, models.Model):
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
         DIAGNOSING = 'diagnosing', 'Diagnosing'
         IN_PROGRESS = 'in_progress', 'In Progress'
         COMPLETED = 'completed', 'Completed'
+
+    relationship_fields = ('workshop_id', 'customer_id', 'vehicle_id')
 
     workshop = models.ForeignKey('workshops.Workshop', on_delete=models.PROTECT, related_name='job_cards')
     customer = models.ForeignKey('customers.WorkshopCustomer', on_delete=models.PROTECT, related_name='job_cards')
@@ -38,29 +41,56 @@ class JobCard(models.Model):
 
     def clean(self):
         super().clean()
-        errors = {}
-        # Validate all three relationships together, beyond checking foreign-key existence.
-        if self.workshop_id and self.customer_id and not WorkshopCustomer.objects.filter(pk=self.customer_id, workshop_id=self.workshop_id).exists():
-            errors['customer'] = 'Select a customer belonging to this workshop.'
-        if self.workshop_id and self.customer_id and self.vehicle_id and not Vehicle.objects.filter(pk=self.vehicle_id, customer_id=self.customer_id, workshop_id=self.workshop_id).exists():
-            errors['vehicle'] = 'Select a vehicle belonging to this customer and workshop.'
+        using = router.db_for_read(type(self), instance=self)
+        self.validate_job_relationships(self.workshop_id, self.customer_id, self.vehicle_id, using)
+
+    def validate_job_relationships(self, workshop_id, customer_id, vehicle_id, using, lock=False):
+        errors = []
+        # Lock the vehicle before its customer, matching the order used when reassigning a vehicle.
+        vehicles = relationship_rows(Vehicle, using, lock=lock)
+        if None not in (workshop_id, customer_id, vehicle_id) and not vehicles.filter(
+            pk=vehicle_id, customer_id=customer_id, workshop_id=workshop_id,
+        ).exists():
+            errors.append('Select a vehicle belonging to this customer and workshop.')
+        customers = relationship_rows(WorkshopCustomer, using, lock=lock)
+        if None not in (workshop_id, customer_id) and not customers.filter(pk=customer_id, workshop_id=workshop_id).exists():
+            errors.append('Select a customer belonging to this workshop.')
         if errors:
             # Relationship errors also work on edit/status forms that omit these fixed fields.
-            raise ValidationError(list(errors.values()))
+            raise ValidationError(errors)
 
-    def save(self, *args, **kwargs):
-        update_fields = kwargs.get('update_fields')
-        if update_fields is not None and 'status' not in update_fields:
-            return super().save(*args, **kwargs)
-        # Reopening clears completion time; saving an already completed job preserves it.
-        if self.status == self.Status.COMPLETED:
-            if self.completed_at is None:
-                self.completed_at = timezone.now()
+    def validate_relationship_change(self, current, updated, using):
+        self.validate_job_relationships(
+            updated.get('workshop_id'), updated.get('customer_id'), updated.get('vehicle_id'), using, lock=True,
+        )
+
+    def save(self, force_insert=False, force_update=False, using=None, update_fields=None):
+        using = using or router.db_for_write(type(self), instance=self)
+        if update_fields is not None:
+            update_fields = frozenset(update_fields)
+            writes_status = 'status' in update_fields
         else:
+            writes_status = force_insert or using != self._state.db or 'status' not in self.get_deferred_fields()
+        options = dict(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
+        if not writes_status:
+            return super().save(**options)
+
+        with transaction.atomic(using=using):
+            current = None
+            if self.pk is not None and not force_insert:
+                current = relationship_rows(type(self), using, lock=True).filter(pk=self.pk).values('status', 'completed_at').first()
+            self.set_completion_time(current)
+            if update_fields is not None:
+                options['update_fields'] = update_fields | {'completed_at'}
+            return super().save(**options)
+
+    def set_completion_time(self, current):
+        if self.status != self.Status.COMPLETED:
             self.completed_at = None
-        if kwargs.get('update_fields') is not None:
-            kwargs['update_fields'] = set(kwargs['update_fields']) | {'completed_at'}
-        return super().save(*args, **kwargs)
+        elif current is not None and current['status'] == self.Status.COMPLETED:
+            self.completed_at = current['completed_at']
+        elif current is not None or self.completed_at is None:
+            self.completed_at = timezone.now()
 
     @property
     def reference(self):

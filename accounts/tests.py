@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib import admin
@@ -9,6 +10,7 @@ from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
+from django.db import IntegrityError
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import resolve, reverse
 
@@ -65,7 +67,7 @@ class AuthenticationTests(TestCase):
         self.client = Client(enforce_csrf_checks=True)
         self.login_url = reverse('accounts:login')
         self.logout_url = reverse('accounts:logout')
-        self.preview_url = reverse('ui_preview')
+        self.dashboard_url = reverse('workshops:dashboard')
 
     def csrf_token(self, client=None):
         client = client or self.client
@@ -107,7 +109,7 @@ class AuthenticationTests(TestCase):
     def test_valid_login_uses_existing_user_and_persists_database_session(self):
         response = self.login()
 
-        self.assertRedirects(response, self.preview_url)
+        self.assertRedirects(response, self.dashboard_url)
         session = self.client.session
         self.assertEqual(session[SESSION_KEY], str(self.user.pk))
         self.assertEqual(session[BACKEND_SESSION_KEY], 'django.contrib.auth.backends.ModelBackend')
@@ -116,10 +118,10 @@ class AuthenticationTests(TestCase):
         self.assertTrue(Session.objects.filter(session_key=session.session_key).exists())
         self.user.refresh_from_db()
         self.assertIsNotNone(self.user.last_login)
-        preview = self.client.get(self.preview_url)
-        self.assertIsInstance(preview.wsgi_request.user, User)
-        self.assertEqual(preview.wsgi_request.user.pk, self.user.pk)
-        self.assertIn('no-store', preview.headers['Cache-Control'])
+        dashboard = self.client.get(self.dashboard_url)
+        self.assertIsInstance(dashboard.wsgi_request.user, User)
+        self.assertEqual(dashboard.wsgi_request.user.pk, self.user.pk)
+        self.assertIn('no-store', dashboard.headers['Cache-Control'])
 
     def test_wrong_password_shows_error_without_echoing_password(self):
         response = self.login(password='incorrect-secret')
@@ -154,33 +156,33 @@ class AuthenticationTests(TestCase):
         self.assertFormError(response.context['form'], 'password', 'This field is required.')
         self.assertNotIn(SESSION_KEY, self.client.session)
 
-    def test_anonymous_requests_cannot_access_preview(self):
+    def test_anonymous_requests_cannot_access_workshop_dashboard(self):
         self.client.get(self.login_url)
         for method in ('get', 'post'):
             with self.subTest(method=method):
                 response = getattr(self.client, method)(
-                    self.preview_url, HTTP_X_CSRFTOKEN=self.csrf_token(),
+                    self.dashboard_url, HTTP_X_CSRFTOKEN=self.csrf_token(),
                 )
                 self.assertRedirects(
-                    response, f'{self.login_url}?next={self.preview_url}',
+                    response, f'{self.login_url}?next={self.dashboard_url}',
                     fetch_redirect_response=False,
                 )
 
     def test_safe_local_next_redirect_is_preserved(self):
-        destination = f'{self.preview_url}?source=login'
+        destination = f'{self.dashboard_url}?source=login'
 
         response = self.login(next=destination)
 
         self.assertRedirects(response, destination)
 
     def test_login_page_preserves_only_safe_next_targets(self):
-        safe = self.client.get(self.login_url, {'next': self.preview_url})
+        safe = self.client.get(self.login_url, {'next': self.dashboard_url})
         unsafe = self.client.get(self.login_url, {'next': 'https://attacker.example/'})
 
-        self.assertContains(safe, f'name="next" value="{self.preview_url}"')
+        self.assertContains(safe, f'name="next" value="{self.dashboard_url}"')
         self.assertNotContains(unsafe, 'attacker.example')
 
-    def test_unsafe_login_redirects_fall_back_to_preview(self):
+    def test_unsafe_login_redirects_fall_back_to_workshop_dashboard(self):
         for destination in (
             'https://attacker.example/', '//attacker.example/',
             'http://testserver.attacker.example/', 'javascript:alert(1)',
@@ -189,12 +191,12 @@ class AuthenticationTests(TestCase):
             with self.subTest(destination=destination):
                 client = Client(enforce_csrf_checks=True)
                 response = self.login(client=client, next=destination)
-                self.assertRedirects(response, self.preview_url, fetch_redirect_response=False)
+                self.assertRedirects(response, self.dashboard_url, fetch_redirect_response=False)
 
     def test_https_login_cannot_redirect_to_http(self):
-        response = self.login(secure=True, next=f'http://testserver{self.preview_url}')
+        response = self.login(secure=True, next=f'http://testserver{self.dashboard_url}')
 
-        self.assertRedirects(response, self.preview_url, fetch_redirect_response=False)
+        self.assertRedirects(response, self.dashboard_url, fetch_redirect_response=False)
 
     def test_login_rotates_session_key_and_csrf_token(self):
         session = self.client.session
@@ -237,9 +239,9 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
-    def test_preview_has_csrf_protected_post_logout_control(self):
+    def test_dashboard_has_csrf_protected_post_logout_control(self):
         self.login()
-        response = self.client.get(self.preview_url)
+        response = self.client.get(self.dashboard_url)
 
         self.assertContains(response, f'<form method="post" action="{self.logout_url}"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
@@ -261,7 +263,7 @@ class AuthenticationTests(TestCase):
         replay = Client()
         replay.cookies[settings.SESSION_COOKIE_NAME] = old_key
         self.assertRedirects(
-            replay.get(self.preview_url), f'{self.login_url}?next={self.preview_url}',
+            replay.get(self.dashboard_url), f'{self.login_url}?next={self.dashboard_url}',
             fetch_redirect_response=False,
         )
 
@@ -305,9 +307,9 @@ class AuthenticationTests(TestCase):
         self.user.set_password('changed-test-password-2026')
         self.user.save(update_fields=['password'])
 
-        response = self.client.get(self.preview_url)
+        response = self.client.get(self.dashboard_url)
 
-        self.assertRedirects(response, f'{self.login_url}?next={self.preview_url}')
+        self.assertRedirects(response, f'{self.login_url}?next={self.dashboard_url}')
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_customer_welcome_uses_login_session_and_is_protected_after_logout(self):
@@ -315,7 +317,8 @@ class AuthenticationTests(TestCase):
         self.user.save(update_fields=['role'])
         welcome_url = reverse('accounts:customer_welcome')
         response = self.login(next=welcome_url)
-        self.assertRedirects(response, welcome_url)
+        self.assertRedirects(response, reverse('customer_portal:dashboard'))
+        self.assertEqual(self.client.get(welcome_url).status_code, 200)
 
         self.client.post(self.logout_url, {'csrfmiddlewaretoken': self.csrf_token()})
 
@@ -426,6 +429,27 @@ class CustomerRegistrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('username', response.context['form'].errors)
         self.assertEqual(User.objects.count(), 1)
+
+    def test_username_conflict_during_save_returns_the_bound_form(self):
+        save = CustomerRegistrationForm.save
+
+        def register_same_username(form):
+            User.objects.create_user(username=form.cleaned_data['username'])
+            return save(form)
+
+        with patch.object(CustomerRegistrationForm, 'save', register_same_username):
+            response = self.register()
+
+        self.assertContains(response, 'A user with that username already exists.')
+        self.assertContains(response, 'value="nadia@example.com"')
+        self.assertNotContains(response, self.password)
+        self.assertIn('username', response.context['form'].errors)
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_registration_does_not_hide_an_unrelated_integrity_error(self):
+        with patch.object(CustomerRegistrationForm, 'save', side_effect=IntegrityError('Unexpected database error')):
+            with self.assertRaisesMessage(IntegrityError, 'Unexpected database error'):
+                self.register()
 
     def test_invalid_username_is_rejected(self):
         response = self.register(username='invalid username!')
@@ -578,7 +602,7 @@ class CustomerRegistrationTests(TestCase):
             'csrfmiddlewaretoken': self.csrf_token(),
         })
 
-        self.assertRedirects(response, reverse('accounts:customer_welcome'))
+        self.assertRedirects(response, reverse('customer_portal:dashboard'))
         user = User.objects.get(username=self.data['username'])
         self.assertEqual(self.client.session[SESSION_KEY], str(user.pk))
         self.assert_customer_privileges(user)
@@ -621,17 +645,18 @@ class CustomerWelcomeTests(SimpleTestCase):
         self.assertContains(response, 'card workspace-card')
         self.assertIn('no-store', response.headers['Cache-Control'])
 
-    def test_customer_navigation_is_static_and_has_no_workshop_search(self):
+    def test_customer_navigation_links_to_dashboard_without_workshop_search(self):
         response = self.render_welcome()
 
-        self.assertContains(response, 'Customer navigation preview')
+        self.assertContains(response, 'Customer navigation')
+        self.assertContains(response, f'href="{reverse("customer_portal:dashboard")}"')
         for label in (
             'Dashboard', 'My Vehicles', 'My Job Cards', 'Service Requests',
             'Quotations', 'Invoices', 'Appointments', 'Messages',
         ):
             with self.subTest(label=label):
                 self.assertContains(response, f'<span>{label}</span>')
-        self.assertContains(response, 'class="sidebar-link" type="button" disabled>', count=7)
+        self.assertContains(response, 'class="sidebar-link" type="button" disabled>', count=5)
         self.assertNotContains(response, 'Search jobs, customers, vehicles, invoices...')
         self.assertNotContains(response, '<table')
 
@@ -673,8 +698,8 @@ class TwoRoleAuthenticationTests(TestCase):
     def setUp(self):
         self.client = Client(enforce_csrf_checks=True)
         self.login_url = reverse('accounts:login')
-        self.customer_url = reverse('accounts:customer_welcome')
-        self.workshop_url = reverse('ui_preview')
+        self.customer_url = reverse('customer_portal:dashboard')
+        self.workshop_url = reverse('workshops:dashboard')
         self.deferred_roles = (
             User.Role.SERVICE_ADVISOR, User.Role.TECHNICIAN, User.Role.INVENTORY_BILLING,
         )
@@ -695,13 +720,13 @@ class TwoRoleAuthenticationTests(TestCase):
             HTTP_ORIGIN=f'{"https" if secure else "http"}://testserver',
         )
 
-    def test_customer_login_redirects_to_customer_welcome(self):
+    def test_customer_login_redirects_to_customer_dashboard(self):
         response = self.login(User.Role.CUSTOMER)
 
         self.assertRedirects(response, self.customer_url)
         self.assertEqual(self.client.session[SESSION_KEY], str(self.users[User.Role.CUSTOMER].pk))
 
-    def test_workshop_admin_login_redirects_to_preview_without_staff_privileges(self):
+    def test_workshop_admin_login_redirects_to_dashboard_without_staff_privileges(self):
         user = self.users[User.Role.WORKSHOP_ADMIN]
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
@@ -711,7 +736,7 @@ class TwoRoleAuthenticationTests(TestCase):
         self.assertRedirects(response, self.workshop_url)
         self.assertEqual(self.client.session[SESSION_KEY], str(user.pk))
 
-    def test_customer_cannot_access_workshop_preview(self):
+    def test_customer_cannot_access_workshop_dashboard(self):
         self.client.force_login(self.users[User.Role.CUSTOMER])
 
         response = self.client.get(self.workshop_url)
@@ -719,7 +744,7 @@ class TwoRoleAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotIn('Location', response.headers)
 
-    def test_workshop_admin_cannot_access_customer_welcome(self):
+    def test_workshop_admin_cannot_access_customer_dashboard(self):
         self.client.force_login(self.users[User.Role.WORKSHOP_ADMIN])
 
         response = self.client.get(self.customer_url)
@@ -734,21 +759,26 @@ class TwoRoleAuthenticationTests(TestCase):
                 with self.subTest(role=role, url=url):
                     self.assertEqual(self.client.get(url).status_code, 403)
 
-    def test_deferred_roles_authenticate_but_receive_403_instead_of_a_landing_page(self):
+    def test_deferred_roles_without_a_selector_are_rejected_before_login(self):
         for role in self.deferred_roles:
             with self.subTest(role=role):
                 response = self.login(role)
-                self.assertEqual(response.status_code, 403)
+                self.assertContains(response, 'Please enter a correct username and password.')
                 self.assertNotIn('Location', response.headers)
-                self.assertEqual(self.client.session[SESSION_KEY], str(self.users[role].pk))
+                self.assertNotIn(settings.SESSION_COOKIE_NAME, response.cookies)
+                self.assertIsNone(response.context['form'].get_user())
+                self.assertFalse(Session.objects.exists())
+                self.users[role].refresh_from_db()
+                self.assertIsNone(self.users[role].last_login)
 
     def test_next_cannot_grant_deferred_roles_a_destination(self):
         for role in self.deferred_roles:
             for url in (self.customer_url, self.workshop_url):
                 with self.subTest(role=role, url=url):
                     response = self.login(role, next=url)
-                    self.assertEqual(response.status_code, 403)
+                    self.assertContains(response, 'Please enter a correct username and password.')
                     self.assertNotIn('Location', response.headers)
+                    self.assertFalse(Session.objects.exists())
 
     def test_safe_next_within_own_destination_preserves_query_string(self):
         for role, url in (
@@ -890,6 +920,8 @@ class TwoRoleAuthenticationTests(TestCase):
         user.role = 'unknown-role'
         user.save(update_fields=['role'])
 
-        self.assertEqual(self.login(User.Role.TECHNICIAN, next=self.workshop_url).status_code, 403)
-        self.assertEqual(self.client.get(self.customer_url).status_code, 403)
-        self.assertEqual(self.client.get(self.workshop_url).status_code, 403)
+        response = self.login(User.Role.TECHNICIAN, next=self.workshop_url)
+        self.assertContains(response, 'Please enter a correct username and password.')
+        self.assertFalse(Session.objects.exists())
+        for url in (self.customer_url, self.workshop_url):
+            self.assertRedirects(self.client.get(url), f'{self.login_url}?next={url}', fetch_redirect_response=False)

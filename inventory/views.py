@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -17,6 +18,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
+from config.db_errors import is_unique_conflict
 from workshops.models import Workshop
 
 from .csv_utils import safe_csv_text
@@ -95,7 +97,15 @@ class InventoryFormMixin(SuccessMessageMixin):
         except ValidationError as error:
             form.add_error(None, error.messages)
             return self.form_invalid(form)
-        return super().form_valid(form)
+        try:
+            with transaction.atomic():
+                return super().form_valid(form)
+        except IntegrityError as error:
+            constraint = 'inv_workshop_part_number_unique'
+            if not is_unique_conflict(error, constraint=constraint, sqlite_target=f"index '{constraint}'"):
+                raise
+            form.add_error('part_number', 'This part number already exists in your workshop.')
+            return self.form_invalid(form)
 
     def form_invalid(self, form):
         messages.error(self.request, 'Please correct the errors below.')

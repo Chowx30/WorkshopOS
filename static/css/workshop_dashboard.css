@@ -1,0 +1,136 @@
+.workshop-dashboard .page-heading h1,
+.workshop-dashboard .page-subtitle { overflow-wrap: anywhere; }
+.workshop-dashboard .page-actions:empty { display: none; }
+
+.workshop-dashboard .page-subtitle,
+.workshop-dashboard .dashboard-muted { color: #637195; }
+
+.workshop-dashboard .dashboard-metric { padding: 15px 16px; }
+.workshop-dashboard .dashboard-metric-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 10px;
+    place-items: center;
+    background: var(--wo-lavender);
+    border-radius: 9px;
+    color: var(--wo-indigo);
+}
+.workshop-dashboard .dashboard-metric-icon .ui-icon { width: 18px; height: 18px; }
+.workshop-dashboard .dashboard-metric-label { color: #637195; font-size: .8rem; font-weight: 600; }
+.workshop-dashboard .dashboard-metric-value {
+    margin: 2px 0 0;
+    color: var(--wo-ink);
+    font-size: 1.65rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -.04em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.workshop-dashboard .dashboard-metric-stock .dashboard-metric-icon { background: #fff3dc; color: #9e5e06; }
+.workshop-dashboard .dashboard-metric-breakdown {
+    display: block;
+    margin-top: 5px;
+    color: #637195;
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.35;
+}
+
+.workshop-dashboard .dashboard-actions .card-body { padding: 16px 20px; }
+.workshop-dashboard .dashboard-actions h2 { margin-bottom: 11px; }
+.workshop-dashboard .dashboard-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+}
+.workshop-dashboard .dashboard-actions .btn-outline-secondary {
+    --bs-btn-color: #3d426c;
+    --bs-btn-border-color: #dbe3f3;
+    --bs-btn-hover-color: #282257;
+    --bs-btn-hover-bg: var(--wo-lavender);
+    --bs-btn-hover-border-color: #d3cdfa;
+}
+.workshop-dashboard .dashboard-actions .btn-primary {
+    --bs-btn-bg: var(--wo-indigo);
+    --bs-btn-border-color: var(--wo-indigo);
+    --bs-btn-hover-bg: #4843cc;
+    --bs-btn-hover-border-color: #4843cc;
+}
+.workshop-dashboard .dashboard-actions .btn:disabled {
+    --bs-btn-disabled-color: #637195;
+    --bs-btn-disabled-bg: #f1f4fa;
+    --bs-btn-disabled-border-color: #dbe3f3;
+    opacity: 1;
+}
+.workshop-dashboard .dashboard-actions .ui-icon { width: 16px; height: 16px; }
+
+.workshop-dashboard .dashboard-panels { display: grid; gap: 1rem; }
+.workshop-dashboard .dashboard-panel-heading { display: flex; align-items: center; flex-wrap: wrap; }
+.workshop-dashboard .dashboard-panel-heading h2 { flex: 1 1 auto; margin: 0; }
+.workshop-dashboard .dashboard-link { color: #4b44be; font-size: .8rem; font-weight: 650; text-decoration: none; }
+.workshop-dashboard .dashboard-link:hover,
+.workshop-dashboard .job-status:hover { text-decoration: underline; }
+.workshop-dashboard a:focus-visible,
+.workshop-dashboard button:focus-visible { outline: 2px solid var(--wo-indigo); outline-offset: 3px; }
+.workshop-dashboard .dashboard-records { padding: 0 20px 8px; }
+.workshop-dashboard .dashboard-records > * { min-width: 0; padding: 11px 0; border-top: 1px solid var(--wo-line); }
+.workshop-dashboard .dashboard-job-row,
+.workshop-dashboard .dashboard-stock-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    gap: 10px;
+    font-size: .8rem;
+}
+.workshop-dashboard .dashboard-stock-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; }
+.workshop-dashboard .dashboard-job-row time,
+.workshop-dashboard .dashboard-job-vehicle span,
+.workshop-dashboard .dashboard-stock-part span,
+.workshop-dashboard .dashboard-customer-row time { display: block; margin-top: 2px; }
+.workshop-dashboard .dashboard-muted { font-size: .75rem; }
+.workshop-dashboard strong,
+.workshop-dashboard time,
+.workshop-dashboard .dashboard-job-vehicle,
+.workshop-dashboard .dashboard-stock-part,
+.workshop-dashboard .dashboard-customer-row { overflow-wrap: anywhere; }
+.workshop-dashboard .job-status,
+.workshop-dashboard .inventory-status { justify-self: end; font-size: .72rem; font-weight: 600; text-decoration: none; }
+.workshop-dashboard .job-status-pending,
+.workshop-dashboard .inventory-status-low_stock { color: #875704; }
+.workshop-dashboard .job-status-completed { color: #08745b; }
+.workshop-dashboard .dashboard-status-list > div { display: flex; align-items: center; justify-content: space-between; }
+.workshop-dashboard .dashboard-status-list dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.workshop-dashboard .dashboard-customer-row { display: flex; align-items: center; gap: 9px; }
+.workshop-dashboard .dashboard-initial {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    place-items: center;
+    background: var(--wo-lavender);
+    border-radius: 50%;
+    color: #4b44be;
+    font-size: .8rem;
+    font-weight: 650;
+}
+.workshop-dashboard .dashboard-empty { margin: 0 20px 19px; padding: 11px 0 0; border-top: 1px solid var(--wo-line); color: #637195; font-size: .8rem; }
+
+@media (min-width: 768px) {
+    .workshop-dashboard .dashboard-panels { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 575.98px), (min-width: 992px) and (max-width: 1199.98px) {
+    .workshop-dashboard .dashboard-job-row,
+    .workshop-dashboard .dashboard-stock-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
+    .workshop-dashboard .dashboard-job-vehicle,
+    .workshop-dashboard .dashboard-stock-quantity { grid-column: 1 / -1; grid-row: 2; }
+    .workshop-dashboard .dashboard-job-row > .job-status,
+    .workshop-dashboard .dashboard-stock-row > .inventory-status { grid-column: 2; grid-row: 1; }
+}

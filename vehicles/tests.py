@@ -53,6 +53,25 @@ class VehicleTests(TestCase):
             self.vehicle.full_clean()
         self.assertIn('customer', error.exception.message_dict)
 
+    def test_direct_vehicle_writes_reject_cross_workshop_relationships(self):
+        with self.assertRaises(ValidationError):
+            Vehicle.objects.create(workshop=self.workshop, customer=self.other_customer, registration_number='NEW', make='Honda', model='Civic')
+
+        self.vehicle.workshop = self.other_workshop
+        self.vehicle.customer = self.other_customer
+        # Only the submitted customer would be saved, so the stored workshop still applies.
+        with self.assertRaises(ValidationError):
+            self.vehicle.save(update_fields={'customer_id'})
+        self.vehicle.refresh_from_db()
+        self.assertEqual(self.vehicle.customer, self.customer)
+
+    def test_customer_with_a_vehicle_cannot_move_to_another_workshop(self):
+        self.customer.workshop = self.other_workshop
+        with self.assertRaises(ValidationError):
+            self.customer.save(update_fields={'workshop'})
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.workshop, self.workshop)
+
     def test_model_rejects_invalid_required_fields_and_year(self):
         for field, value in (('registration_number', ''), ('registration_number', '  '), ('make', ' '), ('model', ''), ('year', 0), ('year', -1), ('year', 10000)):
             with self.subTest(field=field, value=value):
@@ -111,8 +130,8 @@ class VehicleTests(TestCase):
 
     def test_vehicle_pages_require_the_administrator_role(self):
         for role in (*[value for value, label in User.Role.choices if value != 'workshop_admin'], 'unknown'):
-            self.owner.role = role
-            self.owner.save(update_fields=['role'])
+            # Simulate an external role change that bypasses ordinary save validation.
+            User.objects.filter(pk=self.owner.pk).update(role=role)
             for url in (self.add_url, self.detail_url):
                 self.assertEqual(self.client.get(url).status_code, 403)
             self.assertEqual(self.post_vehicle().status_code, 403)

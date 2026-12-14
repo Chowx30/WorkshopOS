@@ -5,7 +5,7 @@
 
 {% block content %}
 {% static 'icons/workshopos.svg' as workshop_icons %}
-<div class="auth-shell {% block auth_shell_class %}{% endblock %}">
+<div class="auth-shell {% block auth_shell_class %}auth-account-login{% endblock %}">
     <section class="auth-intro" aria-labelledby="intro-title">
         {# Crop the workshop artwork from the supplied reference using CSS. #}
         <div class="auth-artwork" aria-hidden="true">
@@ -46,9 +46,9 @@
         </div>
         <div class="auth-heading">
             <h2 id="login-title">Welcome back</h2>
-            <p>Sign in to manage your workshop operations.</p>
+            <p>Choose your account type and sign in.</p>
         </div>
-        {# Show the one-time confirmation after successful customer registration. #}
+        {# Show one-time confirmations after either registration flow. #}
         {% for message in messages %}
         <div class="alert alert-{{ message.tags|default:'info' }} auth-errors" role="status">{{ message }}</div>
         {% endfor %}
@@ -61,6 +61,18 @@
             {% csrf_token %}
             {# Django supplies only a validated same-host redirect target. #}
             {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <fieldset class="auth-account-types">
+                <legend>{{ form.account_type.label }}</legend>
+                <div class="auth-account-options">
+                    {% for option in form.account_type %}
+                    <label class="auth-account-option">
+                        {{ option.tag }}
+                        <span class="auth-account-card"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#{% if option.data.value == 'customer' %}car{% else %}wrench{% endif %}"></use></svg><strong>{{ option.choice_label }}</strong><span class="auth-account-indicator" aria-hidden="true"></span></span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% if form.account_type.errors %}<div class="invalid-feedback d-block" id="{{ form.account_type.auto_id }}_error">{{ form.account_type.errors }}</div>{% endif %}
+            </fieldset>
             <div class="auth-field">
                 <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
                 <div class="auth-input">
@@ -86,9 +98,13 @@
         </form>
         <div class="auth-security d-flex align-items-center">
             <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#shield"></use></svg>
-            <p>Secure access for workshop staff<span>Use the account provided by your administrator.</span></p>
+            <p>Secure sign-in<span>Access the workspace linked to your account.</span></p>
         </div>
-        <p class="auth-contact">Don't have an account? <a href="{% url 'accounts:register' %}">Register as a customer</a></p>
+        <p class="auth-contact">Don't have an account? <a href="#signup-options">Sign up</a></p>
+        <div class="auth-signup-options" id="signup-options" aria-label="Registration options">
+            <a href="{% url 'accounts:register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>Create Car Owner Account</span><span aria-hidden="true">→</span></a>
+            <a href="{% url 'accounts:workshop_register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Register Your Workshop</span><span aria-hidden="true">→</span></a>
+        </div>
     </section>
     {% endblock %}
 </div>

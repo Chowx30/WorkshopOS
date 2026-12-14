@@ -1,0 +1,10 @@
+{% if page.paginator.count %}
+<div class="dashboard-pagination">
+    <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+    {% if page.has_other_pages %}<nav aria-label="{{ label }} pages">
+        {% if page.previous_url %}<a href="{{ page.previous_url }}" rel="prev">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.next_url %}<a href="{{ page.next_url }}" rel="next">Next</a>{% endif %}
+    </nav>{% endif %}
+</div>
+{% endif %}

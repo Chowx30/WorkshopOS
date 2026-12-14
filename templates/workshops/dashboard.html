@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Workshop Dashboard | WorkshopOS{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/job_cards.css' %}">
+<link rel="stylesheet" href="{% static 'css/inventory.css' %}">
+<link rel="stylesheet" href="{% static 'css/workshop_dashboard.css' %}">
+{% endblock %}
+{% block page_class %}workshop-dashboard{% endblock %}
+{% block page_title %}Welcome back, {{ owner_name }}{% endblock %}
+{% block page_subtitle %}{% if workshop %}{{ workshop.name }}{% else %}Workshop dashboard{% endif %}{% endblock %}
+
+{% block content %}
+{% static 'icons/workshopos.svg' as dashboard_icons %}
+{% if workshop %}
+<section aria-label="Workshop overview" class="mb-3">
+    <ul class="list-unstyled row row-cols-2 row-cols-sm-3 row-cols-xl-6 g-3 mb-0">
+        {% for label, count, icon in overview %}
+        <li class="col">
+            <div class="card workspace-card dashboard-metric h-100">
+                <span class="dashboard-metric-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#{{ icon }}"></use></svg></span>
+                <span class="dashboard-metric-label">{{ label }}</span>
+                <strong class="dashboard-metric-value">{{ count|floatformat:'0g' }}</strong>
+            </div>
+        </li>
+        {% endfor %}
+        <li class="col">
+            <div class="card workspace-card dashboard-metric dashboard-metric-stock h-100">
+                <span class="dashboard-metric-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#bell"></use></svg></span>
+                <span class="dashboard-metric-label">Stock alerts</span>
+                <strong class="dashboard-metric-value">{{ stock_alert_count|floatformat:'0g' }}</strong>
+                <span class="dashboard-metric-breakdown">{{ stock_counts.low_stock|floatformat:'0g' }} low stock · {{ stock_counts.out_of_stock|floatformat:'0g' }} out of stock</span>
+            </div>
+        </li>
+    </ul>
+</section>
+
+<section class="card workspace-card dashboard-actions mb-3" aria-labelledby="quick-actions-title">
+    <div class="card-body">
+        <h2 id="quick-actions-title">Quick actions</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'customers:add' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#customers"></use></svg>Add customer</a>
+            {% if can_register_vehicle %}
+            <a class="btn btn-outline-secondary" href="{% url 'vehicles:add' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#car"></use></svg>Register vehicle</a>
+            {% else %}
+            <button class="btn btn-outline-secondary" type="button" disabled aria-describedby="dashboard-intake-help"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#car"></use></svg>Register vehicle</button>
+            {% endif %}
+            {% if can_create_job %}
+            <a class="btn btn-primary" href="{% url 'job_cards:add' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#wrench"></use></svg>Create job card</a>
+            {% else %}
+            <button class="btn btn-primary" type="button" disabled aria-describedby="dashboard-intake-help"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#wrench"></use></svg>Create job card</button>
+            {% endif %}
+            <a class="btn btn-outline-secondary" href="{% url 'inventory:add' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#box"></use></svg>Add inventory item</a>
+        </div>
+        {% if not can_create_job %}
+        <p class="dashboard-muted mb-0 mt-2" id="dashboard-intake-help">No vehicles registered yet. {% if can_register_vehicle %}Register a vehicle to create a job card.{% else %}Add a customer to register their vehicle and create a job card.{% endif %}</p>
+        {% endif %}
+    </div>
+</section>
+
+<div class="dashboard-panels">
+    <section class="card workspace-card dashboard-jobs" aria-labelledby="recent-jobs-title">
+        <div class="card-header dashboard-panel-heading">
+            <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span>
+            <h2 id="recent-jobs-title">Recent job cards</h2>
+            <a class="dashboard-link" href="{% url 'job_cards:list' %}">All job cards</a>
+        </div>
+        {% if recent_jobs %}
+        <ul class="dashboard-records list-unstyled mb-0">
+            {% for job in recent_jobs %}
+            <li class="dashboard-job-row">
+                <div class="dashboard-job-reference">
+                    <a class="dashboard-link" href="{% url 'job_cards:detail' job.pk %}">{{ job.reference }}</a>
+                    <time class="dashboard-muted" datetime="{{ job.activity_at|date:'c' }}"><span class="visually-hidden">Last activity </span>{{ job.activity_at|date:'j M Y · H:i T' }}</time>
+                </div>
+                <div class="dashboard-job-vehicle">
+                    <strong>{{ job.customer.full_name }}</strong>
+                    <span class="dashboard-muted">{{ job.vehicle.make }} {{ job.vehicle.model }} · {{ job.vehicle.registration_number }}</span>
+                </div>
+                <span class="job-status job-status-{{ job.status }}">{{ job.get_status_display }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="dashboard-empty">No job cards yet.</p>{% endif %}
+    </section>
+
+    <section class="card workspace-card dashboard-statuses" aria-labelledby="job-status-title">
+        <div class="card-header dashboard-panel-heading">
+            <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#chart"></use></svg></span>
+            <h2 id="job-status-title">Job status overview</h2>
+        </div>
+        <dl class="dashboard-records dashboard-status-list mb-0">
+            {% for status, label, count in job_statuses %}
+            <div>
+                <dt><a class="job-status job-status-{{ status }}" href="{% url 'job_cards:list' %}?status={{ status }}">{{ label }}</a></dt>
+                <dd>{{ count|floatformat:'0g' }}</dd>
+            </div>
+            {% endfor %}
+        </dl>
+    </section>
+
+    <section class="card workspace-card dashboard-inventory" aria-labelledby="inventory-alerts-title">
+        <div class="card-header dashboard-panel-heading">
+            <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#box"></use></svg></span>
+            <h2 id="inventory-alerts-title">Inventory alerts</h2>
+            <a class="dashboard-link" href="{% url 'inventory:list' %}">View inventory</a>
+        </div>
+        {% if inventory_alerts %}
+        <ul class="dashboard-records list-unstyled mb-0">
+            {% for item in inventory_alerts %}
+            <li class="dashboard-stock-row">
+                <div class="dashboard-stock-part"><strong>{{ item.part_name }}</strong><span class="dashboard-muted">{{ item.part_number }}</span></div>
+                <span class="dashboard-muted dashboard-stock-quantity"><strong>{{ item.quantity|floatformat:'0g' }}</strong> available · Reorder level {{ item.reorder_level|floatformat:'0g' }}</span>
+                <span class="inventory-status inventory-status-{{ item.stock_status_code }}">{{ item.stock_status }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% elif stock_counts.total %}<p class="dashboard-empty">No low-stock or out-of-stock alerts.</p>
+        {% else %}<p class="dashboard-empty">No inventory items yet.</p>{% endif %}
+    </section>
+
+    <section class="card workspace-card dashboard-customers" aria-labelledby="recent-customers-title">
+        <div class="card-header dashboard-panel-heading">
+            <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#customers"></use></svg></span>
+            <h2 id="recent-customers-title">Recent customers</h2>
+            <a class="dashboard-link" href="{% url 'customers:list' %}">All customers</a>
+        </div>
+        {% if recent_customers %}
+        <ul class="dashboard-records list-unstyled mb-0">
+            {% for customer in recent_customers %}
+            <li class="dashboard-customer-row">
+                <span class="dashboard-initial" aria-hidden="true">{{ customer.full_name|first|upper }}</span>
+                <div>
+                    <a class="dashboard-link" href="{% url 'customers:detail' customer.pk %}">{{ customer.full_name }}</a>
+                    <time class="dashboard-muted" datetime="{{ customer.created_at|date:'c' }}"><span class="visually-hidden">Registered </span>{{ customer.created_at|date:'j M Y' }}</time>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="dashboard-empty">No customers yet.</p>{% endif %}
+    </section>
+</div>
+{% else %}
+<section class="card workspace-card" aria-labelledby="dashboard-missing-title">
+    <div class="card-header dashboard-panel-heading">
+        <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span>
+        <h2 id="dashboard-missing-title">Workshop not configured</h2>
+    </div>
+    <p class="dashboard-empty">Your account does not have a workshop. Contact your administrator for assistance.</p>
+</section>
+{% endif %}
+{% endblock %}

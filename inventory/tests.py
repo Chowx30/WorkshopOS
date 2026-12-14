@@ -5,6 +5,7 @@ import csv
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -348,6 +349,27 @@ class InventoryPageTests(TestCase):
             self.assertContains(response, 'This part number already exists in your workshop.')
         self.assertEqual(self.snapshot(), before)
 
+    def test_part_number_conflict_during_save_returns_the_bound_form(self):
+        save = InventoryItemForm.save
+        before = self.snapshot()
+
+        def add_competing_part(form):
+            InventoryItem.objects.create(workshop=self.workshop, part_name='Concurrent item', part_number=' sp-001 ')
+            return save(form)
+
+        for url in (self.add_url, self.edit_url):
+            with self.subTest(url=url), patch.object(InventoryItemForm, 'save', add_competing_part):
+                response = self.post_item(url)
+                self.assertContains(response, 'This part number already exists in your workshop.')
+                self.assertIn('part_number', response.context['form'].errors)
+                self.assertContains(response, self.data['part_name'])
+                self.assertEqual(self.snapshot(), before)
+
+    def test_inventory_does_not_hide_an_unrelated_integrity_error(self):
+        with patch.object(InventoryItemForm, 'save', side_effect=IntegrityError('Unexpected database error')):
+            with self.assertRaisesMessage(IntegrityError, 'Unexpected database error'):
+                self.post_item()
+
     def test_same_part_number_in_another_workshop_does_not_block_creation(self):
         response = self.post_item(part_number=self.foreign_item.part_number)
         self.assertRedirects(response, self.list_url)
@@ -600,6 +622,6 @@ class InventoryPageTests(TestCase):
             self.assertIn('no-store', response['Cache-Control'])
 
     def test_inventory_link_is_for_admin_navigation_only(self):
-        self.assertContains(self.client.get(reverse('ui_preview')), f'href="{self.list_url}"')
+        self.assertContains(self.client.get(reverse('workshops:dashboard')), f'href="{self.list_url}"')
         self.client.force_login(self.roles[User.Role.CUSTOMER])
         self.assertNotContains(self.client.get(reverse('accounts:customer_welcome')), f'href="{self.list_url}"')

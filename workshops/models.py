@@ -2,8 +2,11 @@ from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 
+from config.model_validation import RelationshipValidationMixin, validate_related_user_role
 
-class Workshop(models.Model):
+
+class Workshop(RelationshipValidationMixin, models.Model):
+    relationship_fields = ('owner_id',)
     # Require a real name while allowing different workshops to share it.
     name = models.CharField(
         max_length=255,
@@ -32,6 +35,11 @@ class Workshop(models.Model):
     class Meta:
         # Use the primary key to keep ordering stable when names are the same.
         ordering = ['name', 'pk']
+
+    def validate_relationship_change(self, current, updated, using):
+        validate_related_user_role(
+            updated['owner_id'], 'workshop_admin', 'owner', 'Select a Workshop Admin account.', using,
+        )
 
     def __str__(self):
         # Show the workshop name in forms, logs, and the Django shell.

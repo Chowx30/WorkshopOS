@@ -203,3 +203,150 @@ They have not been applied to Supabase. Review their plan and apply manually:
 The Job Cards migration depends on the Vehicle migration and existing Customer/
 Workshop migrations; Django includes those dependencies in its plan. PostgreSQL
 execution remains for manual verification; automated checks use isolated SQLite.
+
+## Car Owner and Workshop Owner authentication
+
+`/accounts/login/` keeps Django's username/password authentication and now offers
+Car Owner (`customer`) and Workshop Owner (`workshop_admin`) selections. A supplied
+selection must match the authenticated account's stored role. Mismatches use the
+same generic error as invalid credentials and leave the session unauthenticated.
+Older clients may omit the selection. The public login form still checks the
+account's role before Django creates a session. Only Car Owner and Workshop Owner
+accounts can sign in through this form. Safe redirect rules still apply.
+
+Car Owner signup remains at `/accounts/register/`. The existing user creation
+form validates names, username, email, and passwords, forces the customer role,
+and disables Django staff/superuser flags. It creates no Workshop or
+WorkshopCustomer record and returns to login with a success message.
+
+New Workshop Owners register at `/accounts/workshop/register/`. The page validates
+an owner form and a workshop profile form before writing either record. Both
+records are saved inside `transaction.atomic()`, with ownership assigned only to
+the newly created administrator. Full Workshop validation includes the existing
+owner-role restriction and one-to-one uniqueness. Failure rolls back the new
+owner; database integrity errors show a generic retry message. Privilege flags,
+owner IDs, active status, and timestamps cannot be submitted through these forms.
+Phone, email, address, area, and city are required for public onboarding, and
+description is optional. Signup and profile editing accept the same phone formats.
+Profile editing allows an empty phone number.
+
+Workshop registration uses `owner-` and `workshop-` field prefixes so the two
+email fields and other details cannot collide. Signed-in users receive 403 from
+this public registration endpoint; it never attaches another workshop to an
+existing account. Registration does not sign the owner in automatically. It
+returns to login with the Workshop Owner choice selected, then opens
+`/workshops/dashboard/` after successful authentication. Car Owners land on their
+personal dashboard. The older customer welcome page remains available.
+No Add Workshop action is added to the app.
+
+All POST forms retain CSRF protection and password masking. Both signup paths
+reuse the existing split authentication layout, workshop artwork, and CSS.
+No model or migration changes are required. The test suite includes registration
+rollback, relationship/privilege tampering, account-type mismatch, session and
+redirect compatibility, and the existing six modules:
+
+```sh
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
+## Customer Dashboard
+
+`/customer/dashboard/` is the read-only Car Owner workspace, implemented inside
+the existing accounts app (`customer_portal:dashboard`). Only authenticated users
+with `role="customer"` may access it. Anonymous visitors go to login, while
+Workshop Admins and reserved roles receive 403 regardless of Django privilege
+flags. Car Owner login now uses this destination with the existing same-host,
+same-role safe redirect checks. `/accounts/customer/welcome/` still renders its
+protected welcome screen and links to the dashboard. Workshop Owners sign in to
+their dashboard at `/workshops/dashboard/`.
+
+All data starts with `WorkshopCustomer.objects.filter(account=request.user)`.
+Names, phone numbers, email addresses, and submitted account/customer IDs cannot
+select or associate records. Vehicle and JobCard queries also require matching
+customer/workshop/vehicle relationships, excluding inconsistent legacy records.
+Multiple linked records and independent workshops are supported. Vehicle totals
+count records, so the same registration at two workshops remains two records.
+The Workshops visited card counts distinct workshops with explicitly linked
+customer records, not inferred appointments or physical visits.
+
+The dashboard displays real overview counts, vehicle records, active repairs,
+current repair status, completed service history, and the five most recently
+created or updated job records. Pending, Diagnosing, and In Progress are active;
+Completed belongs in service history. Status indicators highlight only the
+current stored status and do not imply historical transitions or percentages.
+Completion dates use `completed_at` only; missing dates and estimates are labeled
+as unavailable. Displayed times use the existing application time zone (UTC).
+Vehicles, repairs, and history have independent, bounded pagination.
+
+Customer-facing queries export allowlisted dictionaries rather than full model
+instances. Workshop customer notes, addresses, diagnosis, work descriptions,
+internal job notes, account links, and workshop owner details are not exposed.
+Customer navigation stays within the dashboard; no workshop-admin detail/edit
+links are provided. GET/HEAD/OPTIONS are read-only and modifying methods are
+rejected. Pages use `never_cache`, shared Bootstrap/sidebar/navbar components,
+and the existing WorkshopOS design tokens. No JavaScript data polling, account
+linking, models, migrations, or additional dependencies are introduced.
+
+Existing unlinked walk-in records intentionally remain invisible. Account
+linking is a separate future task; this feature never changes existing records.
+
+Run all modules, including dashboard tests, using the isolated SQLite runner:
+
+```sh
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
+To check migration consistency without accessing Supabase, use an in-process
+SQLite override (this creates and applies no migrations):
+
+```sh
+DATABASE_URL=postgresql://unused:unused@127.0.0.1/unused .venv/bin/python - <<'PY'
+import os
+os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
+from django.conf import settings
+settings.DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}}
+import django
+django.setup()
+from django.core.management import call_command
+call_command('makemigrations', check=True, dry_run=True)
+PY
+```
+
+## Workshop Owner dashboard
+
+`/workshops/dashboard/` (`workshops:dashboard`) is the Workshop Owner login
+destination. The previous `/ui-preview/` URL redirects owners to the dashboard.
+Both routes check the business role. Dashboard reads use the signed-in owner's
+workshop and exclude vehicles or jobs whose related records conflict with it.
+
+The dashboard shows customer and vehicle totals, all four job statuses, inventory
+counts, and up to five recent jobs, recent customers, and inventory alerts each.
+Job activity uses the latest recorded check-in, update, or completion. Zero stock
+and positive stock at or below reorder level are counted separately. Quick actions
+open existing intake forms, with vehicle registration and job creation enabled
+when the workshop has the required customer or vehicle records.
+
+## Core hardening
+
+Regular model saves validate new or changed workshop ownership, customer account
+links, and the workshop/customer/vehicle relationships on vehicles and jobs.
+Changes to a user role, a customer's workshop, or a vehicle's owner also check
+their dependent records. Django admin validates linked roles when editing a user.
+
+Bulk writes (`update()`, `bulk_create()`, and `bulk_update()`), fixture loading,
+and raw SQL bypass these save checks. The existing database foreign keys and
+constraints still apply. A Django `CheckConstraint` cannot validate values from
+other tables. If PostgreSQL needs to reject cross-table violations from every
+writer, audit existing rows first, then evaluate composite foreign keys for the
+ownership relationships and triggers for related user roles. The username
+constraint enforces exact uniqueness. Case-insensitive username validation
+still runs in the signup form.
+
+Job edits and status updates lock the job row on PostgreSQL. The status action
+writes only status, completion time, and the modification timestamp. The edit
+form also keeps a status changed since the editor opened if the editor left the
+status field at its original value. SQLite regression tests cover stale data and
+field isolation. Verifying row locks, overlapping transactions, and uniqueness
+error diagnostics requires a separate, disposable PostgreSQL database.

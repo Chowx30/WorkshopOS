@@ -1,11 +1,12 @@
 from django.urls import path
 
-from .views import MyWorkshopView, WorkshopEditView
+from .views import MyWorkshopView, WorkshopDashboardView, WorkshopEditView
 
 app_name = 'workshops'
 
-# Neither route accepts an ID; each page uses the authenticated admin's workshop.
+# Each page uses the authenticated owner's workshop.
 urlpatterns = [
     path('', MyWorkshopView.as_view(), name='profile'),
+    path('dashboard/', WorkshopDashboardView.as_view(), name='dashboard'),
     path('edit/', WorkshopEditView.as_view(), name='edit'),
 ]

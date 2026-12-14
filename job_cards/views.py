@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import F
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -14,7 +14,7 @@ from vehicles.models import Vehicle
 
 from .forms import JobCardCreateForm, JobCardEditForm, JobFilterForm, JobStatusForm
 from .models import JobCard
-from .queries import filter_jobs, job_summary
+from .queries import filter_jobs, job_summary, workshop_jobs
 
 
 class JobAccessMixin(WorkshopAdminMixin):
@@ -23,11 +23,7 @@ class JobAccessMixin(WorkshopAdminMixin):
     missing_workshop_template = 'job_cards/workshop_not_configured.html'
 
     def get_queryset(self):
-        # Exclude inconsistent external writes before related customer data can be rendered.
-        return super().get_queryset().filter(
-            customer__workshop=self.workshop, vehicle__workshop=self.workshop,
-            vehicle__customer_id=F('customer_id'),
-        ).select_related('customer', 'vehicle')
+        return workshop_jobs(self.workshop).select_related('customer', 'vehicle')
 
 
 class JobCardListView(JobAccessMixin, ListView):
@@ -117,14 +113,27 @@ class JobCardCreateView(JobAccessMixin, JobFormMixin, CreateView):
         return context
 
 
+class JobUpdateView(JobAccessMixin, JobFormMixin, UpdateView):
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            return super().post(request, *args, **kwargs)
+
+    def get_object(self, queryset=None):
+        if self.request.method == 'POST':
+            queryset = self.get_queryset() if queryset is None else queryset
+            # Lock the scoped job before binding the form to it.
+            queryset = queryset.select_for_update(of=('self',), no_key=True)
+        return super().get_object(queryset)
+
+
 @method_decorator(csrf_protect, name='dispatch')
-class JobCardUpdateView(JobAccessMixin, JobFormMixin, UpdateView):
+class JobCardUpdateView(JobUpdateView):
     form_class = JobCardEditForm
     success_message = 'Job card updated successfully.'
 
 
 @method_decorator(csrf_protect, name='dispatch')
-class JobStatusUpdateView(JobAccessMixin, JobFormMixin, UpdateView):
+class JobStatusUpdateView(JobUpdateView):
     form_class = JobStatusForm
     http_method_names = ['post', 'options']
     success_message = 'Job status updated successfully.'
