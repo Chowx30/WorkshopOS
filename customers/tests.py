@@ -625,6 +625,6 @@ class CustomerPageTests(TestCase):
             self.assertIn('no-store', response.headers['Cache-Control'])
 
     def test_sidebar_link_is_available_to_admins_but_not_customer_logins(self):
-        self.assertContains(self.client.get(reverse('ui_preview')), f'href="{self.list_url}"')
+        self.assertContains(self.client.get(reverse('workshops:dashboard')), f'href="{self.list_url}"')
         self.client.force_login(self.roles[User.Role.CUSTOMER])
         self.assertNotContains(self.client.get(reverse('accounts:customer_welcome')), f'href="{self.list_url}"')

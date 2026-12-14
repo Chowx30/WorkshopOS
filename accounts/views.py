@@ -12,7 +12,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import CreateView, TemplateView
+from django.views.generic import CreateView, RedirectView, TemplateView
 
 from config.db_errors import is_unique_conflict
 
@@ -24,7 +24,7 @@ from .models import User
 class RoleBasedLoginView(LoginView):
     role_destinations = {
         User.Role.CUSTOMER: 'customer_portal:dashboard',
-        User.Role.WORKSHOP_ADMIN: 'ui_preview',
+        User.Role.WORKSHOP_ADMIN: 'workshops:dashboard',
     }
 
     def get_initial(self):
@@ -38,7 +38,7 @@ class RoleBasedLoginView(LoginView):
         destination = self.role_destinations.get(self.request.user.role)
         # The login form rejects unsupported roles before the session is created.
         if destination is None:
-            raise PermissionDenied('This role does not have access to a temporary workspace.')
+            raise PermissionDenied('This role does not have access to a workspace.')
         return reverse(destination)
 
     def get_success_url(self):
@@ -46,8 +46,12 @@ class RoleBasedLoginView(LoginView):
         destination = self.get_default_redirect_url()
         redirect_url = self.get_redirect_url()
         # Keep Django's host/scheme validation and honor next only within this role's page.
-        if redirect_url and urlsplit(redirect_url).path == destination:
-            return redirect_url
+        if redirect_url:
+            target = urlsplit(redirect_url)
+            if target.path == destination:
+                return redirect_url
+            if self.request.user.role == User.Role.WORKSHOP_ADMIN and target.path == reverse('ui_preview'):
+                return target._replace(path=destination).geturl()
         return destination
 
 
@@ -152,7 +156,7 @@ class CustomerDashboardView(RoleRequiredMixin, TemplateView):
 
 
 @method_decorator(never_cache, name='dispatch')
-class WorkshopPreviewView(RoleRequiredMixin, TemplateView):
+class WorkshopPreviewView(RoleRequiredMixin, RedirectView):
     required_role = User.Role.WORKSHOP_ADMIN
-    template_name = 'foundation_preview.html'
+    pattern_name = 'workshops:dashboard'
     http_method_names = ['get', 'head', 'options']

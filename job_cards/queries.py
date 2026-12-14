@@ -3,6 +3,14 @@ from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
 from .models import JobCard
 
 
+def workshop_jobs(workshop):
+    # Exclude records whose customer or vehicle conflicts with the workshop.
+    return JobCard.objects.filter(
+        workshop=workshop, customer__workshop=workshop, vehicle__workshop=workshop,
+        vehicle__customer_id=F('customer_id'),
+    )
+
+
 def filter_jobs(queryset, filters):
     query = filters.get('q')
     if query:

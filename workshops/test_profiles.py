@@ -233,8 +233,8 @@ class WorkshopProfileTests(TestCase):
                 self.assertContains(response, f'href="{self.profile_url}" aria-current="page"')
                 self.assertIn('no-store', response.headers['Cache-Control'])
 
-    def test_existing_workshop_preview_links_to_workshops(self):
-        response = self.client.get(reverse('ui_preview'))
+    def test_workshop_dashboard_links_to_profile(self):
+        response = self.client.get(reverse('workshops:dashboard'))
 
         self.assertContains(response, f'href="{self.profile_url}"')
         self.assertContains(response, '<span>My Workshop</span>')

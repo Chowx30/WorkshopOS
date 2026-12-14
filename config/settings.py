@@ -66,9 +66,9 @@ INSTALLED_APPS = [
 # Use the custom user model for Django authentication and user relationships.
 AUTH_USER_MODEL = 'accounts.User'
 
-# Use the workspace preview until dashboards have their own routes.
+# The public login view chooses the dashboard for the user's role.
 LOGIN_URL = 'accounts:login'
-LOGIN_REDIRECT_URL = 'ui_preview'
+LOGIN_REDIRECT_URL = 'workshops:dashboard'
 LOGOUT_REDIRECT_URL = 'accounts:login'
 
 MIDDLEWARE = [
