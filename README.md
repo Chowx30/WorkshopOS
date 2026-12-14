@@ -350,3 +350,127 @@ form also keeps a status changed since the editor opened if the editor left the
 status field at its original value. SQLite regression tests cover stale data and
 field isolation. Verifying row locks, overlapping transactions, and uniqueness
 error diagnostics requires a separate, disposable PostgreSQL database.
+
+## Voice AI
+
+**Ask AI** lets Workshop Owners use English text or voice to work with customers,
+vehicles, job cards, and inventory. The 20 tools support searching, counting,
+registering and updating customers, looking up vehicles, creating and updating
+job cards, and creating, editing, or adjusting inventory. The assistant remembers
+recent records within the current conversation.
+
+Voice Mode processes one utterance at a time. Local speech and silence detection
+ends each recording. Gemini transcribes that recording, the agent handles the
+text command, and the browser speaks the reply before listening again. This is a
+turn-based interface rather than a live audio stream.
+
+```mermaid
+flowchart LR
+    Mic["Browser microphone"] --> Detection["Local speech and silence detection"]
+    Detection --> Transcribe["Gemini audio transcription"]
+    Transcribe --> Agent["Gemini agent"]
+    Agent --> Tools["Django function calling and workshop-scoped tools"]
+    Tools <--> DB["Supabase PostgreSQL"]
+    Tools --> Agent
+    Agent --> Response["Assistant response"]
+    Response --> TTS["Browser speech synthesis"]
+```
+
+Typed commands enter at the Gemini agent. Local development can use SQLite in
+place of PostgreSQL.
+
+### Local setup
+
+1. Create a virtual environment and install the pinned dependencies.
+
+   ```sh
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   ```
+
+2. Use [.env.example](.env.example) as the configuration template. Store values
+   in the server environment or an ignored local `.env` file.
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `SECRET_KEY` | A generated Django secret |
+   | `DATABASE_URL` | A PostgreSQL connection URL or an isolated SQLite URL for a fictional demo |
+   | `GEMINI_API_KEY` | Your Google AI Studio development key |
+   | `GEMINI_MODEL` | Defaults to `gemini-3.1-flash-lite` |
+   | `GEMINI_ALLOWED_WORKSHOP_IDS` | Comma-separated IDs of workshops explicitly enabled for the fictional demo |
+   | `DEBUG` and `ALLOWED_HOSTS` | Local development settings. The terminal assistant requires `DEBUG=True`. |
+
+   The allowlist is empty by default. Use a separate database with fictional data
+   for demonstrations. This example applies migrations to SQLite.
+
+   ```sh
+   export DATABASE_URL=sqlite:////tmp/workshopos-voice-demo.sqlite3
+   python manage.py migrate
+   python manage.py runserver
+   ```
+
+   The assistant migrations are `assistant/0001_initial` for expiring write
+   confirmations and `assistant/0002_website_conversations` for session-scoped
+   conversations and the shared request counter.
+
+3. Sign in as the owner of an allowlisted workshop. Open **Ask AI** on the
+   dashboard or another workshop page. Microphone access requires localhost
+   or HTTPS and browser permission.
+
+### Using Ask AI
+
+- In **Text Mode**, type a command and choose **Send**. Use **Record for review**
+  to edit a transcript before submitting it.
+- In **Voice Mode**, choose **Start Voice Mode**, speak, and wait for the reply.
+  The microphone is released during processing and speech playback. Choose
+  **Resume Voice Mode** or edit the transcript if a recoverable error pauses
+  listening. Voice output uses an available local English browser voice.
+- Reads return scoped results. Writes show the exact proposed operation and
+  expiration. Choose **Confirm** to commit or **Cancel change** to discard.
+  Approvals expire after ten minutes, can be used once, and are revalidated
+  before writes. Voice input cannot approve a write.
+
+For local debugging, the same agent is available through
+`python manage.py assistant_chat --username USERNAME`.
+
+### Limits and privacy
+
+Voice Mode uses local audio-level and speech-band detection. Its defaults are
+400 ms of speech, 1.5 seconds of end silence, a 30-second recording or idle limit,
+and a five-minute session limit. Background voices and some noises can interrupt
+detection. Switch to **Record for review** if needed.
+
+Each turn defaults to four generation requests and six tool calls. Configure
+`GEMINI_MAX_API_REQUESTS` up to six and `GEMINI_MAX_TOOL_CALLS` up to twelve.
+The website shares a budget of eight requests per minute by default, configurable
+through `GEMINI_WEB_REQUESTS_PER_MINUTE`. The Google AI Studio project quota also
+applies. Check quota availability in the project before the demonstration.
+[Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+Use only fictional records, speech, and prompts with the free-tier project.
+Google may use free-tier request content for product improvement under its
+terms. The API key and approval tokens stay on the server. CSRF checks,
+workshop-scoped tools, session isolation, and filtered tool responses protect
+data access. Audio is processed in memory and is excluded from conversation
+storage. Logout clears the session conversation. Django’s `clearsessions`
+command removes expired sessions and their conversation data.
+[Gemini API terms](https://ai.google.dev/gemini-api/terms)
+
+### Automated checks
+
+Run the Django checks and tests against isolated SQLite. The test runner uses
+in-memory tables, and Gemini calls are mocked.
+
+```sh
+DATABASE_URL=sqlite:///:memory: python manage.py check
+DATABASE_URL=sqlite:///:memory: python manage.py makemigrations --check --dry-run
+DATABASE_URL=sqlite:///:memory: python manage.py test accounts workshops customers inventory vehicles job_cards assistant --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --check static/js/assistant.js
+node --check static/js/assistant-voice.mjs
+node --test assistant/test_voice.mjs
+git diff --check
+```
+
+See the [faculty demonstration guide](docs/voice-ai-demo.md) for a five-minute
+walkthrough with fictional records.

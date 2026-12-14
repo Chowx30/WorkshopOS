@@ -7,6 +7,7 @@ from django.db import connections
 from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
+from assistant.models import AssistantConversation, GeminiWebQuota, ToolConfirmation
 from customers.models import WorkshopCustomer
 from inventory.models import InventoryItem
 from job_cards.models import JobCard
@@ -27,7 +28,11 @@ class AuthenticationTestRunner(DiscoverRunner):
         try:
             # Build the related model tables directly, without applying any migrations.
             with connection.schema_editor() as editor:
-                for model in (ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop, WorkshopCustomer, InventoryItem, Vehicle, JobCard):
+                for model in (
+                    ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop,
+                    WorkshopCustomer, InventoryItem, Vehicle, JobCard, ToolConfirmation,
+                    AssistantConversation, GeminiWebQuota,
+                ):
                     editor.create_model(model)
         except Exception:
             connection.close()

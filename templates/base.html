@@ -9,6 +9,7 @@
     {# Keep Bootstrap local so the layout does not depend on a CDN. #}
     <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/workshopos.css' %}">
+    {% if show_assistant_widget %}<link rel="stylesheet" href="{% static 'css/assistant.css' %}">{% endif %}
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -35,6 +36,10 @@
             </main>
         </div>
     </div>
+    {% if show_assistant_widget %}
+        {% include 'components/assistant.html' %}
+        <script src="{% static 'js/assistant.js' %}" type="module"></script>
+    {% endif %}
     {# Bootstrap manages the mobile menu, focus trapping, and Escape key. #}
     <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
     {% block extra_js %}{% endblock %}

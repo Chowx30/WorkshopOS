@@ -4,6 +4,8 @@ from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower, Trim
 
+from .validation import DUPLICATE_PART_NUMBER, PART_NUMBER_CONSTRAINT
+
 
 class InventoryItem(models.Model):
     workshop = models.ForeignKey('workshops.Workshop', on_delete=models.PROTECT, related_name='inventory_items')
@@ -25,7 +27,7 @@ class InventoryItem(models.Model):
         indexes = [models.Index(fields=['workshop', 'part_name'], name='inv_workshop_part_name_idx')]
         constraints = [
             # Match part numbers without case or surrounding spaces, within one workshop.
-            models.UniqueConstraint('workshop', Lower(Trim('part_number')), name='inv_workshop_part_number_unique', violation_error_message='This part number already exists in your workshop.'),
+            models.UniqueConstraint('workshop', Lower(Trim('part_number')), name=PART_NUMBER_CONSTRAINT, violation_error_message=DUPLICATE_PART_NUMBER),
             models.CheckConstraint(condition=~models.Q(part_name=''), name='inv_part_name_not_empty'),
             models.CheckConstraint(condition=~models.Q(part_number=''), name='inv_part_number_not_empty'),
             models.CheckConstraint(condition=models.Q(quantity__gte=0), name='inv_quantity_nonnegative'),
