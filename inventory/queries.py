@@ -5,17 +5,20 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 
+STOCK_FILTERS = {
+    'out_of_stock': Q(quantity=0),
+    'low_stock': Q(quantity__gt=0, quantity__lte=F('reorder_level')),
+    'in_stock': Q(quantity__gt=F('reorder_level')),
+}
+
+
 def filter_inventory(queryset, filters):
     query = filters.get('q')
     if query:
         queryset = queryset.filter(Q(part_name__icontains=query) | Q(part_number__icontains=query) | Q(brand__icontains=query) | Q(category__icontains=query))
-    status = filters.get('status')
-    if status == 'out_of_stock':
-        queryset = queryset.filter(quantity=0)
-    elif status == 'low_stock':
-        queryset = queryset.filter(quantity__gt=0, quantity__lte=F('reorder_level'))
-    elif status == 'in_stock':
-        queryset = queryset.filter(quantity__gt=F('reorder_level'))
+    stock_filter = STOCK_FILTERS.get(filters.get('status'))
+    if stock_filter is not None:
+        queryset = queryset.filter(stock_filter)
     for parameter, field in (('category', 'category'), ('brand', 'brand'), ('location', 'storage_location')):
         if filters.get(parameter):
             queryset = queryset.filter(**{field: filters[parameter]})

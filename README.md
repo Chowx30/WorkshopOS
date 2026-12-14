@@ -234,10 +234,10 @@ Workshop registration uses `owner-` and `workshop-` field prefixes so the two
 email fields and other details cannot collide. Signed-in users receive 403 from
 this public registration endpoint; it never attaches another workshop to an
 existing account. Registration does not sign the owner in automatically. It
-returns to login with the Workshop Owner choice selected, then uses the existing
-workshop workspace after successful authentication. Car Owners now land on their
-personal dashboard; the older welcome page remains available. No Add Workshop
-action is added to the app.
+returns to login with the Workshop Owner choice selected, then opens
+`/workshops/dashboard/` after successful authentication. Car Owners land on their
+personal dashboard. The older customer welcome page remains available.
+No Add Workshop action is added to the app.
 
 All POST forms retain CSRF protection and password masking. Both signup paths
 reuse the existing split authentication layout, workshop artwork, and CSS.
@@ -258,8 +258,8 @@ with `role="customer"` may access it. Anonymous visitors go to login, while
 Workshop Admins and reserved roles receive 403 regardless of Django privilege
 flags. Car Owner login now uses this destination with the existing same-host,
 same-role safe redirect checks. `/accounts/customer/welcome/` still renders its
-protected welcome screen and links to the dashboard; it does not redirect in a
-loop. Workshop Owner login is unchanged.
+protected welcome screen and links to the dashboard. Workshop Owners sign in to
+their dashboard at `/workshops/dashboard/`.
 
 All data starts with `WorkshopCustomer.objects.filter(account=request.user)`.
 Names, phone numbers, email addresses, and submitted account/customer IDs cannot
@@ -313,6 +313,20 @@ from django.core.management import call_command
 call_command('makemigrations', check=True, dry_run=True)
 PY
 ```
+
+## Workshop Owner dashboard
+
+`/workshops/dashboard/` (`workshops:dashboard`) is the Workshop Owner login
+destination. The previous `/ui-preview/` URL redirects owners to the dashboard.
+Both routes check the business role. Dashboard reads use the signed-in owner's
+workshop and exclude vehicles or jobs whose related records conflict with it.
+
+The dashboard shows customer and vehicle totals, all four job statuses, inventory
+counts, and up to five recent jobs, recent customers, and inventory alerts each.
+Job activity uses the latest recorded check-in, update, or completion. Zero stock
+and positive stock at or below reorder level are counted separately. Quick actions
+open existing intake forms, with vehicle registration and job creation enabled
+when the workshop has the required customer or vehicle records.
 
 ## Core hardening
 

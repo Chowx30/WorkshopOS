@@ -6,11 +6,12 @@ from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
-from django.views.generic import DetailView, UpdateView
+from django.views.generic import DetailView, TemplateView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
 
+from .dashboard import workshop_dashboard_context
 from .forms import WorkshopForm
 from .models import Workshop
 
@@ -44,6 +45,25 @@ class OwnedWorkshopMixin(RoleRequiredMixin, WorkshopRequiredMixin):
 class MyWorkshopView(OwnedWorkshopMixin, DetailView):
     template_name = 'workshops/workshop_detail.html'
     http_method_names = ['get', 'head', 'options']
+
+
+@method_decorator(never_cache, name='dispatch')
+class WorkshopDashboardView(RoleRequiredMixin, TemplateView):
+    required_role = User.Role.WORKSHOP_ADMIN
+    template_name = 'workshops/dashboard.html'
+    http_method_names = ['get', 'head', 'options']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        owner = self.request.user
+        context['owner_name'] = owner.first_name.strip() or owner.get_username()
+        try:
+            workshop = owner.workshop
+        except Workshop.DoesNotExist:
+            return context
+        context['workshop'] = workshop
+        context.update(workshop_dashboard_context(workshop))
+        return context
 
 
 @method_decorator(csrf_protect, name='dispatch')

@@ -1,7 +1,6 @@
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db import transaction
-from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -15,7 +14,7 @@ from vehicles.models import Vehicle
 
 from .forms import JobCardCreateForm, JobCardEditForm, JobFilterForm, JobStatusForm
 from .models import JobCard
-from .queries import filter_jobs, job_summary
+from .queries import filter_jobs, job_summary, workshop_jobs
 
 
 class JobAccessMixin(WorkshopAdminMixin):
@@ -24,11 +23,7 @@ class JobAccessMixin(WorkshopAdminMixin):
     missing_workshop_template = 'job_cards/workshop_not_configured.html'
 
     def get_queryset(self):
-        # Exclude inconsistent external writes before related customer data can be rendered.
-        return super().get_queryset().filter(
-            customer__workshop=self.workshop, vehicle__workshop=self.workshop,
-            vehicle__customer_id=F('customer_id'),
-        ).select_related('customer', 'vehicle')
+        return workshop_jobs(self.workshop).select_related('customer', 'vehicle')
 
 
 class JobCardListView(JobAccessMixin, ListView):

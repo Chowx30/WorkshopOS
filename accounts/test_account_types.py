@@ -55,7 +55,7 @@ class AccountTypeLoginTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_matching_types_keep_the_existing_role_destinations(self):
-        for user, selection, destination in ((self.customer, 'customer', 'customer_portal:dashboard'), (self.owner, 'workshop_admin', 'ui_preview')):
+        for user, selection, destination in ((self.customer, 'customer', 'customer_portal:dashboard'), (self.owner, 'workshop_admin', 'workshops:dashboard')):
             self.client.logout()
             response = self.login(user, selection)
             self.assertRedirects(response, reverse(destination))
@@ -110,7 +110,7 @@ class AccountTypeLoginTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_type_selection_preserves_safe_and_cross_role_redirect_validation(self):
-        car_url, owner_url = reverse('customer_portal:dashboard'), reverse('ui_preview')
+        car_url, owner_url = reverse('customer_portal:dashboard'), reverse('workshops:dashboard')
         for user, selection, permitted, forbidden in ((self.customer, 'customer', car_url, owner_url), (self.owner, 'workshop_admin', owner_url, car_url)):
             for target, expected in ((f'{permitted}?from=login', f'{permitted}?from=login'), (forbidden, permitted), (f'https://attacker.example{permitted}', permitted)):
                 self.client.logout()
@@ -123,7 +123,7 @@ class AccountTypeLoginTests(TestCase):
 
     def test_selected_car_owner_still_cannot_access_workshop_modules(self):
         self.login(self.customer, 'customer')
-        for name in ('ui_preview', 'workshops:profile', 'customers:list', 'inventory:list', 'vehicles:add', 'job_cards:list'):
+        for name in ('workshops:dashboard', 'workshops:profile', 'customers:list', 'inventory:list', 'vehicles:add', 'job_cards:list'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 403)
 
 
@@ -339,7 +339,7 @@ class WorkshopOwnerRegistrationTests(TestCase):
         self.assertEqual(self.post().status_code, 403)
         self.assertEqual(list(Workshop.objects.all()), [workshop])
         self.assertEqual(User.objects.count(), 1)
-        self.assertNotContains(self.client.get(reverse('ui_preview')), self.url)
+        self.assertNotContains(self.client.get(reverse('workshops:dashboard')), self.url)
 
     def test_signed_in_customer_cannot_convert_their_account_through_registration(self):
         customer = User.objects.create_user(username='already-signed-in-customer')
@@ -377,7 +377,7 @@ class WorkshopOwnerRegistrationTests(TestCase):
         owner = User.objects.get(username=self.owner_data['username'])
         self.client.get(reverse('accounts:login'))
         response = self.client.post(reverse('accounts:login'), {'username': owner.username, 'password': self.password, 'account_type': 'workshop_admin', 'csrfmiddlewaretoken': self.client.cookies[settings.CSRF_COOKIE_NAME].value})
-        self.assertRedirects(response, reverse('ui_preview'))
+        self.assertRedirects(response, reverse('workshops:dashboard'))
         self.assertContains(self.client.get(reverse('workshops:profile')), self.workshop_data['name'])
         self.assertEqual(self.client.get(reverse('accounts:customer_welcome')).status_code, 403)
         for name in ('customers:list', 'inventory:list', 'job_cards:list'):
