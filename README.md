@@ -130,13 +130,13 @@ Supabase. Inspect and apply it manually when ready:
 .venv/bin/python manage.py migrate inventory
 ```
 
-## Job cards and minimal vehicle registration
+## Job cards and vehicle management
 
 `vehicles.Vehicle` belongs to an existing workshop customer and workshop through
 protected foreign keys. It stores registration, make, model, optional year/color,
 and timestamps. Registration numbers are not assumed globally unique. Model
-validation rejects a customer from another workshop. This is a registration and
-read-only record flow, not a full vehicle-management module.
+validation rejects a customer from another workshop. The workshop dashboard and
+owner sidebar link to the vehicle directory.
 
 `job_cards.JobCard` belongs to a workshop, customer, and that customer's vehicle.
 All three relationships are protected and validated together. The immutable web
@@ -161,18 +161,44 @@ Routes:
 - `/job-cards/<pk>/edit/`: edit complaint, diagnosis, work description, additional
   notes, status, and estimate; customer/vehicle/workshop relationships stay fixed.
 - `/job-cards/<pk>/status/`: CSRF-protected POST-only status changes.
-- `/vehicles/add/?customer=<pk>`: optional scoped customer preselection. Registration
-  returns to job creation with the customer and vehicle selected.
-- `/vehicles/<pk>/`: minimal read-only vehicle record and Create Job Card link.
+- `/vehicles/`: workshop total, customer and vehicle search, make and year filters,
+  latest active job status, and 20-row pagination that preserves filters.
+- `/vehicles/add/?customer=<pk>`: optional scoped customer preselection. The default
+  registration flow returns to job creation with the customer and vehicle selected.
+  Registration from the directory (`source=directory`) or customer profile
+  (`source=customer&customer=<pk>`) opens the resulting vehicle record.
+- `/vehicles/<pk>/`: vehicle and customer details, linked active jobs, paginated
+  completed service history, and a preselected Create Job Card action.
+- `/vehicles/<pk>/edit/`: update registration, make, model, year, and color.
+  Workshop and customer ownership are fixed.
 
 Every route requires a logged-in `workshop_admin`. Other roles receive 403,
 anonymous visitors redirect to the unchanged login flow, and cross-workshop IDs
 return 404. Missing workshops show an informational state and cannot create records.
 Ownership is assigned server-side; GET never changes records. The views also hide
 inconsistent external records before rendering related customer information.
+Customer profiles show their vehicles, open jobs, and ten most recent completed
+jobs. The customer profile's Register Vehicle action preselects that customer.
 Outside these ModelForms, application code must call `full_clean()` before saving:
 Django's `save()`, bulk writes, and queryset updates do not run model validation,
 and bulk status updates bypass completion timestamp tracking.
+
+The vehicle management update requires no new migrations. To try it with a fresh
+local database, run the following commands from the repository root:
+
+```sh
+source .venv/bin/activate
+vehicle_demo_dir=$(mktemp -d /tmp/workshopos-vehicles.XXXXXX)
+export DATABASE_URL="sqlite:///$vehicle_demo_dir/demo.sqlite3"
+export DEBUG=True ALLOWED_HOSTS=127.0.0.1 SECRET_KEY=local-vehicle-demo GEMINI_API_KEY=''
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Register a fictional workshop at `/accounts/workshop/register/` and sign in as
+Workshop Owner. Add a customer, open `/vehicles/`, and register a vehicle. Edit
+its details, then follow Create Job Card and save a job. Complete the job and
+check that it appears in the vehicle's service history and on the customer profile.
 
 Diagnosis and Repairs tabs show stored fields with edit links. Parts, Quotation,
 Timeline, and Invoice display "Not available yet". Export, technician, and service
@@ -192,17 +218,9 @@ Run the complete isolated SQLite suite:
 .venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
-New migrations are `vehicles/0001_initial.py` and `job_cards/0001_initial.py`.
-They have not been applied to Supabase. Review their plan and apply manually:
-
-```sh
-.venv/bin/python manage.py migrate job_cards --plan
-.venv/bin/python manage.py migrate job_cards
-```
-
-The Job Cards migration depends on the Vehicle migration and existing Customer/
-Workshop migrations; Django includes those dependencies in its plan. PostgreSQL
-execution remains for manual verification; automated checks use isolated SQLite.
+The original `job_cards/0001_initial.py` migration depends on
+`vehicles/0001_initial.py` and the existing Customer and Workshop migrations.
+Django includes those dependencies when setting up a fresh database.
 
 ## Car Owner and Workshop Owner authentication
 

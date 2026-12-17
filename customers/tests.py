@@ -378,7 +378,7 @@ class CustomerPageTests(TestCase):
         for field in ('email', 'address', 'city', 'preferred_contact_method', 'notes'):
             self.assertEqual(getattr(self.customer, field), '')
 
-    def test_profile_uses_real_details_notes_and_empty_future_module_sections(self):
+    def test_profile_uses_real_details_notes_and_empty_related_sections(self):
         response = self.client.get(self.detail_url)
 
         for field in ('full_name', 'phone', 'email', 'city'):
@@ -388,11 +388,16 @@ class CustomerPageTests(TestCase):
         self.assertContains(response, 'WhatsApp')
         for heading in ('Overview', 'Vehicles', 'Recent Service Activity', 'Open Jobs', 'Customer Notes', 'Billing Snapshot'):
             self.assertContains(response, heading)
-        self.assertContains(response, 'No records available', count=4)
+        self.assertContains(response, 'No records available', count=1)
+        for message in ('No vehicles registered', 'No completed service', 'No open jobs'):
+            self.assertContains(response, message)
         self.assertNotContains(response, self.foreign_customer.full_name)
         self.assertNotContains(response, self.foreign_customer.notes)
-        self.assertContains(response, 'type="button" disabled>Vehicles')
-        self.assertNotContains(response, 'Add vehicle')
+        self.assertContains(response, 'href="#customer-vehicles"')
+        self.assertContains(response, 'href="#customer-service-history"')
+        self.assertContains(response, 'href="#customer-open-jobs"')
+        self.assertContains(response, 'type="button" disabled>Billing')
+        self.assertContains(response, f'href="{reverse("vehicles:add")}?source=customer&amp;customer={self.customer.pk}"')
         self.assertNotContains(response, 'Create invoice')
 
     def test_profile_optional_details_have_readable_placeholders(self):

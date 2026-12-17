@@ -226,7 +226,8 @@ class WorkshopDashboardTests(TestCase):
     def test_sidebar_and_quick_actions_link_to_working_pages(self):
         response = self.client.get(self.url)
         self.assertContains(response, f'href="{self.url}" aria-current="page"')
-        for name in ('workshops:profile', 'customers:list', 'job_cards:list', 'inventory:list',
+        self.assertContains(response, f'<a class="dashboard-metric-label stretched-link" href="{reverse("vehicles:list")}">Registered vehicles</a>', html=True)
+        for name in ('workshops:profile', 'customers:list', 'job_cards:list', 'inventory:list', 'vehicles:list',
                      'customers:add', 'vehicles:add', 'job_cards:add', 'inventory:add'):
             with self.subTest(name=name):
                 url = reverse(name)

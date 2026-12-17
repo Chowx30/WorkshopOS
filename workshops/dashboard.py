@@ -4,6 +4,7 @@ from django.db.models.functions import Coalesce, Greatest
 from inventory.queries import STOCK_FILTERS
 from job_cards.models import JobCard
 from job_cards.queries import workshop_jobs
+from vehicles.queries import workshop_vehicles
 
 
 DASHBOARD_LIST_LIMIT = 5
@@ -11,7 +12,7 @@ DASHBOARD_LIST_LIMIT = 5
 
 def workshop_dashboard_context(workshop):
     customers = workshop.customers.all()
-    vehicles = workshop.vehicles.filter(customer__workshop=workshop)
+    vehicles = workshop_vehicles(workshop)
     jobs = workshop_jobs(workshop)
     inventory = workshop.inventory_items.all()
 
