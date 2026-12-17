@@ -1,0 +1,43 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}{{ vehicle.registration_number }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ vehicle.make }} {{ vehicle.model }}{% endblock %}
+{% block page_subtitle %}{{ vehicle.registration_number }}{% endblock %}
+{% block page_actions %}
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'customer_portal:garage' %}">Back to My Garage</a>
+    <a class="btn btn-primary" href="{% url 'customer_portal:garage_edit' vehicle.pk %}">Edit Vehicle</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="card workspace-card mb-3">
+    <div class="card-header"><h2>Vehicle information</h2></div>
+    <div class="card-body">
+        <dl class="workshop-details mb-0">
+            <div><dt>Registration number</dt><dd>{{ vehicle.registration_number }}</dd></div>
+            <div><dt>Make</dt><dd>{{ vehicle.make }}</dd></div>
+            <div><dt>Model</dt><dd>{{ vehicle.model }}</dd></div>
+            <div><dt>Year</dt><dd>{{ vehicle.year|default_if_none:'Not added' }}</dd></div>
+            <div><dt>Color</dt><dd>{{ vehicle.color|default:'Not added' }}</dd></div>
+            <div><dt>Added</dt><dd><time datetime="{{ vehicle.created_at|date:'c' }}">{{ vehicle.created_at|date:'j M Y · H:i T' }}</time></dd></div>
+            <div><dt>Last updated</dt><dd><time datetime="{{ vehicle.updated_at|date:'c' }}">{{ vehicle.updated_at|date:'j M Y · H:i T' }}</time></dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="card workspace-card" aria-labelledby="linked-vehicles-title">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+        <h2 id="linked-vehicles-title" class="me-auto">Associated Workshop Vehicles</h2>
+        <a class="btn btn-outline-secondary" href="{% url 'customer_portal:garage_associate' vehicle.pk %}">Associate Workshop Vehicle</a>
+    </div>
+    {% if association_page %}
+    <ul class="dashboard-vehicles list-unstyled mb-0">
+        {% for association in association_page %}
+        <li class="dashboard-vehicle"><h3>{{ association.workshop.name }}</h3><p class="mb-0">{{ association.workshop_vehicle.registration_number }} · {{ association.workshop_vehicle.make }} {{ association.workshop_vehicle.model }}</p></li>
+        {% endfor %}
+    </ul>
+    {% else %}<div class="dashboard-empty"><h3>No workshop vehicles associated</h3></div>{% endif %}
+    {% include 'accounts/garage_pagination.html' with page=association_page label='Associated workshop vehicle' %}
+</section>
+{% endblock %}

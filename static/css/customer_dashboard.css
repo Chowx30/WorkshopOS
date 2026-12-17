@@ -1,5 +1,8 @@
 /* Extend the existing WorkshopOS cards and color tokens for the personal dashboard. */
 .customer-dashboard .page-heading h1, .customer-dashboard .page-subtitle { overflow-wrap: anywhere; }
+.customer-dashboard .dashboard-vehicle { overflow-wrap: anywhere; }
+.customer-portal .btn, .customer-portal .form-control, .customer-portal .form-select,
+.customer-dashboard .dashboard-shortcut { min-height: 44px; }
 .dashboard-shortcut { display: inline-flex; align-items: center; gap: 14px; padding: 10px 15px; border: 1px solid #dddaf8; border-radius: 9px; background: #f0edff; color: #625ac7; text-decoration: none; font-size: 12px; font-weight: 550; }
 .dashboard-shortcut:hover { background: #e7e3ff; color: #5149b5; }
 .dashboard-shortcut:focus-visible, .dashboard-pagination a:focus-visible { outline: 2px solid var(--wo-indigo); outline-offset: 3px; }

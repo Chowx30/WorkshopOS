@@ -1,0 +1,14 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}My Garage | WorkshopOS{% endblock %}
+{% block page_title %}My Garage{% endblock %}
+{% block page_subtitle %}Manage the vehicles you have added to your account.{% endblock %}
+{% block page_actions %}{% if vehicles %}<a class="btn btn-primary" href="{% url 'customer_portal:garage_add' %}">Add Vehicle</a>{% endif %}{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="garage-list-title">
+    <div class="card-header"><h2 id="garage-list-title">Personal Vehicles <span class="dashboard-count">{{ paginator.count }}</span></h2></div>
+    {% include 'accounts/personal_vehicle_cards.html' %}
+    {% include 'accounts/garage_pagination.html' with page=page_obj label='Personal vehicle' %}
+</section>
+{% endblock %}

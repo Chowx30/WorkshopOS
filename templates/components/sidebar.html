@@ -12,9 +12,11 @@
         </div>
         <nav class="sidebar-navigation" aria-label="{% if customer_workspace %}Customer navigation{% else %}Workshop navigation{% endif %}">
             {% if customer_workspace %}
-            {# Customer links stay inside the read-only dashboard, away from admin pages. #}
             {% url 'customer_portal:dashboard' as dashboard_url %}
             <a class="sidebar-link text-decoration-none{% if request.resolver_match.view_name == 'customer_portal:dashboard' %} is-active{% endif %}" href="{{ dashboard_url }}"{% if request.resolver_match.view_name == 'customer_portal:dashboard' %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg><span>Dashboard</span></a>
+            <a class="sidebar-link text-decoration-none{% if garage_navigation %} is-active{% endif %}" href="{% url 'customer_portal:garage' %}"{% if garage_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>My Garage</span></a>
+            <a class="sidebar-link text-decoration-none{% if profile_navigation %} is-active{% endif %}" href="{% url 'customer_portal:profile' %}"{% if profile_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg><span>My Profile</span></a>
+            <a class="sidebar-link text-decoration-none{% if link_navigation %} is-active{% endif %}" href="{% url 'customer_portal:link' %}"{% if link_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Link a Workshop</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#my-vehicles"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>My Vehicles</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#active-repairs"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>My Job Cards</span></a>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Service Requests</span></button>

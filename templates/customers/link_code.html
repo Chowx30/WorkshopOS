@@ -1,0 +1,22 @@
+{% extends 'customers/base.html' %}
+
+{% block title %}Customer Linking Code | WorkshopOS{% endblock %}
+{% block page_title %}Customer Linking Code{% endblock %}
+{% block page_subtitle %}{{ customer.full_name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'customers:detail' customer.pk %}#customer-account-link">Back to Customer Profile</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    {% if code %}
+    <div class="card-header"><h2>Share this code privately with the customer</h2></div>
+    <div class="card-body">
+        <p><code class="user-select-all text-break fs-5">{{ code }}</code></p>
+        <p>The code is shown once and expires at <time datetime="{{ expires_at|date:'c' }}">{{ expires_at|date:'j M Y · H:i T' }}</time>.</p>
+        <p class="mb-0">The customer can sign in as Car Owner and enter it on Link a Workshop.</p>
+    </div>
+    {% else %}
+    <div class="card-header"><h2>Linking code limit reached</h2></div>
+    <div class="card-body"><p class="mb-0">Wait a few minutes before generating another code.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

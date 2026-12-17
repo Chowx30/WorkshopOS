@@ -39,3 +39,5 @@ class User(RelationshipValidationMixin, AbstractUser):
             raise ValidationError({'role': 'A workshop owner must have the Workshop Admin role.'})
         if role != self.Role.CUSTOMER and self.workshop_customer_records.using(using).exists():
             raise ValidationError({'role': 'An account linked to workshop customers must have the Customer role.'})
+        if role != self.Role.CUSTOMER and self.personal_vehicles.using(using).exists():
+            raise ValidationError({'role': 'An account with personal vehicles must have the Customer role.'})

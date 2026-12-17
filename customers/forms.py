@@ -33,3 +33,12 @@ class CustomerSearchForm(forms.Form):
     q = forms.CharField(required=False, max_length=255, label='Search customers', widget=forms.TextInput(attrs={
         'type': 'search', 'class': 'form-control', 'placeholder': 'Search by name, phone or email',
     }))
+
+
+class WorkshopCustomerUpdateForm(WorkshopCustomerForm):
+    def save(self, commit=True):
+        customer = super().save(commit=False)
+        if commit:
+            # A concurrent code redemption may have linked the account since the form was loaded.
+            customer.save(update_fields=[*self.Meta.fields, 'updated_at'])
+        return customer
