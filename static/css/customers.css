@@ -43,14 +43,18 @@
 .customer-since strong { color: var(--wo-ink); font-size: 13px; font-weight: 550; }
 .customer-tabs { gap: 8px; padding: 0 22px; border-top: 1px solid var(--wo-line); }
 .customer-tab { padding: 15px 12px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: #687595; font-size: 13px; text-decoration: none; }
-.customer-tab.is-active { border-bottom-color: var(--wo-indigo); color: var(--wo-indigo); font-weight: 550; }
+.customer-page:not(:has(.customer-profile-section:target)) .customer-tab[href="#customer-overview"],
+.customer-page:has(#customer-overview:target) .customer-tab[href="#customer-overview"],
+.customer-page:has(#customer-vehicles:target) .customer-tab[href="#customer-vehicles"],
+.customer-page:has(#customer-service-history:target) .customer-tab[href="#customer-service-history"],
+.customer-page:has(#customer-open-jobs:target) .customer-tab[href="#customer-open-jobs"] { border-bottom-color: var(--wo-indigo); color: var(--wo-indigo); font-weight: 550; }
 .customer-tab:disabled { color: #929db5; cursor: default; }
 .customer-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
 .customer-overview-grid > div { min-width: 0; }
 .customer-records-empty { padding: 20px 0; color: #687595; font-size: 13px; text-align: center; }
 .customer-table .customer-records-empty { padding: 30px 22px; }
 .customer-notes { color: #687595; font-size: 14px; line-height: 1.9; }
-#customer-overview { scroll-margin-top: 120px; }
+.customer-profile-section, #vehicle-active-jobs, #vehicle-service-history { scroll-margin-top: 120px; }
 
 @media (max-width: 575.98px) {
     .customer-search { width: 100%; }

@@ -1,6 +1,55 @@
-{% extends 'job_cards/base.html' %}
+{% extends 'vehicles/base.html' %}
+
 {% block title %}{{ vehicle.registration_number }} | WorkshopOS{% endblock %}
 {% block page_title %}Vehicle Record{% endblock %}
 {% block page_subtitle %}{{ vehicle.registration_number }} · {{ vehicle.make }} {{ vehicle.model }}{% endblock %}
-{% block page_actions %}<div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{% url 'customers:detail' vehicle.customer.pk %}">Customer Profile</a><a class="btn btn-primary" href="{% url 'job_cards:add' %}?customer={{ vehicle.customer_id }}&amp;vehicle={{ vehicle.pk }}">Create Job Card</a></div>{% endblock %}
-{% block content %}<section class="card workspace-card"><div class="card-header"><h2>{{ vehicle.make }} {{ vehicle.model }}</h2></div><div class="card-body"><dl class="job-vehicle-fields"><div><dt>Registration number</dt><dd>{{ vehicle.registration_number }}</dd></div><div><dt>Customer</dt><dd><a class="job-link" href="{% url 'customers:detail' vehicle.customer.pk %}">{{ vehicle.customer.full_name }}</a></dd></div><div><dt>Year</dt><dd>{{ vehicle.year|default_if_none:'Not added' }}</dd></div><div><dt>Color</dt><dd>{{ vehicle.color|default:'Not added' }}</dd></div></dl></div></section>{% endblock %}
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary" href="{% url 'vehicles:list' %}">Back to Vehicles</a>
+    <a class="btn btn-outline-secondary" href="{% url 'vehicles:edit' vehicle.pk %}">Edit Vehicle</a>
+    <a class="btn btn-primary" href="{% url 'job_cards:add' %}?customer={{ vehicle.customer_id }}&amp;vehicle={{ vehicle.pk }}">Create Job Card</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="card workspace-card mb-3" aria-labelledby="vehicle-information-title">
+    <div class="card-header"><h2 id="vehicle-information-title">Vehicle information</h2></div>
+    <div class="card-body">
+        <dl class="job-vehicle-fields">
+            <div><dt>Registration number</dt><dd>{{ vehicle.registration_number }}</dd></div>
+            <div><dt>Customer</dt><dd><a class="job-link" href="{% url 'customers:detail' vehicle.customer_id %}">{{ vehicle.customer.full_name }}</a></dd></div>
+            <div><dt>Make and model</dt><dd>{{ vehicle.make }} {{ vehicle.model }}</dd></div>
+            <div><dt>Year</dt><dd>{{ vehicle.year|default_if_none:'Not added' }}</dd></div>
+            <div><dt>Color</dt><dd>{{ vehicle.color|default:'Not added' }}</dd></div>
+        </dl>
+    </div>
+</section>
+
+<section class="card workspace-card mb-3" id="vehicle-active-jobs" aria-labelledby="vehicle-active-title">
+    <div class="card-header"><h2 id="vehicle-active-title">Active Job Cards</h2></div>
+    {% include 'job_cards/service_records.html' with jobs=active_jobs caption='Active job cards for this vehicle' empty_message='No active job cards for this vehicle.' %}
+    {% if active_jobs.has_other_pages %}
+    <nav class="job-pagination" aria-label="Active job pages">
+        <span>Page {{ active_jobs.number }} of {{ active_jobs.paginator.num_pages }}</span>
+        <div class="d-flex gap-3">
+            {% if active_jobs.has_previous %}<a class="job-link" href="{% querystring active_page=active_jobs.previous_page_number %}#vehicle-active-jobs">Previous</a>{% endif %}
+            {% if active_jobs.has_next %}<a class="job-link" href="{% querystring active_page=active_jobs.next_page_number %}#vehicle-active-jobs">Next</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
+</section>
+
+<section class="card workspace-card" id="vehicle-service-history" aria-labelledby="vehicle-history-title">
+    <div class="card-header"><h2 id="vehicle-history-title">Completed Service History</h2></div>
+    {% include 'job_cards/service_records.html' with jobs=service_history completed=True caption='Completed job cards for this vehicle' empty_message='No completed service history for this vehicle.' %}
+    {% if service_history.has_other_pages %}
+    <nav class="job-pagination" aria-label="Service history pages">
+        <span>Page {{ service_history.number }} of {{ service_history.paginator.num_pages }}</span>
+        <div class="d-flex gap-3">
+            {% if service_history.has_previous %}<a class="job-link" href="{% querystring history_page=service_history.previous_page_number %}#vehicle-service-history">Previous</a>{% endif %}
+            {% if service_history.has_next %}<a class="job-link" href="{% querystring history_page=service_history.next_page_number %}#vehicle-service-history">Next</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

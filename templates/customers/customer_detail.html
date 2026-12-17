@@ -1,6 +1,10 @@
 {% extends 'customers/base.html' %}
 {% load static %}
 
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/job_cards.css' %}">
+{% endblock %}
 {% block title %}{{ customer.full_name }} | WorkshopOS{% endblock %}
 {% block page_title %}Customer Profile{% endblock %}
 {% block page_subtitle %}Contact details, workshop notes, and customer records.{% endblock %}
@@ -19,17 +23,17 @@
         <div class="customer-since"><span>Customer since</span><strong>{{ customer.created_at|date:'M j, Y' }}</strong></div>
     </div>
     <nav class="customer-tabs d-flex flex-wrap" aria-label="Customer profile sections">
-        <a class="customer-tab is-active" href="#customer-overview" aria-current="location">Overview</a>
-        {# Future-module tabs stay disabled until their records and actions exist. #}
-        <button class="customer-tab" type="button" disabled>Vehicles</button>
-        <button class="customer-tab" type="button" disabled>Service History</button>
+        <a class="customer-tab" href="#customer-overview">Overview</a>
+        <a class="customer-tab" href="#customer-vehicles">Vehicles</a>
+        <a class="customer-tab" href="#customer-service-history">Service History</a>
+        <a class="customer-tab" href="#customer-open-jobs">Open Jobs</a>
         <button class="customer-tab" type="button" disabled>Billing</button>
     </nav>
 </section>
 
 <div class="row g-4 mt-0">
     <div class="col-12 col-xl-8 d-flex flex-column gap-4">
-        <section class="card workspace-card" id="customer-overview" aria-labelledby="overview-title">
+        <section class="card workspace-card customer-profile-section" id="customer-overview" aria-labelledby="overview-title">
             <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#user"></use></svg></span><div><h2 id="overview-title">Overview</h2><p>Customer contact information</p></div></div>
             <div class="card-body pt-0">
                 <dl class="workshop-details customer-overview-grid mb-0">
@@ -42,19 +46,50 @@
                 </dl>
             </div>
         </section>
-        <section class="card workspace-card" aria-labelledby="vehicles-title">
-            <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#car"></use></svg></span><h2 id="vehicles-title">Vehicles</h2></div>
-            <div class="card-body pt-0"><p class="customer-records-empty mb-0">No records available</p></div>
-        </section>
-        <section class="card workspace-card" aria-labelledby="activity-title">
-            <div class="card-header"><h2 id="activity-title">Recent Service Activity</h2></div>
-            <div class="table-responsive">
-                <table class="table customer-table mb-0"><caption class="visually-hidden">Recent customer service activity</caption><thead><tr><th scope="col">Date</th><th scope="col">Service</th><th scope="col">Vehicle</th><th scope="col">Status</th></tr></thead><tbody><tr><td class="customer-records-empty" colspan="4">No records available</td></tr></tbody></table>
+        <section class="card workspace-card customer-profile-section" id="customer-vehicles" aria-labelledby="vehicles-title">
+            <div class="card-header d-flex align-items-center flex-wrap">
+                <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ customer_icons }}#car"></use></svg></span>
+                <h2 id="vehicles-title" class="me-auto">Vehicles</h2>
+                <a class="btn btn-outline-secondary" href="{% url 'vehicles:add' %}?source=customer&amp;customer={{ customer.pk }}">Register Vehicle</a>
             </div>
+            {% if vehicles %}
+            <div class="table-responsive" role="region" aria-label="Customer vehicles" tabindex="0">
+                <table class="table customer-table align-middle mb-0">
+                    <thead><tr><th scope="col">Registration</th><th scope="col">Make and model</th><th scope="col">Year</th></tr></thead>
+                    <tbody>
+                        {% for vehicle in vehicles %}
+                        <tr><th scope="row"><a class="customer-action" href="{% url 'vehicles:detail' vehicle.pk %}">{{ vehicle.registration_number }}</a></th><td>{{ vehicle.make }} {{ vehicle.model }}</td><td>{{ vehicle.year|default_if_none:'—' }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<div class="card-body pt-0"><p class="customer-records-empty mb-0">No vehicles registered for this customer.</p></div>{% endif %}
+            {% if vehicles.has_other_pages %}
+            <nav class="job-pagination" aria-label="Customer vehicle pages">
+                <span>Page {{ vehicles.number }} of {{ vehicles.paginator.num_pages }}</span>
+                <div class="d-flex gap-3">
+                    {% if vehicles.has_previous %}<a class="job-link" href="{% querystring vehicle_page=vehicles.previous_page_number %}#customer-vehicles">Previous</a>{% endif %}
+                    {% if vehicles.has_next %}<a class="job-link" href="{% querystring vehicle_page=vehicles.next_page_number %}#customer-vehicles">Next</a>{% endif %}
+                </div>
+            </nav>
+            {% endif %}
         </section>
-        <section class="card workspace-card" aria-labelledby="jobs-title">
+        <section class="card workspace-card customer-profile-section" id="customer-service-history" aria-labelledby="activity-title">
+            <div class="card-header"><h2 id="activity-title">Recent Service Activity</h2></div>
+            {% include 'job_cards/service_records.html' with jobs=recent_service completed=True show_vehicle=True caption='Recent customer service activity' empty_message='No completed service for this customer.' %}
+        </section>
+        <section class="card workspace-card customer-profile-section" id="customer-open-jobs" aria-labelledby="jobs-title">
             <div class="card-header"><h2 id="jobs-title">Open Jobs</h2></div>
-            <div class="card-body pt-0"><p class="customer-records-empty mb-0">No records available</p></div>
+            {% include 'job_cards/service_records.html' with jobs=open_jobs show_vehicle=True caption='Open job cards for this customer' empty_message='No open jobs for this customer.' %}
+            {% if open_jobs.has_other_pages %}
+            <nav class="job-pagination" aria-label="Customer open job pages">
+                <span>Page {{ open_jobs.number }} of {{ open_jobs.paginator.num_pages }}</span>
+                <div class="d-flex gap-3">
+                    {% if open_jobs.has_previous %}<a class="job-link" href="{% querystring active_page=open_jobs.previous_page_number %}#customer-open-jobs">Previous</a>{% endif %}
+                    {% if open_jobs.has_next %}<a class="job-link" href="{% querystring active_page=open_jobs.next_page_number %}#customer-open-jobs">Next</a>{% endif %}
+                </div>
+            </nav>
+            {% endif %}
         </section>
     </div>
     <aside class="col-12 col-xl-4 d-flex flex-column gap-4" aria-label="Customer notes and billing">

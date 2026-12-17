@@ -11,6 +11,12 @@ def workshop_jobs(workshop):
     )
 
 
+def completed_service_jobs(queryset):
+    return queryset.filter(status=JobCard.Status.COMPLETED).order_by(
+        F('completed_at').desc(nulls_last=True), '-created_at', '-pk',
+    )
+
+
 def lock_job_rows(queryset):
     return queryset.select_for_update(of=('self',), no_key=True)
 

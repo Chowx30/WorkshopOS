@@ -1,6 +1,25 @@
-{% extends 'job_cards/base.html' %}
-{% block title %}Register Vehicle | WorkshopOS{% endblock %}
-{% block page_title %}Register Vehicle{% endblock %}
-{% block page_subtitle %}Add a vehicle to an existing workshop customer.{% endblock %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'job_cards:add' %}">Back to Create Job Card</a>{% endblock %}
-{% block content %}<section class="card workspace-card"><div class="card-header"><h2>Vehicle information</h2><p>Only customers registered in your workshop can be selected.</p></div><div class="card-body"><form method="post" action="{% url 'vehicles:add' %}">{% csrf_token %}{% include 'job_cards/fields.html' %}<div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary" type="submit">Register Vehicle</button><a class="btn btn-outline-secondary" href="{% url 'job_cards:add' %}">Cancel</a></div></form></div></section>{% endblock %}
+{% extends 'vehicles/base.html' %}
+
+{% block title %}{% if editing %}Edit Vehicle{% else %}Register Vehicle{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if editing %}Edit Vehicle{% else %}Register Vehicle{% endif %}{% endblock %}
+{% block page_subtitle %}{% if editing %}{{ object.registration_number }} · {{ object.make }} {{ object.model }}{% else %}Add a vehicle to an existing workshop customer.{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ back_url }}">{{ back_label }}</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header">
+        <h2>Vehicle information</h2>
+        {% if editing %}<p>Customer: <a class="job-link" href="{% url 'customers:detail' object.customer_id %}">{{ object.customer.full_name }}</a></p>{% else %}<p>Only customers registered in your workshop can be selected.</p>{% endif %}
+    </div>
+    <div class="card-body">
+        <form method="post" action="{{ form_url }}">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button class="btn btn-primary" type="submit">{% if editing %}Save Changes{% else %}Register Vehicle{% endif %}</button>
+                <a class="btn btn-outline-secondary" href="{{ back_url }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

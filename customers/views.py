@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render
 from django.urls import reverse
@@ -11,6 +12,9 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
+from job_cards.models import JobCard
+from job_cards.queries import completed_service_jobs, workshop_jobs
+from vehicles.queries import workshop_vehicles
 from workshops.models import Workshop
 
 from .forms import CustomerSearchForm, WorkshopCustomerForm
@@ -72,6 +76,17 @@ class CustomerListView(CustomerAccessMixin, ListView):
 class CustomerDetailView(CustomerAccessMixin, DetailView):
     template_name = 'customers/customer_detail.html'
     http_method_names = ['get', 'head', 'options']
+
+    def get_context_data(self, **kwargs):
+        vehicles = workshop_vehicles(self.workshop).filter(customer=self.object)
+        jobs = workshop_jobs(self.workshop).filter(customer=self.object).select_related('vehicle')
+        active_jobs = jobs.exclude(status=JobCard.Status.COMPLETED)
+        return super().get_context_data(
+            vehicles=Paginator(vehicles, 10).get_page(self.request.GET.get('vehicle_page')),
+            open_jobs=Paginator(active_jobs, 10).get_page(self.request.GET.get('active_page')),
+            recent_service=completed_service_jobs(jobs)[:10],
+            **kwargs,
+        )
 
 
 class CustomerFormMixin(SuccessMessageMixin):

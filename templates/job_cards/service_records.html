@@ -1,0 +1,28 @@
+{% if jobs %}
+<div class="table-responsive" role="region" aria-label="{{ caption }}" tabindex="0">
+    <table class="table customer-table align-middle mb-0">
+        <caption class="visually-hidden">{{ caption }}</caption>
+        <thead>
+            <tr><th scope="col">Job card</th>{% if show_vehicle %}<th scope="col">Vehicle</th>{% endif %}<th scope="col">Status</th><th scope="col">Check-in</th><th scope="col">{% if completed %}Completed{% else %}Est. completion{% endif %}</th></tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <th scope="row"><a class="job-link" href="{% url 'job_cards:detail' job.pk %}">{{ job.reference }}</a><span class="job-table-secondary">{{ job.complaint|truncatechars:80 }}</span></th>
+                {% if show_vehicle %}<td><a class="job-link" href="{% url 'vehicles:detail' job.vehicle_id %}">{{ job.vehicle.registration_number }}</a></td>{% endif %}
+                <td><span class="job-status job-status-{{ job.status }}">{{ job.get_status_display }}</span></td>
+                <td class="text-nowrap"><time datetime="{{ job.created_at|date:'c' }}">{{ job.created_at|date:'j M Y' }}</time></td>
+                <td class="text-nowrap">
+                    {% if completed %}
+                        {% if job.completed_at %}<time datetime="{{ job.completed_at|date:'c' }}">{{ job.completed_at|date:'j M Y' }}</time>{% else %}Not recorded{% endif %}
+                    {% elif job.estimated_completion %}<time datetime="{{ job.estimated_completion|date:'c' }}">{{ job.estimated_completion|date:'j M Y' }}</time>
+                    {% else %}Not set{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card-body pt-0"><p class="customer-records-empty mb-0">{{ empty_message }}</p></div>
+{% endif %}

@@ -1,0 +1,71 @@
+{% extends 'vehicles/base.html' %}
+{% load static %}
+
+{% block title %}Vehicles | WorkshopOS{% endblock %}
+{% block page_title %}Vehicles{% endblock %}
+{% block page_subtitle %}Find vehicles registered with your workshop.{% endblock %}
+{% block page_actions %}
+    {% static 'icons/workshopos.svg' as vehicle_icons %}
+    <a class="btn btn-primary" href="{% url 'vehicles:add' %}?source=directory"><svg class="ui-icon" aria-hidden="true"><use href="{{ vehicle_icons }}#car"></use></svg> Add Vehicle</a>
+{% endblock %}
+
+{% block content %}
+<form method="get" action="{% url 'vehicles:list' %}" class="card workspace-card mb-3" role="search" aria-label="Vehicle filters">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            {% for field in filter_form %}
+            <div class="{% if field.name == 'q' %}col-12 col-lg{% else %}col-6 col-lg-2{% endif %}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div id="{{ field.auto_id }}_error" class="invalid-feedback d-block">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="col-auto d-flex align-items-center gap-3">
+                <button class="btn btn-primary" type="submit">Apply</button>
+                <a class="job-link" href="{% url 'vehicles:list' %}">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="card workspace-card" aria-labelledby="vehicle-directory-title">
+    <div class="card-header">
+        <h2 id="vehicle-directory-title">Registered vehicles</h2>
+        <p>{{ total_vehicles }} total</p>
+    </div>
+    {% if vehicles %}
+    <div class="table-responsive" role="region" aria-label="Registered vehicles" tabindex="0">
+        <table class="table customer-table align-middle mb-0">
+            <thead><tr><th scope="col">Registration</th><th scope="col">Make and model</th><th scope="col">Year</th><th scope="col">Color</th><th scope="col">Customer</th><th scope="col">Latest active job</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                {% for vehicle in vehicles %}
+                <tr>
+                    <th scope="row">{{ vehicle.registration_number }}</th>
+                    <td>{{ vehicle.make }} {{ vehicle.model }}</td>
+                    <td>{{ vehicle.year|default_if_none:'—' }}</td>
+                    <td>{{ vehicle.color|default:'—' }}</td>
+                    <td><a class="job-link" href="{% url 'customers:detail' vehicle.customer_id %}">{{ vehicle.customer.full_name }}</a></td>
+                    <td>{% if vehicle.active_job_label %}<span class="job-status job-status-{{ vehicle.active_job_status }}">{{ vehicle.active_job_label }}</span>{% else %}<span class="job-muted">None</span>{% endif %}</td>
+                    <td class="text-nowrap"><a class="job-link me-3" href="{% url 'vehicles:detail' vehicle.pk %}" aria-label="View {{ vehicle.registration_number }}">View</a><a class="job-link" href="{% url 'vehicles:edit' vehicle.pk %}" aria-label="Edit {{ vehicle.registration_number }}">Edit</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="job-pagination">
+        <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} vehicles</span>
+        {% if is_paginated %}
+        <nav class="job-page-links" aria-label="Vehicle pages">
+            {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous page">‹</a>{% endif %}
+            <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" aria-label="Next page">›</a>{% endif %}
+        </nav>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="card-body pt-0">
+        <p class="customer-records-empty mb-0">{% if filter_form.errors %}Correct the filters to search again.{% elif not total_vehicles %}No vehicles registered yet.{% else %}No vehicles match these filters.{% endif %}</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
