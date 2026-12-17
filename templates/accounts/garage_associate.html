@@ -1,0 +1,24 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}Associate Workshop Vehicle | WorkshopOS{% endblock %}
+{% block page_title %}Associate Workshop Vehicle{% endblock %}
+{% block page_subtitle %}{{ vehicle.registration_number }} · {{ vehicle.make }} {{ vehicle.model }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:garage_detail' vehicle.pk %}">Back to Vehicle</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>Choose a matching workshop record</h2><p>Associate this vehicle only with a workshop record for the same vehicle.</p></div>
+    <div class="card-body">
+        {% if form.fields.workshop_vehicle.queryset.exists or form.errors %}
+        <form method="post">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <button class="btn btn-primary mt-4" type="submit">Associate Vehicle</button>
+        </form>
+        {% else %}
+        <p>No workshop vehicle records are available for this vehicle.</p>
+        <a class="btn btn-outline-secondary" href="{% url 'customer_portal:link' %}">Link a Workshop</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

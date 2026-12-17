@@ -268,7 +268,7 @@ redirect compatibility, and the existing six modules:
 .venv/bin/python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
-## Customer Dashboard
+## Customer dashboard and account integration
 
 `/customer/dashboard/` is the read-only Car Owner workspace, implemented inside
 the existing accounts app (`customer_portal:dashboard`). Only authenticated users
@@ -279,7 +279,7 @@ same-role safe redirect checks. `/accounts/customer/welcome/` still renders its
 protected welcome screen and links to the dashboard. Workshop Owners sign in to
 their dashboard at `/workshops/dashboard/`.
 
-All data starts with `WorkshopCustomer.objects.filter(account=request.user)`.
+Workshop data starts with `WorkshopCustomer.objects.filter(account=request.user)`.
 Names, phone numbers, email addresses, and submitted account/customer IDs cannot
 select or associate records. Vehicle and JobCard queries also require matching
 customer/workshop/vehicle relationships, excluding inconsistent legacy records.
@@ -300,20 +300,54 @@ Vehicles, repairs, and history have independent, bounded pagination.
 Customer-facing queries export allowlisted dictionaries rather than full model
 instances. Workshop customer notes, addresses, diagnosis, work descriptions,
 internal job notes, account links, and workshop owner details are not exposed.
-Customer navigation stays within the dashboard; no workshop-admin detail/edit
-links are provided. GET/HEAD/OPTIONS are read-only and modifying methods are
-rejected. Pages use `never_cache`, shared Bootstrap/sidebar/navbar components,
-and the existing WorkshopOS design tokens. No JavaScript data polling, account
-linking, models, migrations, or additional dependencies are introduced.
+The dashboard uses `never_cache` and is read-only. My Garage and Linked
+Workshops have independent pagination alongside workshop vehicles and job records.
 
-Existing unlinked walk-in records intentionally remain invisible. Account
-linking is a separate future task; this feature never changes existing records.
+- `/customer/profile/` edits the signed-in Car Owner's first name, last name,
+  username and email.
+- `/customer/garage/`, `/customer/garage/add/`, `/customer/garage/<pk>/` and
+  `/customer/garage/<pk>/edit/` manage personal vehicles independently of workshop
+  visits. `/customer/garage/<pk>/associate/` explicitly pairs one of those vehicles
+  with an available vehicle at a linked workshop. Each personal vehicle can have
+  one associated record per workshop. A workshop record can be associated once.
+- On `/customers/<pk>/`, the Workshop Owner can generate or revoke a linking
+  code for an unlinked customer at their workshop. Generating a code replaces any
+  earlier one. Share it privately with the customer, who enters it at
+  `/customer/link/` and confirms the workshop at `/customer/link/confirm/`.
+  Codes expire after 15 minutes. The database stores a keyed digest and consumes
+  a code in the same transaction that links the account. The two redemption
+  steps share a limit of ten requests per 15-minute window per Car Owner.
+  Workshop Owners can issue up to twenty codes per window.
+
+The existing `WorkshopCustomer.account` relationship keeps existing links valid
+and permits one Car Owner to link records at multiple workshops. Vehicle
+association leaves the original workshop vehicle and its job cards in place.
+The `customers` and `vehicles` migration `0002` files add four tables.
+
+To verify locally, create a disposable database from the repository root:
+
+```sh
+source .venv/bin/activate
+customer_demo_dir=$(mktemp -d /tmp/workshopos-customer.XXXXXX)
+export DATABASE_URL="sqlite:///$customer_demo_dir/demo.sqlite3"
+export DEBUG=True ALLOWED_HOSTS=127.0.0.1 SECRET_KEY=local-customer-demo GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Register fictional Car Owner and Workshop Owner accounts. As Workshop Owner,
+add a workshop customer, register their vehicle, create a Job Card, and generate
+a linking code from the customer profile. As Car Owner, edit My Profile and add
+a personal vehicle in My Garage. Enter the code, confirm the displayed workshop,
+and associate the workshop record from the personal vehicle's detail page. The
+customer dashboard shows the linked workshop and its authorized service records.
 
 Run all modules, including dashboard tests, using the isolated SQLite runner:
 
 ```sh
-.venv/bin/python manage.py check
-.venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
+DATABASE_URL=sqlite:///:memory: .venv/bin/python manage.py check
+DATABASE_URL=sqlite:///:memory: .venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards assistant --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --test assistant/test_voice.mjs
 ```
 
 To check migration consistency without accessing Supabase, use an in-process

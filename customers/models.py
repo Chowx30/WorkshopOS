@@ -67,3 +67,29 @@ class WorkshopCustomer(RelationshipValidationMixin, models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+class WorkshopCustomerLinkCode(models.Model):
+    customer = models.OneToOneField(WorkshopCustomer, on_delete=models.CASCADE, related_name='link_code')
+    # Keep the workshop that authorized issuance even if the customer record moves later.
+    workshop = models.ForeignKey('workshops.Workshop', on_delete=models.CASCADE)
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    issued_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(expires_at__gt=models.F('issued_at')), name='link_code_valid_expiry'),
+            models.CheckConstraint(
+                condition=models.Q(consumed_at__isnull=True) | models.Q(revoked_at__isnull=True),
+                name='link_code_one_terminal_state',
+            ),
+        ]
+
+
+class AccountLinkQuota(models.Model):
+    account = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True)
+    window = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)

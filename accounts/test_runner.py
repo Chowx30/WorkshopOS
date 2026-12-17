@@ -8,10 +8,10 @@ from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
 from assistant.models import AssistantConversation, GeminiWebQuota, ToolConfirmation
-from customers.models import WorkshopCustomer
+from customers.models import AccountLinkQuota, WorkshopCustomer, WorkshopCustomerLinkCode
 from inventory.models import InventoryItem
 from job_cards.models import JobCard
-from vehicles.models import Vehicle
+from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
 from workshops.models import Workshop
 
 
@@ -32,6 +32,7 @@ class AuthenticationTestRunner(DiscoverRunner):
                     ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop,
                     WorkshopCustomer, InventoryItem, Vehicle, JobCard, ToolConfirmation,
                     AssistantConversation, GeminiWebQuota,
+                    WorkshopCustomerLinkCode, AccountLinkQuota, PersonalVehicle, PersonalVehicleAssociation,
                 ):
                     editor.create_model(model)
         except Exception:

@@ -6,7 +6,7 @@
 {% block page_class %}customer-dashboard{% endblock %}
 {% block page_title %}Welcome back, {{ greeting_name }}{% endblock %}
 {% block page_subtitle %}Your vehicles, repairs and service history, all in one place.{% endblock %}
-{% block page_actions %}<a class="dashboard-shortcut" href="#active-repairs">View my repairs <span aria-hidden="true">↗</span></a>{% endblock %}
+{% block page_actions %}<div class="d-flex flex-wrap gap-2"><a class="dashboard-shortcut" href="{% url 'customer_portal:link' %}">Link a Workshop</a><a class="dashboard-shortcut" href="#active-repairs">View my repairs <span aria-hidden="true">↗</span></a></div>{% endblock %}
 
 {% block content %}
 {% static 'icons/workshopos.svg' as dashboard_icons %}
@@ -18,12 +18,31 @@
     <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon dashboard-icon-amber" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#home"></use></svg></span><div><h2>Workshops visited</h2><p>{{ summary.workshops }}</p><small>Workshops with linked customer records</small></div></section>
 </div>
 
-{% if not has_customer_records %}
-<div class="dashboard-link-notice" role="status"><span class="card-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#user"></use></svg></span><div><h2>No workshop records linked yet</h2><p>Your vehicles and service jobs will appear once a workshop links your customer record to this account.</p></div></div>
-{% endif %}
+<section class="card workspace-card dashboard-section" id="my-garage" aria-labelledby="garage-title">
+    <div class="card-header d-flex align-items-center flex-wrap">
+        <span class="card-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span>
+        <div class="me-auto"><h2 id="garage-title">My Garage <span class="dashboard-count">{{ garage_page.paginator.count }}</span></h2><p>Vehicles you have added to your account.</p></div>
+        <a class="dashboard-shortcut" href="{% url 'customer_portal:garage' %}">Open My Garage</a>
+    </div>
+    {% include 'accounts/personal_vehicle_cards.html' with vehicles=garage_page %}
+    {% include 'accounts/dashboard_pagination.html' with page=garage_page label='My Garage' %}
+</section>
+
+<section class="card workspace-card dashboard-section" id="linked-workshops" aria-labelledby="workshops-title">
+    <div class="card-header d-flex align-items-center">
+        <span class="card-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span>
+        <h2 id="workshops-title">Linked Workshops</h2>
+    </div>
+    {% if workshop_page %}
+    <ul class="dashboard-vehicles list-unstyled mb-0">
+        {% for workshop in workshop_page %}<li class="dashboard-vehicle"><h3>{{ workshop.name }}</h3>{% if workshop.area or workshop.city %}<p class="mb-0">{% if workshop.area %}{{ workshop.area }}{% if workshop.city %}, {% endif %}{% endif %}{{ workshop.city }}</p>{% endif %}</li>{% endfor %}
+    </ul>
+    {% else %}<div class="dashboard-empty"><h3>No workshop records linked yet</h3><p>Ask a workshop for a linking code to see your workshop vehicles and service history.</p></div>{% endif %}
+    {% include 'accounts/dashboard_pagination.html' with page=workshop_page label='Linked workshop' %}
+</section>
 
 <section class="card workspace-card dashboard-section" id="my-vehicles" aria-labelledby="vehicles-title">
-    <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><div><h2 id="vehicles-title">My Vehicles <span class="dashboard-count">{{ summary.vehicles }}</span></h2><p>Your registered vehicle records across workshops.</p></div></div>
+    <div class="card-header d-flex align-items-center"><span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><div><h2 id="vehicles-title">My Vehicles at Workshops <span class="dashboard-count">{{ summary.vehicles }}</span></h2><p>Vehicle records held by your linked workshops.</p></div></div>
     {% if vehicle_page %}
     <div class="dashboard-vehicles">{% for vehicle in vehicle_page %}<article class="dashboard-vehicle"><div class="dashboard-vehicle-top"><span class="dashboard-vehicle-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><span class="dashboard-registration">{{ vehicle.registration_number }}</span></div><h3>{{ vehicle.make }} {{ vehicle.model }}</h3><p>{% if vehicle.year %}{{ vehicle.year|stringformat:'d' }}{% else %}Year not recorded{% endif %}</p><div class="dashboard-workshop"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#wrench"></use></svg><span>{{ vehicle.workshop_name }}</span></div></article>{% endfor %}</div>
     {% else %}<div class="dashboard-empty"><svg class="ui-icon" aria-hidden="true"><use href="{{ dashboard_icons }}#car"></use></svg><h3>No vehicles yet</h3><p>Vehicle records linked to your account will appear here.</p></div>{% endif %}

@@ -1,0 +1,18 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}{% if editing %}Edit Vehicle{% else %}Add Vehicle{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if editing %}Edit Vehicle{% else %}Add Vehicle{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:garage' %}">Back to My Garage</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>Vehicle information</h2></div>
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <button class="btn btn-primary mt-4" type="submit">{% if editing %}Save Changes{% else %}Add to My Garage{% endif %}</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

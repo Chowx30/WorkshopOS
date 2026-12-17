@@ -93,6 +93,22 @@
         </section>
     </div>
     <aside class="col-12 col-xl-4 d-flex flex-column gap-4" aria-label="Customer notes and billing">
+        <section class="card workspace-card customer-profile-section" id="customer-account-link" aria-labelledby="account-link-title">
+            <div class="card-header"><h2 id="account-link-title">Car Owner Account</h2></div>
+            <div class="card-body pt-0">
+                {% if customer.account_id %}
+                <p class="mb-0">This record is linked to a Car Owner account.</p>
+                {% else %}
+                {% if link_expires_at %}
+                <p>Linking code expires <time datetime="{{ link_expires_at|date:'c' }}">{{ link_expires_at|date:'j M Y · H:i T' }}</time>. Generating a new code invalidates the current one.</p>
+                {% else %}<p>Generate a code to share privately with this customer so they can link their account.</p>{% endif %}
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" action="{% url 'customers:issue_link_code' customer.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Generate Linking Code</button></form>
+                    {% if link_expires_at %}<form method="post" action="{% url 'customers:revoke_link_code' customer.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Revoke Code</button></form>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
         <section class="card workspace-card" aria-labelledby="notes-title">
             <div class="card-header d-flex align-items-center justify-content-between"><h2 id="notes-title">Customer Notes</h2><a class="customer-action" href="{% url 'customers:edit' customer.pk %}#id_notes">Edit notes</a></div>
             <div class="card-body pt-0"><p class="customer-notes mb-0">{{ customer.notes|default:'No notes added yet.'|linebreaksbr }}</p></div>

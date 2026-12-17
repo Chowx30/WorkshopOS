@@ -1,8 +1,22 @@
 from django.urls import path
 
+from .portal import (
+    ConfirmWorkshopLinkView, GarageAssociateView, GarageCreateView, GarageDetailView,
+    GarageListView, GarageUpdateView, LinkWorkshopView, PersonalProfileView,
+)
 from .views import CustomerDashboardView
 
 app_name = 'customer_portal'
 
 # Keep the personal dashboard separate from workshop-side /customers/ management.
-urlpatterns = [path('dashboard/', CustomerDashboardView.as_view(), name='dashboard')]
+urlpatterns = [
+    path('dashboard/', CustomerDashboardView.as_view(), name='dashboard'),
+    path('profile/', PersonalProfileView.as_view(), name='profile'),
+    path('garage/', GarageListView.as_view(), name='garage'),
+    path('garage/add/', GarageCreateView.as_view(), name='garage_add'),
+    path('garage/<int:pk>/', GarageDetailView.as_view(), name='garage_detail'),
+    path('garage/<int:pk>/edit/', GarageUpdateView.as_view(), name='garage_edit'),
+    path('garage/<int:pk>/associate/', GarageAssociateView.as_view(), name='garage_associate'),
+    path('link/', LinkWorkshopView.as_view(), name='link'),
+    path('link/confirm/', ConfirmWorkshopLinkView.as_view(), name='confirm_link'),
+]
