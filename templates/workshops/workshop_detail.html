@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}My Workshop | WorkshopOS{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}"><link rel="stylesheet" href="{% static 'css/workshop_services.css' %}">{% endblock %}
 {% block page_class %}workshop-page{% endblock %}
 {% block page_title %}My Workshop{% endblock %}
 {% block page_subtitle %}Your workshop profile and contact details.{% endblock %}
@@ -50,6 +50,43 @@
                     <dt>Area</dt><dd>{{ workshop.area|default:'Not added' }}</dd>
                     <dt>City</dt><dd>{{ workshop.city|default:'Not added' }}</dd>
                 </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card h-100 workshop-operations" aria-labelledby="workshop-services-title">
+            <div class="card-header d-flex flex-wrap align-items-center">
+                <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ workshop_icons }}#wrench"></use></svg></span>
+                <div class="workshop-card-heading me-auto"><h2 id="workshop-services-title">Active services</h2><p>{{ active_service_count }} active</p></div>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:services' %}">Manage Services</a>
+            </div>
+            <div class="card-body pt-0">
+                {% if active_services %}
+                <ul class="list-unstyled mb-0">
+                    {% for service in active_services %}<li class="mb-2"><a href="{% url 'workshops:service_detail' service.pk %}">{{ service.name }}</a> <span class="text-body-secondary">· {{ service.get_category_display }}</span></li>{% endfor %}
+                </ul>
+                {% else %}<p class="workshop-description mb-0">No active services yet.</p>{% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card h-100 workshop-operations" aria-labelledby="workshop-hours-title">
+            <div class="card-header d-flex flex-wrap align-items-center">
+                <span class="card-icon d-inline-flex align-items-center justify-content-center" aria-hidden="true"><svg class="ui-icon"><use href="{{ workshop_icons }}#calendar"></use></svg></span>
+                <div class="workshop-card-heading me-auto"><h2 id="workshop-hours-title">Operating hours</h2><p>{{ workshop_time_zone }} local time</p></div>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:hours' %}">Edit Operating Hours</a>
+            </div>
+            <div class="card-body pt-0">
+                {% if open_now is None %}
+                <p class="workshop-description mb-0">Operating hours not configured</p>
+                {% else %}
+                <p class="mb-2"><span class="workshop-status{% if not open_now %} workshop-status-inactive{% endif %}">{% if open_now %}Open now{% else %}Closed now{% endif %}</span></p>
+                <ul class="list-unstyled workshop-schedule mb-0">
+                    {% for day in operating_days %}
+                    <li><strong>{{ day.get_day_of_week_display }}</strong><span>{% if day.is_closed %}Closed{% else %}<time datetime="{{ day.opens_at|time:'H:i' }}">{{ day.opens_at|time:'H:i' }}</time>–<time datetime="{{ day.closes_at|time:'H:i' }}">{{ day.closes_at|time:'H:i' }}</time>{% endif %}</span></li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
             </div>
         </section>
     </div>

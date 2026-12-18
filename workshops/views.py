@@ -6,14 +6,16 @@ from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
-from django.views.generic import DetailView, TemplateView, UpdateView
+from django.views.generic import DetailView, FormView, TemplateView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
 
 from .dashboard import workshop_dashboard_context
-from .forms import WorkshopForm
+from .forms import WeeklyOperatingHoursForm, WorkshopForm
 from .models import Workshop
+from .operating_hours import WORKSHOP_TIME_ZONE, is_workshop_open, save_weekly_operating_hours, weekly_operating_hours
+from .services import workshop_services
 
 
 class WorkshopRequiredMixin:
@@ -24,27 +26,62 @@ class WorkshopRequiredMixin:
         self.workshop = Workshop.objects.filter(owner=request.user).first()
         if self.workshop is None:
             # Stop before form handling so a missing workshop can never be created here.
-            return render(request, 'workshops/workshop_not_configured.html', {
-                'workshop_navigation': True,
-            })
+            return render(
+                request, 'workshops/workshop_not_configured.html', self.extra_context,
+                status=404 if 'pk' in kwargs else 200,
+            )
         return super().dispatch(request, *args, **kwargs)
-
-    def get_object(self, queryset=None):
-        # DetailView and UpdateView reuse the workshop already found for this owner.
-        return self.workshop
 
 
 @method_decorator(never_cache, name='dispatch')
-class OwnedWorkshopMixin(RoleRequiredMixin, WorkshopRequiredMixin):
-    model = Workshop
+class WorkshopOwnerAccessMixin(RoleRequiredMixin, WorkshopRequiredMixin):
     required_role = User.Role.WORKSHOP_ADMIN
+
+
+class OwnedWorkshopMixin(WorkshopOwnerAccessMixin):
+    model = Workshop
     context_object_name = 'workshop'
     extra_context = {'workshop_navigation': True}
+
+    def get_object(self, queryset=None):
+        return self.workshop
 
 
 class MyWorkshopView(OwnedWorkshopMixin, DetailView):
     template_name = 'workshops/workshop_detail.html'
     http_method_names = ['get', 'head', 'options']
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        active_services = workshop_services(self.workshop).filter(is_active=True)
+        schedule = weekly_operating_hours(self.workshop)
+        context.update(
+            active_service_count=active_services.count(), active_services=active_services[:5],
+            operating_days=schedule.values(), open_now=is_workshop_open(schedule),
+            workshop_time_zone=WORKSHOP_TIME_ZONE.key,
+        )
+        return context
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class WorkshopHoursView(OwnedWorkshopMixin, FormView):
+    template_name = 'workshops/operating_hours_form.html'
+    form_class = WeeklyOperatingHoursForm
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'schedule': weekly_operating_hours(self.workshop)}
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(workshop_time_zone=WORKSHOP_TIME_ZONE.key, **kwargs)
+
+    def form_valid(self, form):
+        save_weekly_operating_hours(self.workshop, form.schedule())
+        messages.success(self.request, 'Operating hours saved.')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('workshops:profile')
 
 
 @method_decorator(never_cache, name='dispatch')

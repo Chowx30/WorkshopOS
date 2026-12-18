@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'workshops:service_status' service.pk %}" class="m-0">
+    {% csrf_token %}
+    <input type="hidden" name="status" value="{% if service.is_active %}inactive{% else %}active{% endif %}">
+    <button class="btn btn-outline-secondary" type="submit" aria-label="{% if service.is_active %}Deactivate{% else %}Activate{% endif %} {{ service.name }}">{% if service.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+</form>

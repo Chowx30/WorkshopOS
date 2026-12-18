@@ -50,9 +50,61 @@ Run model and authentication tests without accessing Supabase or applying migrat
 .venv/bin/python manage.py test accounts workshops customers inventory vehicles job_cards --testrunner=accounts.test_runner.AuthenticationTestRunner
 ```
 
-The test runner builds temporary tables directly in in-memory SQLite. These tests
-do not verify PostgreSQL-specific behavior. The My Workshop pages use the existing
-one-to-one owner relationship and require no model changes or new migrations.
+The test runner builds temporary tables directly in in-memory SQLite. My Workshop
+uses the existing one-to-one owner relationship.
+
+## Workshop services and operating hours
+
+The Workshop Owner sidebar opens `/workshops/services/`. The directory shows
+workshop-wide service counts and supports name search, category and status filters,
+and pagination. `/workshops/services/add/` creates a service, and
+`/workshops/services/<pk>/` and `/workshops/services/<pk>/edit/` show and edit it.
+`/workshops/services/<pk>/status/` accepts a CSRF-protected POST with the intended
+status. Deactivation retains the record, and reactivation makes it available again.
+
+`WorkshopService` belongs to a workshop through a protected foreign key. Names
+are unique per workshop after database trimming and case folding with `LOWER`.
+Use a positive whole number of minutes for duration. Fixed and Starting from
+prices require a nonnegative BDT amount. Price on inspection allows an empty price.
+The owner’s account supplies the workshop for every query and write.
+
+My Workshop shows active services and the weekly operating schedule. Use
+`/workshops/hours/` to edit all seven days in Asia/Dhaka local time. Open days
+require opening and closing times in the same day, with closing later than
+opening. Closed days require both times to be blank. The editor saves all seven
+rows together. The current status counts the opening time as open and the closing
+time as closed. Until the full week is configured, the profile shows
+“Operating hours not configured”. Application timestamps continue to use UTC.
+
+Migration `workshops/0003_workshop_services_and_hours.py` adds the service and
+weekday tables. It leaves existing records in place and starts both tables empty.
+For a local check, run from the repository root:
+
+```sh
+source .venv/bin/activate
+service_demo_dir=$(mktemp -d /tmp/workshopos-services.XXXXXX)
+export DATABASE_URL="sqlite:///$service_demo_dir/demo.sqlite3"
+export DEBUG=True ALLOWED_HOSTS=127.0.0.1 SECRET_KEY=local-services-demo
+export GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Register a fictional owner at `/accounts/workshop/register/` and sign in as
+Workshop Owner. Open Services, add a service, edit it, and deactivate and
+reactivate it. Open My Workshop, enter a full week of hours, and check the
+schedule and current status on the profile.
+
+Run the isolated regression and consistency checks:
+
+```sh
+export DATABASE_URL=sqlite:///:memory:
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --test assistant/test_voice.mjs
+git diff --check
+```
 
 ## Workshop customer management
 
