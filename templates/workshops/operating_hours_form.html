@@ -1,0 +1,43 @@
+{% extends 'workshops/service_base.html' %}
+
+{% block title %}Edit Operating Hours | WorkshopOS{% endblock %}
+{% block page_title %}Edit Operating Hours{% endblock %}
+{% block page_subtitle %}Set your weekly schedule in {{ workshop_time_zone }} local time.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Back to My Workshop</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="schedule-title">
+    <div class="card-header"><h2 id="schedule-title">Weekly schedule</h2><p>Enter both times for open days. Select Closed and clear both times for closed days.</p></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'workshops:hours' %}">
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+            {% for day in form.day_rows %}
+            <fieldset class="hours-day">
+                <legend>{{ day.label }}</legend>
+                <div class="hours-inputs">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-lg-3 order-lg-last">
+                            <div class="form-check">
+                                {{ day.closed }}<label class="form-check-label" for="{{ day.closed.id_for_label }}">{{ day.closed.label }}</label>
+                            </div>
+                        </div>
+                        {% for field in day.times %}
+                        <div class="col-6 col-lg hours-time">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}<div id="{{ field.auto_id }}_error" class="invalid-feedback d-block">{{ field.errors|join:' ' }}</div>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </fieldset>
+            {% endfor %}
+            <div class="d-flex gap-2 flex-wrap mt-4">
+                <button class="btn btn-primary" type="submit">Save Operating Hours</button>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

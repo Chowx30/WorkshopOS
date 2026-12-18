@@ -1,0 +1,31 @@
+.service-management .btn,
+.service-management .form-control,
+.service-management .form-select,
+.workshop-operations .btn { min-height: 44px; }
+.service-management .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.service-management .btn .ui-icon { width: 16px; height: 16px; }
+.service-management .form-select { border-color: #dce3ef; border-radius: 9px; color: var(--wo-ink); font-size: 14px; }
+.service-management .page-subtitle,
+.service-management .customer-table th,
+.workshop-operations li { overflow-wrap: anywhere; }
+.service-management .page-item .page-link { display: grid; min-width: 44px; min-height: 44px; place-items: center; }
+.service-summary-title { color: var(--wo-muted); font-size: 12px; }
+.service-summary-count { color: var(--wo-ink); font-size: 24px; line-height: 1.35; }
+.service-management .service-directory-table { min-width: 740px; }
+.service-management .service-directory-table .btn { padding-inline: 10px; }
+.hours-day { min-width: 0; margin: 0; padding: 12px 0 16px; border-bottom: 1px solid var(--wo-line); }
+.hours-day legend { width: auto; padding: 0; color: var(--wo-ink); font-size: 15px; font-weight: 600; }
+.hours-day .form-check-label { display: inline-flex; min-height: 44px; align-items: center; padding-left: 4px; }
+.hours-day .form-check-input { margin-top: 14px; }
+.hours-day input[type='time'] { min-width: 0; }
+.workshop-schedule li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--wo-line); }
+.workshop-schedule li:last-child { border: 0; }
+
+@media (min-width: 768px) {
+    .hours-day legend { float: left; width: 20%; padding-top: 8px; }
+    .hours-day .hours-inputs { margin-left: 20%; }
+}
+
+@media (max-width: 360px) {
+    .hours-time { width: 100%; }
+}

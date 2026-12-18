@@ -41,6 +41,10 @@
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
                 <span>My Workshop</span>
             </a>
+            <a class="sidebar-link text-decoration-none{% if services_navigation %} is-active{% endif %}" href="{% url 'workshops:services' %}"{% if services_navigation %} aria-current="page"{% endif %}>
+                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
+                <span>Services</span>
+            </a>
             {% endif %}
             {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if job_cards_navigation %} is-active{% endif %}" href="{% url 'job_cards:list' %}"{% if job_cards_navigation %} aria-current="page"{% endif %}>

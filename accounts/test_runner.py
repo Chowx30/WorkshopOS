@@ -12,7 +12,7 @@ from customers.models import AccountLinkQuota, WorkshopCustomer, WorkshopCustome
 from inventory.models import InventoryItem
 from job_cards.models import JobCard
 from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
-from workshops.models import Workshop
+from workshops.models import Workshop, WorkshopOperatingHours, WorkshopService
 
 
 class AuthenticationTestRunner(DiscoverRunner):
@@ -30,6 +30,7 @@ class AuthenticationTestRunner(DiscoverRunner):
             with connection.schema_editor() as editor:
                 for model in (
                     ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop,
+                    WorkshopService, WorkshopOperatingHours,
                     WorkshopCustomer, InventoryItem, Vehicle, JobCard, ToolConfirmation,
                     AssistantConversation, GeminiWebQuota,
                     WorkshopCustomerLinkCode, AccountLinkQuota, PersonalVehicle, PersonalVehicleAssociation,
