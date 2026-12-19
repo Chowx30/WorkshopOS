@@ -70,7 +70,7 @@ class InventoryToolTests(TestCase):
         return self.client.post(reverse('inventory:edit', args=[self.low.pk]), fields)
 
     def test_all_eight_tools_have_input_schemas_and_confirmation_is_separate(self):
-        self.assertEqual(len(TOOLS), 20)
+        self.assertEqual(len([name for name in TOOLS if name in INVENTORY_TOOL_PARAMETERS]), 8)
         self.assertEqual(len(INVENTORY_TOOL_PARAMETERS), 8)
         self.assertNotIn('confirm_tool', TOOLS)
         for action, schema in INVENTORY_TOOL_PARAMETERS.items():

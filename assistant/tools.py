@@ -1,44 +1,42 @@
 import json
 import logging
 from contextlib import ExitStack
-from dataclasses import dataclass
 from datetime import timedelta
 from types import MappingProxyType
-from typing import Callable
 from uuid import UUID
 
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
+from django.http import Http404
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.models import User
 from workshops.models import Workshop
 
-from . import customer_tools, inventory_tools, job_tools
+from . import (
+    billing_tools, booking_tools, customer_tools, inventory_tools, job_tools, parts_tools,
+    repair_tools, reporting_tools, technician_tools, vehicle_tools,
+)
+from .customer_tool_inputs import CUSTOMER_PARAMETERS
 from .input_schema import validate_arguments
 from .inventory_tool_inputs import INVENTORY_TOOL_PARAMETERS
 from .job_tool_inputs import JOB_TOOL_PARAMETERS
 from .models import ToolConfirmation
-from .results import PreparedWrite, ToolError, tool_result
+from .results import ToolError, tool_result
+from .tool_spec import Tool
 
 
 logger = logging.getLogger(__name__)
 CONFIRMATION_LIFETIME = timedelta(minutes=10)
 
 
-@dataclass(frozen=True)
-class Tool:
-    run: Callable[[Workshop, dict], dict | PreparedWrite]
-    apply: Callable[[Workshop, dict], dict] | None = None
-    parameters: dict | None = None
-
-
-TOOLS = MappingProxyType({
-    'search_customers': Tool(customer_tools.search_customers),
-    'get_customer_details': Tool(customer_tools.get_customer_details),
-    'count_customers': Tool(customer_tools.count_customers),
-    'create_customer': Tool(customer_tools.create_customer, customer_tools.apply_create),
-    'update_customer': Tool(customer_tools.update_customer, customer_tools.apply_update),
+LEGACY_TOOLS = MappingProxyType({
+    'search_customers': Tool(customer_tools.search_customers, parameters=CUSTOMER_PARAMETERS['search_customers']),
+    'get_customer_details': Tool(customer_tools.get_customer_details, parameters=CUSTOMER_PARAMETERS['get_customer_details']),
+    'count_customers': Tool(customer_tools.count_customers, parameters=CUSTOMER_PARAMETERS['count_customers']),
+    'create_customer': Tool(customer_tools.create_customer, customer_tools.apply_create, parameters=CUSTOMER_PARAMETERS['create_customer']),
+    'update_customer': Tool(customer_tools.update_customer, customer_tools.apply_update, parameters=CUSTOMER_PARAMETERS['update_customer']),
     'search_vehicles': Tool(job_tools.search_vehicles, parameters=JOB_TOOL_PARAMETERS['search_vehicles']),
     'search_job_cards': Tool(job_tools.search_job_cards, parameters=JOB_TOOL_PARAMETERS['search_job_cards']),
     'get_job_card_details': Tool(job_tools.get_job_card_details, parameters=JOB_TOOL_PARAMETERS['get_job_card_details']),
@@ -55,6 +53,11 @@ TOOLS = MappingProxyType({
     'update_inventory_item': Tool(inventory_tools.update_inventory_item, inventory_tools.apply_update_inventory_item, INVENTORY_TOOL_PARAMETERS['update_inventory_item']),
     'adjust_inventory_stock': Tool(inventory_tools.adjust_inventory_stock, inventory_tools.apply_adjust_inventory_stock, INVENTORY_TOOL_PARAMETERS['adjust_inventory_stock']),
 })
+OPERATIONAL_GROUPS = {
+    'vehicle': vehicle_tools.TOOLS, 'booking': booking_tools.TOOLS, 'technician': technician_tools.TOOLS,
+    'repair': repair_tools.TOOLS, 'parts': parts_tools.TOOLS, 'invoice': billing_tools.TOOLS, 'report': reporting_tools.TOOLS,
+}
+TOOLS = MappingProxyType({**LEGACY_TOOLS, **{name: tool for group in OPERATIONAL_GROUPS.values() for name, tool in group.items()}})
 
 
 def owned_workshop(user, *, lock=False):
@@ -90,7 +93,7 @@ def _database_error(action, error):
     return tool_result(action, 'The database operation failed. Try again later.', code='database_error')
 
 
-def execute_tool(user, action, arguments, *, workshop_id=None):
+def execute_tool(user, action, arguments, *, workshop_id=None, private_payment_reference=None):
     """Run a registered tool for a user supplied by trusted Django code."""
     action = action if isinstance(action, str) and action in TOOLS else 'unknown_tool'
     try:
@@ -100,8 +103,11 @@ def execute_tool(user, action, arguments, *, workshop_id=None):
         if action == 'unknown_tool':
             raise ToolError('unknown_tool', 'That tool is unavailable.')
         tool = TOOLS[action]
-        if tool.parameters is not None:
+        # Customer tools retain their existing form validation and combined missing-field errors.
+        if action not in CUSTOMER_PARAMETERS:
             validate_arguments(tool.parameters, arguments)
+        if private_payment_reference is not None and action == 'record_invoice_payment':
+            arguments = {**arguments, 'transaction_reference': private_payment_reference}
         outcome = tool.run(workshop, arguments)
         if tool.apply is None:
             return outcome
@@ -118,8 +124,17 @@ def execute_tool(user, action, arguments, *, workshop_id=None):
         )
     except ToolError as error:
         return error.as_result(action)
+    except ValidationError as error:
+        return _validation_error(action, error)
+    except (ObjectDoesNotExist, Http404, PermissionDenied):
+        return tool_result(action, 'This record is no longer available.', code='not_found')
     except DatabaseError as error:
         return _database_error(action, error)
+
+
+def _validation_error(action, error):
+    return tool_result(action, ' '.join(error.messages), code='invalid_input',
+                       field_errors=error.message_dict if hasattr(error, 'message_dict') else None)
 
 
 def _confirmation_id(value):
@@ -169,7 +184,7 @@ def _resolve_confirmation(user, confirmation_id, operation, *, approved, cancel=
             except RuntimeError:
                 return tool_result(action, 'Confirm outside an existing transaction.', code='transaction_required')
 
-            workshop = owned_workshop(user, lock=True)
+            workshop = owned_workshop(user)
             if not cancel and approved is not True:
                 raise ToolError('approval_required', 'Explicit approval is required to save these changes.')
             grant_id = _confirmation_id(confirmation_id)
@@ -189,9 +204,19 @@ def _resolve_confirmation(user, confirmation_id, operation, *, approved, cancel=
                 try:
                     # Keep revalidation failures from committing any part of a mutation.
                     with transaction.atomic():
-                        outcome = tool.apply(workshop, operation)
+                        # Bookings use booking -> personal vehicle -> workshop in the shared services.
+                        if tool.prelock is not None:
+                            tool.prelock(workshop, operation)
+                        locked_workshop = owned_workshop(user, lock=True)
+                        if locked_workshop.pk != workshop.pk:
+                            raise ToolError('forbidden', 'The workshop changed. Start a new conversation.')
+                        outcome = tool.apply(locked_workshop, operation)
                 except ToolError as error:
                     outcome = error.as_result(action)
+                except ValidationError as error:
+                    outcome = _validation_error(action, error)
+                except (ObjectDoesNotExist, Http404, PermissionDenied):
+                    outcome = tool_result(action, 'The record changed. Request a fresh preview.', code='stale_confirmation')
             grant.consumed_at = timezone.now()
             grant.save(update_fields={'consumed_at'})
         return outcome

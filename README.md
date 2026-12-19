@@ -699,11 +699,12 @@ error diagnostics requires a separate, disposable PostgreSQL database.
 
 ## Voice AI
 
-**Ask AI** lets Workshop Owners use English text or voice to work with customers,
-vehicles, job cards, and inventory. The 20 tools support searching, counting,
-registering and updating customers, looking up vehicles, creating and updating
-job cards, and creating, editing, or adjusting inventory. The assistant remembers
-recent records within the current conversation.
+**Ask AI** lets Workshop Owners use English text or voice for daily operations.
+The assistant registers 63 tools, including the original 20. It remembers
+authorized customers, vehicles, bookings, technicians, Job Cards, inventory
+items, invoices, and payments in the current user, session and workshop. When a
+record is missing or ownership changes, the assistant discards the stale reference.
+Ambiguous results ask the owner to identify the specific record.
 
 Voice Mode processes one utterance at a time. Local speech and silence detection
 ends each recording. Gemini transcribes that recording, the agent handles the
@@ -722,8 +723,12 @@ flowchart LR
     Response --> TTS["Browser speech synthesis"]
 ```
 
-Typed commands enter at the Gemini agent. Local development can use SQLite in
-place of PostgreSQL.
+Typed commands and recognized transcripts enter the same agent. Common requests
+such as a daily report, a vehicle count, and pending bookings use local Django
+queries. Other commands use Gemini with a locally selected tool subset. Uncertain
+requests can use the full catalog in the same generation without a routing call.
+Local results and write previews avoid additional generations where possible.
+Local development can use SQLite in place of PostgreSQL.
 
 ### Local setup
 
@@ -745,6 +750,9 @@ place of PostgreSQL.
    | `GEMINI_API_KEY` | Your Google AI Studio development key |
    | `GEMINI_MODEL` | Defaults to `gemini-3.1-flash-lite` |
    | `GEMINI_ALLOWED_WORKSHOP_IDS` | Comma-separated IDs of workshops explicitly enabled for the fictional demo |
+   | `GEMINI_MAX_API_REQUESTS` | Text generations per turn. Defaults to four and can be set up to six. |
+   | `GEMINI_MAX_TOOL_CALLS` | Tool calls per turn. Defaults to six and can be set up to twelve. |
+   | `GEMINI_WEB_REQUESTS_PER_MINUTE` | Shared website provider budget. Defaults to eight requests per minute. |
    | `DEBUG` and `ALLOWED_HOSTS` | Local development settings. The terminal assistant requires `DEBUG=True`. |
 
    The allowlist is empty by default. Use a separate database with fictional data
@@ -758,7 +766,8 @@ place of PostgreSQL.
 
    The assistant migrations are `assistant/0001_initial` for expiring write
    confirmations and `assistant/0002_website_conversations` for session-scoped
-   conversations and the shared request counter.
+   conversations and the shared request counter. Module 10 adds no migration.
+   Apply the existing Workshop Operations migrations before using its tools.
 
 3. Sign in as the owner of an allowlisted workshop. Open **Ask AI** on the
    dashboard or another workshop page. Microphone access requires localhost
@@ -780,6 +789,47 @@ place of PostgreSQL.
 For local debugging, the same agent is available through
 `python manage.py assistant_chat --username USERNAME`.
 
+### Tool registry
+
+| Module | Capabilities and registered tools |
+| --- | --- |
+| Customers (5) | Search and count, view a profile, register a customer, and edit permitted fields. `search_customers`, `get_customer_details`, `count_customers`, `create_customer`, `update_customer` |
+| Vehicles (7) | Search and count workshop vehicles, view a vehicle and its repairs, register it to an existing customer, or edit permitted details. `search_vehicles`, `get_vehicle_details`, `count_vehicles`, `register_vehicle`, `update_vehicle`, `get_vehicle_service_history`, `get_vehicle_active_repairs` |
+| Bookings (7) | Search and count by day, range and status, view appointments, accept, reject, cancel, or convert an accepted booking. `search_bookings`, `get_booking_details`, `count_bookings`, `accept_booking`, `reject_booking`, `cancel_booking`, `convert_booking` |
+| Technicians (8) | Search by specialization and workload, count active technicians, view profiles and assigned jobs, and manage profiles or assignments. `search_technicians`, `get_technician_details`, `count_technicians`, `list_technician_jobs`, `create_technician`, `update_technician`, `set_technician_status`, `assign_technician` |
+| Job Cards and repairs (11) | Search, count, edit status or estimates, view recent events and assignments, list overdue or completed jobs, and publish in-app updates. `search_job_cards`, `get_job_card_details`, `count_job_cards`, `create_job_card`, `update_job_card`, `update_job_status`, `list_repairs`, `get_job_technician`, `get_repair_timeline`, `publish_customer_update`, `set_estimated_completion` |
+| Inventory and parts (12) | Search inventory and stock alerts, record stock adjustments or job parts movements, and update customer billing prices. `search_inventory`, `get_inventory_item`, `count_inventory`, `get_low_stock_items`, `get_out_of_stock_items`, `create_inventory_item`, `update_inventory_item`, `adjust_inventory_stock`, `get_job_parts`, `set_job_parts`, `get_stock_movements`, `set_part_billing_price` |
+| Invoices (8) | Find invoices by payment status, preview by job or invoice, create drafts, add or correct charges, set discounts, and issue. `search_invoices`, `get_invoice_details`, `get_job_invoice`, `create_invoice_draft`, `add_invoice_charge`, `correct_invoice_charge`, `set_invoice_discount`, `issue_invoice` |
+| Payments (3) | View recorded payments and balances, or record received payments in full or part. `get_invoice_payments`, `get_payment_details`, `record_invoice_payment` |
+| Reports (2) | View workshop activity and collections by period or payment method, using Asia/Dhaka calendar boundaries. `get_workshop_summary`, `get_collections` |
+
+### Example commands
+
+- “Find a pending booking.” Then “Accept that booking” and “Convert that booking.”
+  Review and confirm each change. When the panel lists multiple conversion
+  options, use “Convert booking BK-… with customer 12 and vehicle 34” with the
+  shown choices. Use `new` only when listed. Append `separate records` only when
+  you have reviewed a possible match and intend to create separate records.
+- “Find an electrical technician with the fewest active jobs.” Workload is a
+  recommendation. Ask separately to assign a technician and confirm the change.
+- “Add two oil filters to this job,” “Change the issued quantity to two,” and
+  “Return one filter” propose different stock changes. If customer billing price
+  is missing, set and confirm it separately before issuing the part.
+- “Publish a customer-visible update on this job.” The update is shown in
+  WorkshopOS. Keep diagnostic and other internal content in the job's notes.
+- “Show the bill for this job,” “Add 1,500 taka labour to the draft,” and
+  “Issue this invoice.” Django calculates all totals. An estimated booking
+  price becomes a charge only after the owner explicitly enters it.
+- “Record 200 taka received in cash for this invoice,” or “Record the remaining
+  amount received by card.” Payments are records of money already received.
+  If you need a transaction reference, use text in the form
+  `Record 200 cash for invoice INV-000001 reference EXAMPLE123` or use the
+  invoice payment page. Keep references out of microphone commands.
+- “Give me today's workshop report,” “How much did we collect this month?”
+  and “Which customers have outstanding invoices?” See invoiced amounts,
+  receipts, and remaining balances separately. Workload comes from assigned
+  jobs and does not establish physical availability.
+
 ### Limits and privacy
 
 Voice Mode uses local audio-level and speech-band detection. Its defaults are
@@ -798,8 +848,12 @@ Use only fictional records, speech, and prompts with the free-tier project.
 Google may use free-tier request content for product improvement under its
 terms. The API key and approval tokens stay on the server. CSRF checks,
 workshop-scoped tools, session isolation, and filtered tool responses protect
-data access. Audio is processed in memory and is excluded from conversation
-storage. Logout clears the session conversation. Django’s `clearsessions`
+data access. Retrieved record names, private notes, raw invoice breakdowns,
+stored payment references and confirmation payloads stay in Django's local
+result handling.
+Audio is sent for transcription, processed in memory and excluded from
+conversation storage. Speak fictional data without private references or
+credentials. Logout clears the session conversation. Django’s `clearsessions`
 command removes expired sessions and their conversation data.
 [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
@@ -811,12 +865,18 @@ in-memory tables, and Gemini calls are mocked.
 ```sh
 DATABASE_URL=sqlite:///:memory: python manage.py check
 DATABASE_URL=sqlite:///:memory: python manage.py makemigrations --check --dry-run
-DATABASE_URL=sqlite:///:memory: python manage.py test accounts workshops customers inventory vehicles job_cards assistant --testrunner=accounts.test_runner.AuthenticationTestRunner
-node --check static/js/assistant.js
-node --check static/js/assistant-voice.mjs
-node --test assistant/test_voice.mjs
+DATABASE_URL=sqlite:///:memory: python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+find static/js -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} \;
+node --test assistant/test_voice.mjs workshops/test_discovery.mjs
 git diff --check
 ```
+
+For row-lock verification, use an SSL-enabled disposable PostgreSQL database
+with a role allowed to create a Django test database. With its local
+`DATABASE_URL` exported, run the standard runner with
+`.venv/bin/python manage.py test job_cards.test_concurrency assistant.test_operational_concurrency`.
+SQLite skips these PostgreSQL row-lock tests. The assistant suite uses a mocked
+Gemini SDK for the booking-to-paid-invoice workflow.
 
 See the [faculty demonstration guide](docs/voice-ai-demo.md) for a five-minute
 walkthrough with fictional records.
