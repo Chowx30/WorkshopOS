@@ -1,0 +1,77 @@
+{% extends 'bookings/base.html' %}
+{% load tz %}
+{% block title %}{% if owner_view %}Bookings{% else %}My Bookings{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if owner_view %}Bookings{% else %}My Bookings{% endif %}{% endblock %}
+{% block page_subtitle %}Requests and appointments in Asia/Dhaka local time.{% endblock %}
+{% block page_actions %}{% if not owner_view %}<a class="btn btn-primary" href="{% url 'customer_portal:workshop_discovery' %}">Find Workshops</a>{% endif %}{% endblock %}
+
+{% block content %}
+<dl class="row row-cols-2 row-cols-sm-3 g-2 mb-3" aria-label="Booking totals">
+    {% include 'bookings/stat.html' with label='Total bookings' count=summary.total %}
+    {% include 'bookings/stat.html' with label='Pending requests' count=summary.pending %}
+    {% if owner_view %}
+        {% include 'bookings/stat.html' with label='Accepted today' count=summary.today %}
+        {% include 'bookings/stat.html' with label='Upcoming accepted' count=summary.upcoming %}
+        {% include 'bookings/stat.html' with label='Converted bookings' count=summary.converted %}
+        {% include 'bookings/stat.html' with label='Rejected or cancelled' count=summary.closed %}
+    {% else %}
+        {% include 'bookings/stat.html' with label='Accepted appointments' count=summary.accepted %}
+        {% include 'bookings/stat.html' with label='Booking history' count=summary.history %}
+    {% endif %}
+</dl>
+<form method="get" class="card workspace-card mb-3" role="search" aria-label="Booking filters">
+    <div class="card-body pt-3">
+        <div class="row g-3 align-items-end">
+            {% for field in filter_form %}<div class="col-12 col-sm-6 col-xl">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                {% if field.errors %}<div id="{{ field.auto_id }}_error" class="invalid-feedback d-block">{{ field.errors|join:' ' }}</div>{% endif %}
+            </div>{% endfor %}
+            <div class="col-auto d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary">Apply Filters</button>
+            <a class="btn btn-outline-secondary" href="{% if owner_view %}{% url 'workshops:bookings' %}{% else %}{% url 'customer_portal:bookings' %}{% endif %}">Reset</a></div>
+        </div>
+    </div>
+</form>
+
+{% timezone booking_timezone %}
+{% if owner_view %}
+<section id="daily-appointments" class="card workspace-card mb-3" aria-labelledby="daily-title">
+    <div class="card-header"><h2 id="daily-title">Daily accepted appointments</h2><p>{{ included_day|date:'l, j M Y' }}</p></div>
+    <div class="card-body">
+        {% include 'bookings/daily_list.html' with appointments=daily %}
+        {% if daily.has_other_pages %}<nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Daily appointment pages">
+            {% if daily.has_previous %}<a class="btn btn-outline-secondary" href="{% querystring daily_page=daily.previous_page_number %}#daily-appointments">Previous day results</a>{% endif %}
+            <span>Page {{ daily.number }} of {{ daily.paginator.num_pages }}</span>
+            {% if daily.has_next %}<a class="btn btn-outline-secondary" href="{% querystring daily_page=daily.next_page_number %}#daily-appointments">Next day results</a>{% endif %}
+        </nav>{% endif %}
+    </div>
+</section>
+{% endif %}
+<section class="card workspace-card" aria-labelledby="booking-list-title">
+    <div class="card-header"><h2 id="booking-list-title">Booking records</h2></div>
+    <div class="card-body">
+        <div class="booking-rows">
+            {% for booking in bookings %}
+            <article class="booking-row">
+                <div><h3 class="h6">{{ booking.reference }}</h3><p>{{ booking.service_name }}</p>
+                    {% if owner_view %}<p class="booking-meta">{{ booking.contact_name }} · {{ booking.contact_phone }}</p>{% else %}<p class="booking-meta">{{ booking.workshop.name }}</p>{% endif %}
+                    <p class="booking-meta">{{ booking.personal_vehicle }}</p>
+                </div>
+                <div><p><time datetime="{{ booking.appointment_at|date:'c' }}">{{ booking.appointment_at|date:'j M Y · H:i' }}</time></p><p class="booking-meta">{% include 'bookings/price.html' %}</p></div>
+                <div>{% include 'bookings/status.html' %}</div>
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if owner_view %}<a class="btn btn-outline-secondary" href="{% url 'workshops:booking_detail' booking.pk %}">View Details</a>
+                    {% else %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:booking_detail' booking.pk %}">View Details</a>
+                    {% if booking.appointment_at > booking_now and booking.status == 'pending' or booking.appointment_at > booking_now and booking.status == 'accepted' %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:booking_cancel' booking.pk %}">Cancel</a>{% endif %}{% endif %}
+                </div>
+            </article>
+            {% empty %}<p class="mb-0">{% if summary.total %}No bookings match your filters.{% elif owner_view %}Your workshop has no booking requests yet.{% else %}You have no bookings yet. Find a workshop to request a service.{% endif %}</p>{% endfor %}
+        </div>
+        {% if is_paginated %}<nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Booking pages">
+            {% if page_obj.has_previous %}<a class="btn btn-outline-secondary" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a class="btn btn-outline-secondary" href="{% querystring page=page_obj.next_page_number %}">Next</a>{% endif %}
+        </nav>{% endif %}
+    </div>
+</section>
+{% endtimezone %}
+{% endblock %}

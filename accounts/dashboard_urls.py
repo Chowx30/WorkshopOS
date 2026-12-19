@@ -1,5 +1,7 @@
 from django.urls import path
 
+from bookings.urls import customer_patterns
+
 from .discovery_views import PublicWorkshopDetailView, WorkshopDiscoveryView
 from .portal import (
     ConfirmWorkshopLinkView, GarageAssociateView, GarageCreateView, GarageDetailView,
@@ -22,4 +24,5 @@ urlpatterns = [
     path('link/confirm/', ConfirmWorkshopLinkView.as_view(), name='confirm_link'),
     path('workshops/', WorkshopDiscoveryView.as_view(), name='workshop_discovery'),
     path('workshops/<int:pk>/', PublicWorkshopDetailView.as_view(), name='workshop_detail'),
+    *customer_patterns,
 ]

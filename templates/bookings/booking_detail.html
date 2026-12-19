@@ -1,0 +1,52 @@
+{% extends 'bookings/base.html' %}
+{% load tz %}
+{% block title %}{{ booking.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ booking.reference }}{% endblock %}
+{% block page_subtitle %}{{ booking.service_name }} · {{ booking.workshop.name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% if owner_view %}{% url 'workshops:bookings' %}{% else %}{% url 'customer_portal:bookings' %}{% endif %}">Back to Bookings</a>{% endblock %}
+
+{% block content %}
+{% timezone booking_timezone %}
+<section class="card workspace-card mb-3" aria-labelledby="appointment-title">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between"><h2 id="appointment-title">Appointment details</h2>{% include 'bookings/status.html' %}</div>
+    <div class="card-body">
+        <dl class="row workshop-details mb-0">
+            <div class="col-12 col-md-6"><dt>Appointment</dt><dd><time datetime="{{ booking.appointment_at|date:'c' }}">{{ booking.appointment_at|date:'l, j M Y · H:i' }}</time> Asia/Dhaka</dd></div>
+            <div class="col-12 col-md-6"><dt>Vehicle</dt><dd>{{ booking.personal_vehicle }}</dd></div>
+            <div class="col-12 col-md-6"><dt>Saved service estimate</dt><dd>{% include 'bookings/price.html' %} · {{ booking.duration_minutes }} minutes</dd></div>
+            <div class="col-12 col-md-6"><dt>Booking contact</dt><dd>{{ booking.contact_name }} · {{ booking.contact_phone }}{% if booking.contact_email %}<br>{{ booking.contact_email }}{% endif %}</dd></div>
+            <div class="col-12"><dt>Service request</dt><dd>{{ booking.complaint|linebreaksbr }}</dd></div>
+            {% if booking.rejection_reason %}<div class="col-12"><dt>Rejection reason</dt><dd>{{ booking.rejection_reason|linebreaksbr }}</dd></div>{% endif %}
+            {% if booking.cancellation_reason %}<div class="col-12"><dt>Cancellation reason</dt><dd>{{ booking.cancellation_reason|linebreaksbr }}</dd></div>{% endif %}
+            {% if booking.decided_at %}<div class="col-12 col-md-6"><dt>Decided</dt><dd>{{ booking.decided_at|date:'j M Y · H:i' }} Asia/Dhaka</dd></div>{% endif %}
+            {% if booking.cancelled_at %}<div class="col-12 col-md-6"><dt>Cancelled</dt><dd>{{ booking.cancelled_at|date:'j M Y · H:i' }} Asia/Dhaka</dd></div>{% endif %}
+            {% if booking.converted_at %}<div class="col-12 col-md-6"><dt>Checked in</dt><dd>{{ booking.converted_at|date:'j M Y · H:i' }} Asia/Dhaka</dd></div>{% endif %}
+        </dl>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            {% if owner_view %}
+                {% if booking.status == 'pending' %}
+                    <a class="btn btn-primary" href="{% url 'workshops:booking_accept' booking.pk %}">Accept Booking</a>
+                    <a class="btn btn-outline-secondary" href="{% url 'workshops:booking_reject' booking.pk %}">Reject Booking</a>
+                {% elif booking.status == 'accepted' %}
+                    <a class="btn btn-primary" href="{% url 'workshops:booking_convert' booking.pk %}">Convert to Job Card</a>
+                {% elif resulting_job %}
+                    <a class="btn btn-primary" href="{% url 'job_cards:detail' resulting_job.pk %}">View Job Card {{ resulting_job.reference }}</a>
+                {% endif %}
+                {% if booking.status == 'pending' or booking.status == 'accepted' %}<a class="btn btn-outline-secondary" href="{% url 'workshops:booking_cancel' booking.pk %}">Cancel Booking</a>{% endif %}
+            {% else %}
+                {% if booking.appointment_at > booking_now and booking.status == 'pending' or booking.appointment_at > booking_now and booking.status == 'accepted' %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:booking_cancel' booking.pk %}">Cancel Booking</a>{% endif %}
+                {% if booking.status == 'converted' %}{% url 'customer_portal:dashboard' as dashboard_url %}<a class="btn btn-primary" href="{{ dashboard_url }}#active-repairs">View My Repairs</a>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% if owner_view and booking.status == 'pending' or owner_view and booking.status == 'accepted' %}
+<section class="card workspace-card" aria-labelledby="other-appointments-title">
+    <div class="card-header"><h2 id="other-appointments-title">Other accepted appointments</h2><p>{{ appointment_day|date:'l, j M Y' }}</p></div>
+    <div class="card-body">{% include 'bookings/daily_list.html' with appointments=other_appointments %}
+        <a class="btn btn-outline-secondary mt-3" href="{% url 'workshops:bookings' %}?date={{ appointment_day|date:'Y-m-d' }}#daily-appointments">View Daily Schedule</a>
+    </div>
+</section>
+{% endif %}
+{% endtimezone %}
+{% endblock %}

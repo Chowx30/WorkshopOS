@@ -1,0 +1,45 @@
+{% extends 'bookings/base.html' %}
+{% load tz %}
+{% block title %}{{ action_title }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ action_title }}{% endblock %}
+{% block page_subtitle %}{{ booking.reference }} · {{ booking.service_name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% if owner_view %}{% url 'workshops:booking_detail' booking.pk %}{% else %}{% url 'customer_portal:booking_detail' booking.pk %}{% endif %}">Back to Booking</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>{% if action == 'convert' %}Conversion preview{% else %}Review appointment{% endif %}</h2></div>
+    <div class="card-body">
+        {% timezone booking_timezone %}<p>{{ booking.workshop.name }} · {{ booking.appointment_at|date:'j M Y · H:i' }} Asia/Dhaka</p>{% endtimezone %}
+        <p>{{ booking.personal_vehicle }}</p>
+        {% if blocked %}<p class="alert alert-warning mb-0" role="alert">{{ blocked }}</p>{% endif %}
+        {% if conversion %}
+        <dl class="workshop-details">
+            <dt>Contact for any new workshop customer record</dt><dd>{{ booking.contact_name }} · {{ booking.contact_phone }}{% if booking.contact_email %} · {{ booking.contact_email }}{% endif %}</dd>
+            <dt>Vehicle details for any new record</dt><dd>{{ booking.personal_vehicle }}{% if booking.personal_vehicle.year %} · {{ booking.personal_vehicle.year|stringformat:'d' }}{% endif %}{% if booking.personal_vehicle.color %} · {{ booking.personal_vehicle.color }}{% endif %}</dd>
+            <dt>Requested service</dt><dd>{{ booking.service_name }} · {% include 'bookings/price.html' %} · {{ booking.duration_minutes }} minutes</dd>
+            <dt>Complaint to add to the Job Card</dt><dd>{{ booking.complaint|linebreaksbr }}</dd>
+        </dl>
+        {% if conversion.customer_match or conversion.vehicle_match %}
+        <p class="alert alert-warning">A similar workshop record may exist. To use a walk-in customer record, ask the Car Owner to redeem a linking code first. Confirm the separate-record option if creating a separate record is appropriate. <a href="{% url 'customers:list' %}">Open Customers</a></p>
+        {% endif %}
+        <p>The Job Card starts as Pending and uses the time you confirm as the check-in time.</p>
+        {% endif %}
+        {% if form %}
+        <form method="post">
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+            <div class="row g-3">
+            {% for field in form %}
+                <div class="col-12 {% if field.name == 'customer' or field.name == 'vehicle' %}col-md-6{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                    {% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+                    {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{{ field.errors|join:' ' }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            </div>
+            <button class="btn btn-primary mt-3" type="submit">{{ action_title }}</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

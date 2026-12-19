@@ -1,0 +1,4 @@
+<ul class="list-unstyled small mb-0">
+    {% for item in items %}<li class="mb-2"><a href="{% url 'customer_portal:booking_detail' item.pk %}">{{ item.reference }}</a> · {{ item.service_name }} · {{ item.workshop.name }}<br>{{ item.appointment_at|date:'j M Y · H:i' }} Asia/Dhaka</li>
+    {% empty %}<li>{{ empty_message }}</li>{% endfor %}
+</ul>

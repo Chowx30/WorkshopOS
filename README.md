@@ -176,6 +176,77 @@ node --test assistant/test_voice.mjs workshops/test_discovery.mjs
 git diff --check
 ```
 
+## Service booking management
+
+Car Owners can request an appointment from a discoverable workshop's public
+profile. The booking form at `/customer/workshops/<pk>/book/` accepts an active
+service and a vehicle from My Garage. It collects a required contact phone and
+prefills the available account details. No prior workshop link is required.
+`/customer/bookings/` lists requests and appointments, with detail and
+confirmation-based cancellation at `/customer/bookings/<pk>/` and
+`/customer/bookings/<pk>/cancel/`.
+
+Bookings start Pending. A Workshop Owner can accept or reject a pending
+request, and either authorized party can cancel a pending or accepted booking
+through their respective workflow. Car Owners can cancel future appointments.
+Rejected, Cancelled and Converted to Job Card are terminal states. Acceptance
+checks the current service, workshop, future appointment and operating hours.
+If the service duration changed, the owner can reject the request and explain
+why the customer should rebook. The original contact details, service name,
+pricing type, BDT estimate and duration stay on the booking.
+
+Appointment times are interpreted in Asia/Dhaka and stored as aware datetimes.
+The entire service must fit within operating hours. An appointment may finish
+at closing. Pending and accepted bookings for the same personal vehicle cannot
+overlap, including at separate workshops. Different vehicles may be booked
+for the same period. The owner can review accepted appointments by day.
+
+Workshop Owners manage requests at `/workshops/bookings/` and
+`/workshops/bookings/<pk>/`. The `accept/`, `reject/`, `cancel/` and `convert/`
+actions under a booking require confirmation and a CSRF-protected POST.
+Conversion is a separate check-in action that creates one Pending Job Card.
+It reuses a verified vehicle association when available. Otherwise the owner
+must confirm the linked customer and vehicle choices or explicitly create
+new records. Potential walk-in matches are flagged so owners can use the
+existing account-linking flow or confirm separate records. The booking keeps
+a protected one-to-one link to its Job Card and the customer sees repairs
+through their existing dashboard.
+
+The `bookings/0001_service_booking.py` migration adds one table with protected
+links to the workshop, customer account, personal vehicle, service and Job Card.
+Service snapshots remain available if a workshop is unpublished or its service
+is deactivated. Work capacity, technician assignment and billing are outside
+this module.
+
+For local manual verification from the repository root:
+
+```sh
+source .venv/bin/activate
+booking_demo_dir=$(mktemp -d /tmp/workshopos-booking.XXXXXX)
+export DATABASE_URL="sqlite:///$booking_demo_dir/demo.sqlite3"
+export DEBUG=True ALLOWED_HOSTS=127.0.0.1 SECRET_KEY=local-booking-demo
+export GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Register a fictional Workshop Owner at `/accounts/workshop/register/` and a Car
+Owner at `/accounts/register/`. As Workshop Owner, publish a location, add an
+active service and set a full week of hours. As Car Owner, add a personal
+vehicle, find the workshop and submit an appointment. Accept it as Workshop
+Owner, confirm its conversion into a Job Card, and complete the repair. Check
+the accepted request, active repair and completed history on the Car Owner
+dashboard. Use separate requests to verify cancellation and rejection.
+
+```sh
+DATABASE_URL=sqlite:///:memory: python manage.py check
+DATABASE_URL=sqlite:///:memory: python manage.py makemigrations --check --dry-run
+DATABASE_URL=sqlite:///:memory: python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --test assistant/test_voice.mjs workshops/test_discovery.mjs
+node --check static/js/booking-form.js
+git diff --check
+```
+
 ## Workshop customer management
 
 `customers.WorkshopCustomer` stores walk-in customer details separately from

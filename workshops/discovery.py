@@ -54,7 +54,7 @@ def public_workshop(workshop, *, at, detail=False):
         groups = {category: [] for category in ServiceCategory.values}
         for service in workshop.active_services:
             groups[service.category].append({key: getattr(service, key) for key in (
-                'name', 'pricing_type', 'base_price', 'description', 'duration_minutes',
+                'id', 'name', 'pricing_type', 'base_price', 'description', 'duration_minutes',
             )})
         public['services_by_category'] = [(label, groups[code]) for code, label in ServiceCategory.choices if groups[code]]
         public['operating_days'] = [

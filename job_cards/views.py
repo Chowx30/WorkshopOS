@@ -8,6 +8,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from bookings.models import ServiceBooking
 from customers.models import WorkshopCustomer
 from vehicles.access import WorkshopAdminMixin
 from vehicles.models import Vehicle
@@ -55,6 +56,7 @@ def detail_context(job, request, status_form=None):
         'status_form': status_form if status_form is not None else JobStatusForm(instance=job),
         # Highlight the current supported status without inventing a transition history.
         'job_stages': JobCard.Status.choices,
+        'requested_booking': ServiceBooking.objects.filter(job_card=job, workshop_id=job.workshop_id).first(),
     }
 
 

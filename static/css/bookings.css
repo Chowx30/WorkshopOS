@@ -1,0 +1,20 @@
+.booking-page, .booking-page .workspace-card { min-width: 0; overflow-wrap: anywhere; }
+.booking-page .btn, .booking-page .form-control, .booking-page .form-select { min-height: 44px; }
+.booking-page .btn { display: inline-flex; align-items: center; justify-content: center; }
+.booking-page fieldset { min-width: 0; }
+.booking-page .form-check-label { padding-block: 5px; }
+.booking-page .form-select { border-color: #dce3ef; color: var(--wo-ink); font-size: 14px; }
+.booking-status { display: inline-block; padding: 5px 10px; border-radius: 7px; color: #4f4795; background: #eeebfd; font-size: 12px; font-weight: 600; }
+.booking-status-accepted, .booking-status-converted { color: #21674d; background: #e0f4e9; }
+.booking-status-rejected { color: #8b3343; background: #fbe7eb; }
+.booking-status-cancelled { color: #53617c; background: #edf0f6; }
+.booking-count { color: var(--wo-ink); font-size: 24px; }
+.booking-rows { display: grid; gap: 10px; }
+.booking-row { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--wo-line); border-radius: 12px; }
+.booking-row > * { min-width: 0; }
+.booking-row p, .booking-row h3 { margin-bottom: 4px; }
+.booking-meta { color: #53617c; font-size: 13px; }
+.booking-page input[type='date'], .booking-page input[type='time'] { min-width: 0; }
+@media (min-width: 992px) {
+    .booking-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.1fr) auto; align-items: start; }
+}

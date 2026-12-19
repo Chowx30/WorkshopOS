@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static tz %}
 
 {% block title %}Workshop Dashboard | WorkshopOS{% endblock %}
 {% block extra_css %}
@@ -34,6 +34,17 @@
             </div>
         </li>
     </ul>
+</section>
+
+<section class="card workspace-card mb-3" aria-labelledby="workshop-booking-overview">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+        <div><h2 id="workshop-booking-overview">Bookings</h2><p>{{ booking_dashboard_counts.pending }} pending · {{ booking_dashboard_counts.today }} accepted today</p></div>
+        <a class="btn btn-outline-secondary" href="{% url 'workshops:bookings' %}">Manage Bookings</a>
+    </div>
+    <div class="card-body pt-0">
+        <h3 class="h6">Today’s accepted appointments</h3>
+        {% timezone booking_timezone %}{% include 'bookings/daily_list.html' with appointments=today_booking_appointments %}{% endtimezone %}
+    </div>
 </section>
 
 <section class="card workspace-card dashboard-actions mb-3" aria-labelledby="quick-actions-title">
