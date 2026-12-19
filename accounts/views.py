@@ -14,7 +14,9 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import CreateView, RedirectView, TemplateView
 
+from bookings.queries import customer_dashboard_bookings
 from config.db_errors import is_unique_conflict
+from workshops.operating_hours import WORKSHOP_TIME_ZONE
 
 from .dashboard import dashboard_context
 from .forms import PUBLIC_LOGIN_ROLES, CustomerRegistrationForm, WorkshopOwnerRegistrationForm, WorkshopRegistrationForm
@@ -152,6 +154,7 @@ class CustomerDashboardView(RoleRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         # Page parameters control pagination only, never which account owns the data.
         context.update(dashboard_context(self.request.user, self.request.GET))
+        context.update(customer_dashboard_bookings(self.request.user), booking_timezone=WORKSHOP_TIME_ZONE)
         return context
 
 

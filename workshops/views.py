@@ -11,6 +11,7 @@ from django.views.generic import DetailView, FormView, TemplateView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
+from bookings.queries import workshop_dashboard_bookings
 
 from .dashboard import workshop_dashboard_context
 from .discovery import public_workshop, public_workshop_records
@@ -104,6 +105,7 @@ class WorkshopDashboardView(RoleRequiredMixin, TemplateView):
             return context
         context['workshop'] = workshop
         context.update(workshop_dashboard_context(workshop))
+        context.update(workshop_dashboard_bookings(workshop), booking_timezone=WORKSHOP_TIME_ZONE)
         return context
 
 

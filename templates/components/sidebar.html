@@ -20,10 +20,9 @@
             <a class="sidebar-link text-decoration-none{% if link_navigation %} is-active{% endif %}" href="{% url 'customer_portal:link' %}"{% if link_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Link a Workshop</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#my-vehicles"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>My Vehicles</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#active-repairs"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>My Job Cards</span></a>
-            <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Service Requests</span></button>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Quotations</span></button>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></button>
-            <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#calendar"></use></svg><span>Appointments</span></button>
+            <a class="sidebar-link text-decoration-none{% if bookings_navigation %} is-active{% endif %}" href="{% url 'customer_portal:bookings' %}"{% if bookings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#calendar"></use></svg><span>My Bookings</span></a>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#messages"></use></svg><span>Messages</span></button>
             {% else %}
             {% if user.is_authenticated and user.role == 'workshop_admin' %}
@@ -42,6 +41,7 @@
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
                 <span>My Workshop</span>
             </a>
+            <a class="sidebar-link text-decoration-none{% if bookings_navigation %} is-active{% endif %}" href="{% url 'workshops:bookings' %}"{% if bookings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#calendar"></use></svg><span>Bookings</span></a>
             <a class="sidebar-link text-decoration-none{% if services_navigation %} is-active{% endif %}" href="{% url 'workshops:services' %}"{% if services_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
                 <span>Services</span>

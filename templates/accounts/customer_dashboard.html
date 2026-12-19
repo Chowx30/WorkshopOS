@@ -11,6 +11,19 @@
 {% block content %}
 {% static 'icons/workshopos.svg' as dashboard_icons %}
 {% get_current_timezone as dashboard_timezone %}
+<section class="card workspace-card dashboard-section" aria-labelledby="my-booking-overview">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between"><h2 id="my-booking-overview">My Bookings</h2><a class="dashboard-shortcut" href="{% url 'customer_portal:bookings' %}">View All Bookings</a></div>
+    <div class="card-body row g-3 pt-0">
+        {% timezone booking_timezone %}
+        <div class="col-12 col-sm-6"><h3 class="h6">Upcoming accepted appointments</h3>
+            {% include 'bookings/customer_dashboard_list.html' with items=accepted_booking_appointments empty_message='No upcoming accepted appointments.' %}
+        </div>
+        <div class="col-12 col-sm-6"><h3 class="h6">Pending booking requests</h3>
+            {% include 'bookings/customer_dashboard_list.html' with items=pending_booking_requests empty_message='No pending booking requests.' %}
+        </div>
+        {% endtimezone %}
+    </div>
+</section>
 <div class="dashboard-overview" role="group" aria-label="Your overview">
     <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#car"></use></svg></span><div><h2>Registered vehicles</h2><p>{{ summary.vehicles }}</p><small>Vehicle records at your workshops</small></div></section>
     <section class="card workspace-card dashboard-stat"><span class="dashboard-stat-icon dashboard-icon-blue" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#wrench"></use></svg></span><div><h2>Active repairs</h2><p>{{ summary.active }}</p><small>Pending, diagnosing or in progress</small></div></section>

@@ -10,6 +10,7 @@
 <div class="d-flex flex-wrap gap-2">
     {% if owner_preview %}<a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Back to My Workshop</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:workshop_discovery' %}">Back to Find Workshops</a>{% endif %}
     {% if public_workshop.directions %}<a class="btn btn-primary" href="{{ public_workshop.directions }}" target="_blank" rel="noopener noreferrer">Get Directions</a>{% endif %}
+    {% if not owner_preview and public_workshop.services_by_category %}<a class="btn btn-primary" href="{% url 'customer_portal:book_workshop' public_workshop.id %}">Book Service</a>{% endif %}
 </div>
 {% endblock %}
 
@@ -62,6 +63,7 @@
                         {% if service.description %}<p class="small mb-1">{{ service.description|linebreaksbr }}</p>{% endif %}
                         <p class="small mb-1">{% include 'workshops/service_price.html' %}</p>
                         <p class="small text-body-secondary mb-0">{{ service.duration_minutes }} minutes estimated</p>
+                        {% if not owner_preview %}<a class="btn btn-outline-secondary mt-2" href="{% url 'customer_portal:book_workshop' public_workshop.id %}?service={{ service.id }}">Book {{ service.name }}</a>{% endif %}
                     </li>{% endfor %}
                 </ul></section>
                 {% empty %}<p class="mb-0">No active services listed.</p>{% endfor %}

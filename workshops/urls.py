@@ -1,5 +1,7 @@
 from django.urls import path
 
+from bookings.urls import workshop_patterns
+
 from .service_views import (
     WorkshopServiceCreateView, WorkshopServiceDetailView, WorkshopServiceListView,
     WorkshopServiceStatusView, WorkshopServiceUpdateView,
@@ -20,4 +22,5 @@ urlpatterns = [
     path('services/<int:pk>/edit/', WorkshopServiceUpdateView.as_view(), name='service_edit'),
     path('services/<int:pk>/status/', WorkshopServiceStatusView.as_view(), name='service_status'),
     path('hours/', WorkshopHoursView.as_view(), name='hours'),
+    *workshop_patterns,
 ]
