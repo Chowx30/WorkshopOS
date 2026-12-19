@@ -3,6 +3,7 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -12,7 +13,9 @@ from accounts.models import User
 from accounts.views import RoleRequiredMixin
 
 from .dashboard import workshop_dashboard_context
-from .forms import WeeklyOperatingHoursForm, WorkshopForm
+from .discovery import public_workshop, public_workshop_records
+from .forms import WeeklyOperatingHoursForm, WorkshopProfileForm
+from .maps import WorkshopMapMixin, coordinates
 from .models import Workshop
 from .operating_hours import WORKSHOP_TIME_ZONE, is_workshop_open, save_weekly_operating_hours, weekly_operating_hours
 from .services import workshop_services
@@ -47,7 +50,7 @@ class OwnedWorkshopMixin(WorkshopOwnerAccessMixin):
         return self.workshop
 
 
-class MyWorkshopView(OwnedWorkshopMixin, DetailView):
+class MyWorkshopView(WorkshopMapMixin, OwnedWorkshopMixin, DetailView):
     template_name = 'workshops/workshop_detail.html'
     http_method_names = ['get', 'head', 'options']
 
@@ -59,6 +62,7 @@ class MyWorkshopView(OwnedWorkshopMixin, DetailView):
             active_service_count=active_services.count(), active_services=active_services[:5],
             operating_days=schedule.values(), open_now=is_workshop_open(schedule),
             workshop_time_zone=WORKSHOP_TIME_ZONE.key,
+            workshop_location=coordinates(self.workshop),
         )
         return context
 
@@ -104,10 +108,10 @@ class WorkshopDashboardView(RoleRequiredMixin, TemplateView):
 
 
 @method_decorator(csrf_protect, name='dispatch')
-class WorkshopEditView(OwnedWorkshopMixin, SuccessMessageMixin, UpdateView):
+class WorkshopEditView(WorkshopMapMixin, OwnedWorkshopMixin, SuccessMessageMixin, UpdateView):
     template_name = 'workshops/workshop_form.html'
     context_object_name = 'workshop'
-    form_class = WorkshopForm
+    form_class = WorkshopProfileForm
     http_method_names = ['get', 'post', 'head', 'options']
     success_message = 'Workshop profile updated successfully.'
 
@@ -128,3 +132,16 @@ class WorkshopEditView(OwnedWorkshopMixin, SuccessMessageMixin, UpdateView):
     def get_success_url(self):
         # Always return to My Workshop rather than trusting submitted redirect URLs.
         return reverse('workshops:profile')
+
+
+class WorkshopDiscoveryPreviewView(WorkshopMapMixin, OwnedWorkshopMixin, TemplateView):
+    template_name = 'workshops/public_workshop_detail.html'
+    http_method_names = ['get', 'head', 'options']
+
+    def get_context_data(self, **kwargs):
+        workshop = public_workshop_records(Workshop.objects.filter(pk=self.workshop.pk), detail=True).get()
+        return super().get_context_data(
+            public_workshop=public_workshop(workshop, at=timezone.now(), detail=True),
+            workshop_time_zone=WORKSHOP_TIME_ZONE.key, owner_preview=True,
+            **kwargs,
+        )

@@ -42,6 +42,11 @@ GEMINI_MAX_API_REQUESTS = os.getenv("GEMINI_MAX_API_REQUESTS", "4")
 GEMINI_MAX_TOOL_CALLS = os.getenv("GEMINI_MAX_TOOL_CALLS", "6")
 GEMINI_WEB_REQUESTS_PER_MINUTE = os.getenv("GEMINI_WEB_REQUESTS_PER_MINUTE", "8")
 
+# Leaflet loads visible tiles directly in the browser using the provider's HTTP caching.
+WORKSHOP_MAP_TILE_URL = os.getenv('WORKSHOP_MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')
+WORKSHOP_MAP_ATTRIBUTION = os.getenv('WORKSHOP_MAP_ATTRIBUTION', '© OpenStreetMap contributors')
+WORKSHOP_MAP_ATTRIBUTION_URL = os.getenv('WORKSHOP_MAP_ATTRIBUTION_URL', 'https://www.openstreetmap.org/copyright')
+
 # Parse comma-separated hosts and discard empty entries.
 ALLOWED_HOSTS = [
     host.strip()

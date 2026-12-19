@@ -106,6 +106,76 @@ node --test assistant/test_voice.mjs
 git diff --check
 ```
 
+## Nearby workshop discovery
+
+Workshop owners can set their location from **My Workshop → Edit Location** by
+clicking the map, dragging the pin, entering coordinates, or explicitly requesting
+their current location. The editor starts over Dhaka when the location is blank.
+Save the profile and enable **Show in Find Workshops** to publish it. The owner
+preview at `/workshops/discovery-preview/` shows the saved public fields even
+while the listing is hidden. Workshop status and ownership remain separate from
+the discovery setting.
+
+Car Owners can use `/customer/workshops/` and `/customer/workshops/<pk>/` without
+linking to a workshop. Only active, opted-in workshops with valid coordinates
+are eligible. The directory supports name, area, city and active-service search,
+category and Open Now filters, and alphabetical or nearest-first ordering.
+Workshops without a full schedule remain listed and are omitted from Open Now.
+Map markers follow the current page of cards. The public profile shows the
+workshop contact fields, opening hours, and active services with BDT pricing.
+Directions open Google Maps with the workshop as the destination.
+
+**Customer location privacy.** Use My Location asks for a one-time position on
+HTTPS or localhost. Coordinates exist only in the current page's memory. They
+are used to calculate approximate straight-line distances and apply the radius
+to the full filtered result set before pagination. Clear Location discards the
+position. WorkshopOS sends no customer coordinates to Django, workshop owners,
+or the directions link. External tile requests can reveal the approximate area
+being viewed and the visitor's IP address. The map does not center on the
+customer's position automatically.
+
+Leaflet 1.9.4 and its BSD 2-Clause license are vendored in
+`static/vendor/leaflet/`. Development and low-traffic demos use OpenStreetMap
+standard raster tiles, visible attribution, and regular browser caching. The
+map requests tiles for the current view. The directory remains usable when
+tiles fail. Configure `WORKSHOP_MAP_TILE_URL`, `WORKSHOP_MAP_ATTRIBUTION`, and
+`WORKSHOP_MAP_ATTRIBUTION_URL` in the process environment to switch providers.
+Use a provider appropriate for the expected traffic before public deployment.
+See the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/),
+[OSM attribution and data license](https://www.openstreetmap.org/copyright), and
+[Leaflet download](https://leafletjs.com/download).
+
+Migration `workshops/0004_workshop_discovery_location.py` adds nullable
+coordinates and a visibility flag that defaults to off. The migration does
+not populate coordinates or promote existing workshops. Booking remains a
+separate module.
+
+For manual verification, run from the repository root:
+
+```sh
+source .venv/bin/activate
+discovery_demo_dir=$(mktemp -d /tmp/workshopos-discovery.XXXXXX)
+export DATABASE_URL="sqlite:///$discovery_demo_dir/demo.sqlite3"
+export DEBUG=True ALLOWED_HOSTS=127.0.0.1 SECRET_KEY=local-discovery-demo
+export GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
+```
+
+Create a fictional Workshop Owner at `/accounts/workshop/register/` and a Car
+Owner at `/accounts/register/`. Add a workshop location, a service, and a weekly
+schedule, then enable discovery. Sign in as the Car Owner and open Find
+Workshops. Try filtering, switching between List and Map, opening the public
+workshop profile, and allowing and clearing your browser location.
+
+```sh
+DATABASE_URL=sqlite:///:memory: python manage.py check
+DATABASE_URL=sqlite:///:memory: python manage.py makemigrations --check --dry-run
+DATABASE_URL=sqlite:///:memory: python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --test assistant/test_voice.mjs workshops/test_discovery.mjs
+git diff --check
+```
+
 ## Workshop customer management
 
 `customers.WorkshopCustomer` stores walk-in customer details separately from

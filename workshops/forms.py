@@ -42,6 +42,33 @@ class WorkshopFieldsMixin:
         return cleaned_data
 
 
+class WorkshopProfileForm(WorkshopFieldsMixin, WorkshopForm):
+    location_fields = ('latitude', 'longitude', 'is_discoverable')
+
+    class Meta(WorkshopForm.Meta):
+        fields = (*WorkshopForm.Meta.fields, 'latitude', 'longitude', 'is_discoverable')
+        labels = {'is_discoverable': 'Show in Find Workshops'}
+        widgets = {
+            **WorkshopForm.Meta.widgets,
+            'latitude': forms.NumberInput(attrs={'min': -90, 'max': 90, 'inputmode': 'decimal'}),
+            'longitude': forms.NumberInput(attrs={'min': -180, 'max': 180, 'inputmode': 'decimal'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['is_discoverable'].widget.attrs['class'] = 'form-check-input'
+        if self.is_bound and not self.data.keys() & set(self.location_fields):
+            # Older profile submissions leave the saved location and visibility intact.
+            for field in self.location_fields:
+                del self.fields[field]
+
+    def save(self, commit=True):
+        workshop = super().save(commit=False)
+        if commit:
+            workshop.save(update_fields=[*self.fields, 'updated_at'])
+        return workshop
+
+
 class WorkshopServiceForm(WorkshopFieldsMixin, forms.ModelForm):
     class Meta:
         model = WorkshopService
@@ -72,6 +99,14 @@ class ServiceFilterForm(forms.Form):
     }))
     category = forms.ChoiceField(required=False, choices=[('', 'All categories'), *ServiceCategory.choices], widget=forms.Select(attrs={'class': 'form-select'}))
     status = forms.ChoiceField(required=False, choices=[('', 'All statuses'), ('active', 'Active'), ('inactive', 'Inactive')], widget=forms.Select(attrs={'class': 'form-select'}))
+
+
+class WorkshopDiscoveryForm(forms.Form):
+    q = forms.CharField(label='Search workshops', max_length=160, required=False, widget=forms.TextInput(attrs={
+        'class': 'form-control', 'type': 'search', 'placeholder': 'Workshop, area, city, or service',
+    }))
+    category = forms.ChoiceField(label='Service category', required=False, choices=[('', 'All categories'), *ServiceCategory.choices], widget=forms.Select(attrs={'class': 'form-select'}))
+    open_now = forms.BooleanField(label='Open now', required=False, widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
 
 
 class ServiceStatusForm(WorkshopFieldsMixin, forms.Form):

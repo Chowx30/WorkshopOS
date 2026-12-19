@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower, Trim
 from django.db.models.lookups import Exact
@@ -35,6 +35,9 @@ class Workshop(RelationshipValidationMixin, models.Model):
     area = models.CharField(max_length=100, blank=True)
     city = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
+    latitude = models.DecimalField(max_digits=8, decimal_places=6, null=True, blank=True, validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    is_discoverable = models.BooleanField(default=False)
     # Django records creation time once and updates the modification time on save.
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -42,6 +45,25 @@ class Workshop(RelationshipValidationMixin, models.Model):
     class Meta:
         # Use the primary key to keep ordering stable when names are the same.
         ordering = ['name', 'pk']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(latitude__isnull=True) | models.Q(latitude__gte=-90, latitude__lte=90), name='workshop_latitude_range'),
+            models.CheckConstraint(condition=models.Q(longitude__isnull=True) | models.Q(longitude__gte=-180, longitude__lte=180), name='workshop_longitude_range'),
+            models.CheckConstraint(
+                condition=models.Q(latitude__isnull=True, longitude__isnull=True) | models.Q(latitude__isnull=False, longitude__isnull=False),
+                name='workshop_complete_coordinates',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_discoverable=False) | models.Q(latitude__isnull=False, longitude__isnull=False),
+                name='workshop_discovery_requires_location',
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.latitude is None and (self.longitude is not None or self.is_discoverable):
+            raise ValidationError({'latitude': 'Enter a latitude and longitude for this location.'})
+        if self.longitude is None and self.latitude is not None:
+            raise ValidationError({'longitude': 'Enter a longitude for this location.'})
 
     def validate_relationship_change(self, current, updated, using):
         validate_related_user_role(

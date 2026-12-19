@@ -1,0 +1,72 @@
+{% extends 'workshops/service_base.html' %}
+
+{% block title %}Find Workshops | WorkshopOS{% endblock %}
+{% block page_title %}Find Workshops{% endblock %}
+{% block page_subtitle %}Explore workshops and compare their services and opening hours.{% endblock %}
+{% block extra_css %}{{ block.super }}{% include 'workshops/map_styles.html' %}{% endblock %}
+{% block extra_js %}{% include 'workshops/map_scripts.html' %}{% endblock %}
+{% block page_class %}workshop-page discovery-page{% endblock %}
+
+{% block content %}
+<div data-discovery>
+    <form method="get" action="{% url 'customer_portal:workshop_discovery' %}" class="card workspace-card mb-3" role="search" aria-label="Workshop filters" data-discovery-filters>
+        <div class="card-body pt-3">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-lg">
+                    <label class="form-label" for="{{ filter_form.q.id_for_label }}">{{ filter_form.q.label }}</label>{{ filter_form.q }}
+                </div>
+                <div class="col-12 col-sm-7 col-lg-3">
+                    <label class="form-label" for="{{ filter_form.category.id_for_label }}">{{ filter_form.category.label }}</label>{{ filter_form.category }}
+                </div>
+                <div class="col-auto"><div class="form-check mb-2">{{ filter_form.open_now }}<label class="form-check-label" for="{{ filter_form.open_now.id_for_label }}">{{ filter_form.open_now.label }}</label></div></div>
+                <div class="col-auto d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                    <a class="btn btn-outline-secondary" href="{% url 'customer_portal:workshop_discovery' %}" data-clear-filters>Clear Filters</a>
+                </div>
+            </div>
+            <div class="row g-3 align-items-end mt-1" data-location-controls hidden>
+                <div class="col-12 col-sm-auto d-flex flex-wrap gap-2">
+                    <button class="btn btn-outline-secondary" type="button" data-use-location>Use My Location</button>
+                    <button class="btn btn-outline-secondary" type="button" data-clear-location hidden>Clear Location</button>
+                </div>
+                <div class="col-12 col-sm">
+                    <label class="form-label" for="discovery-radius">Distance</label>
+                    <select class="form-select" id="discovery-radius" data-radius disabled>
+                        <option value="">All distances</option>
+                        <option value="2">Within 2 km</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option><option value="20">Within 20 km</option><option value="50">Within 50 km</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm">
+                    <label class="form-label" for="discovery-sort">Sort by</label>
+                    <select class="form-select" id="discovery-sort" data-sort>
+                        <option value="name">Alphabetical</option><option value="nearest" disabled>Nearest first</option>
+                    </select>
+                </div>
+                <div class="col-12"><p class="small text-body-secondary mb-1">Distances are approximate and measured in a straight line. Your location stays in this page.</p><p class="small mb-0" data-location-message role="status"></p></div>
+            </div>
+        </div>
+    </form>
+    <p class="discovery-feedback" data-filter-message role="status" hidden></p>
+    <div class="discovery-toggle mb-3" aria-label="Discovery view" data-view-controls hidden>
+        <button type="button" class="btn btn-outline-secondary" aria-pressed="true" aria-controls="discovery-list" data-switch-view="list">List</button>
+        <button type="button" class="btn btn-outline-secondary" aria-pressed="false" aria-controls="discovery-map" data-switch-view="map">Map</button>
+    </div>
+    <div class="discovery-layout" data-discovery-layout>
+        <section id="discovery-list" class="discovery-list" aria-labelledby="discovery-results-title">
+            <h2 class="h5" id="discovery-results-title">Workshops</h2>
+            <div data-results-root>{% include 'accounts/workshop_discovery_results.html' %}</div>
+            <nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Workshop result pages" data-directory-pages hidden>
+                <button class="btn btn-outline-secondary" type="button" data-page-previous>Previous</button>
+                <span class="small" data-page-label></span>
+                <button class="btn btn-outline-secondary" type="button" data-page-next>Next</button>
+            </nav>
+        </section>
+        <section id="discovery-map" class="discovery-map-panel card workspace-card" aria-labelledby="discovery-map-title">
+            <div class="card-header"><h2 id="discovery-map-title">Map</h2></div>
+            <div class="card-body">
+                {% include 'workshops/map_panel.html' with map_mode='directory' map_label='Map of workshop results' %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

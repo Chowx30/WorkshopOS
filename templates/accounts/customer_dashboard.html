@@ -6,7 +6,7 @@
 {% block page_class %}customer-dashboard{% endblock %}
 {% block page_title %}Welcome back, {{ greeting_name }}{% endblock %}
 {% block page_subtitle %}Your vehicles, repairs and service history, all in one place.{% endblock %}
-{% block page_actions %}<div class="d-flex flex-wrap gap-2"><a class="dashboard-shortcut" href="{% url 'customer_portal:link' %}">Link a Workshop</a><a class="dashboard-shortcut" href="#active-repairs">View my repairs <span aria-hidden="true">↗</span></a></div>{% endblock %}
+{% block page_actions %}<div class="d-flex flex-wrap gap-2"><a class="dashboard-shortcut" href="{% url 'customer_portal:workshop_discovery' %}">Find Workshops</a><a class="dashboard-shortcut" href="{% url 'customer_portal:link' %}">Link a Workshop</a><a class="dashboard-shortcut" href="#active-repairs">View my repairs <span aria-hidden="true">↗</span></a></div>{% endblock %}
 
 {% block content %}
 {% static 'icons/workshopos.svg' as dashboard_icons %}

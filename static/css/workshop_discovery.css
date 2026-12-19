@@ -1,0 +1,30 @@
+.discovery-page, .discovery-page .card, .discovery-list, .discovery-map-panel { min-width: 0; }
+.discovery-page .page-heading, .discovery-page .card { overflow-wrap: anywhere; }
+.discovery-page .btn, .discovery-page .form-control, .discovery-page .form-select { min-height: 44px; }
+.discovery-page .btn { display: inline-flex; align-items: center; justify-content: center; }
+.discovery-page .form-select { border-color: #dce3ef; border-radius: 9px; color: var(--wo-ink); font-size: 14px; }
+.discovery-page .form-check-label { display: inline-flex; min-height: 30px; align-items: center; }
+.discovery-page .form-check-input { margin-top: 7px; }
+#workshop-location { scroll-margin-top: 110px; }
+.map-panel { position: relative; min-width: 0; }
+.workshop-map { height: clamp(250px, 52vh, 510px); isolation: isolate; border: 1px solid var(--wo-line); border-radius: 12px; background: #eef2fb; }
+.workshop-map:empty { height: 120px; }
+.workshop-map .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; }
+.workshop-map .leaflet-popup-content { min-width: 120px; overflow-wrap: anywhere; }
+.map-pin-selected { filter: hue-rotate(60deg) saturate(1.5); }
+.map-message, .map-attribution { font-size: 12px; color: #526486; }
+.map-attribution { margin-top: 6px; text-align: end; }
+.discovery-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.discovery-cards { display: grid; gap: 10px; max-height: 630px; overflow: auto; padding: 3px; }
+.discovery-card.is-selected { outline: 2px solid var(--wo-indigo); }
+.discovery-card .workshop-status { max-width: 100%; }
+.discovery-toggle { display: none; }
+.discovery-toggle [aria-pressed='true'] { color: var(--wo-indigo); background: var(--wo-lavender); }
+
+@media (max-width: 991.98px) {
+    .discovery-layout { display: block; }
+    .discovery-cards { max-height: none; }
+    .discovery-toggle { display: flex; gap: 8px; }
+    .discovery-layout[data-view='list'] .discovery-map-panel,
+    .discovery-layout[data-view='map'] .discovery-list { display: none; }
+}

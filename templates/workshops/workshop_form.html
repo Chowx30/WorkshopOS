@@ -2,8 +2,9 @@
 {% load static %}
 
 {% block title %}Edit My Workshop | WorkshopOS{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% endblock %}
-{% block page_class %}workshop-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}">{% include 'workshops/map_styles.html' %}{% endblock %}
+{% block extra_js %}{% if form.latitude %}{% include 'workshops/map_scripts.html' %}{% endif %}{% endblock %}
+{% block page_class %}workshop-page discovery-page{% endblock %}
 {% block page_title %}Edit My Workshop{% endblock %}
 {% block page_subtitle %}Update the profile for {{ workshop.name }}.{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Back to profile</a>{% endblock %}
@@ -16,11 +17,11 @@
     </div>
     <div class="card-body pt-0">
         {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
-        <form method="post" action="{% url 'workshops:edit' %}">
+        <form method="post" action="{% url 'workshops:edit' %}" data-workshop-location-form>
             {% csrf_token %}
             {# Render only the profile fields allowed by the server-side ModelForm. #}
             <div class="row g-4">
-                {% for field in form %}
+                {% for field in form %}{% if field.name not in form.location_fields %}
                 <div class="{% if field.name == 'phone' or field.name == 'email' or field.name == 'area' or field.name == 'city' %}col-12 col-md-6{% else %}col-12{% endif %}">
                     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
                     {{ field }}
@@ -29,8 +30,34 @@
                     <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>
                     {% endif %}
                 </div>
-                {% endfor %}
+                {% endif %}{% endfor %}
             </div>
+            {% if form.latitude %}
+            <section class="mt-4 pt-3 border-top" id="workshop-location" aria-labelledby="edit-map-title">
+                <h3 id="edit-map-title" class="h6">Location and discovery</h3>
+                <p class="workshop-description">Click the map, drag the pin, or enter both coordinates. Save changes to keep the location.</p>
+                {% include 'workshops/map_panel.html' with map_mode='editor' map_label='Select the workshop location' %}
+                <div class="row g-3 mt-1">
+                    {% for field in form %}{% if field.name == 'latitude' or field.name == 'longitude' %}
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                        {% if field.errors %}<div id="{{ field.auto_id }}_error" class="invalid-feedback d-block">{{ field.errors|join:' ' }}</div>{% endif %}
+                    </div>
+                    {% endif %}{% endfor %}
+                    <div class="col-12" data-owner-location-controls hidden>
+                        <button class="btn btn-outline-secondary" type="button" data-owner-location>Use My Location</button>
+                        <p class="small mb-0 mt-2" data-owner-location-message role="status"></p>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            {{ form.is_discoverable }}<label class="form-check-label" for="{{ form.is_discoverable.id_for_label }}">{{ form.is_discoverable.label }}</label>
+                        </div>
+                        <p class="small text-body-secondary mt-2 mb-0">Signed-in Car Owners can see your workshop name, description, address, area, city, workshop phone and email, map location, opening hours, and active services with prices and durations.</p>
+                        <a class="btn btn-outline-secondary mt-3" href="{% url 'workshops:discovery_preview' %}">Preview Saved Listing</a>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
             <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
                 <button class="btn btn-primary" type="submit">Save changes</button>
                 <a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Cancel</a>
