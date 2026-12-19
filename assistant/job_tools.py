@@ -260,7 +260,7 @@ def apply_create_job_card(workshop, operation):
         raise ToolError('duplicate_review_required', 'A new possible duplicate was found. Request a fresh preview to review it.',
                         data={'possible_duplicates': duplicates, 'has_more': has_more})
     try:
-        job.save()
+        job.save(actor=workshop.owner)
     except ValidationError as error:
         # The model checks related records again under a lock during creation.
         raise ToolError('invalid_input', 'Check the customer and vehicle before trying again.',
@@ -309,7 +309,7 @@ def apply_update_job_card(workshop, operation):
     changes = operation['changes']
     if _validate_edit(job, changes) != changes:
         raise ToolError('stale_confirmation', 'The validated job details changed. Request a new preview.')
-    job.save(update_fields={*changes, 'updated_at'})
+    job.save(update_fields={*changes, 'updated_at'}, actor=workshop.owner)
     return tool_result('update_job_card', 'Job card updated.', data={'job_card': _details(job)})
 
 
@@ -327,5 +327,5 @@ def apply_update_job_status(workshop, operation):
     job = _locked_current_job(workshop, operation)
     form = JobStatusForm({'status': operation['status']}, instance=job)
     _clean_form(form)
-    job = form.save()
+    job = form.save(actor=workshop.owner)
     return tool_result('update_job_status', 'Job card status updated.', data={'job_card': _details(job)})

@@ -65,6 +65,7 @@ class InventoryToolTests(TestCase):
     def manual_post(self, **changes):
         self.client.force_login(self.owner)
         fields = model_to_dict(self.low, fields=InventoryItemForm.Meta.fields)
+        fields = {name: '' if value is None else value for name, value in fields.items()}
         fields.update({'initial-quantity': self.low.quantity, **changes})
         return self.client.post(reverse('inventory:edit', args=[self.low.pk]), fields)
 

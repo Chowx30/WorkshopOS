@@ -38,7 +38,7 @@
 
 <section class="card workspace-card mb-3" aria-labelledby="workshop-booking-overview">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
-        <div><h2 id="workshop-booking-overview">Bookings</h2><p>{{ booking_dashboard_counts.pending }} pending · {{ booking_dashboard_counts.today }} accepted today</p></div>
+        <div><h2 id="workshop-booking-overview">Bookings</h2><p>{{ booking_dashboard_counts.pending }} pending · {{ booking_dashboard_counts.accepted }} accepted · {{ booking_dashboard_counts.today }} accepted today</p></div>
         <a class="btn btn-outline-secondary" href="{% url 'workshops:bookings' %}">Manage Bookings</a>
     </div>
     <div class="card-body pt-0">
@@ -69,6 +69,34 @@
         {% endif %}
     </div>
 </section>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card p-3 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <h2>Technician workload</h2><a href="{% url 'workshops:technicians' %}">Technician directory</a>
+            </div>
+            <p class="small">{{ active_technicians }} active · <a href="{% url 'job_cards:list' %}?unassigned=on&amp;open_only=on">{{ unassigned_jobs }} unassigned active jobs</a></p>
+            <ul class="list-group list-group-flush">
+              {% for technician in technician_workloads %}<li class="list-group-item px-0 d-flex justify-content-between gap-2 text-break"><a href="{% url 'workshops:technician_detail' technician.pk %}">{{ technician.full_name }}</a><span>{{ technician.active_jobs }} active</span></li>{% empty %}<li class="list-group-item px-0 text-secondary">No active technicians.</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card p-3 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><h2>Billing activity</h2><a href="{% url 'billing:list' %}">All invoices</a></div>
+            <p class="small">Outstanding balance <strong>BDT {{ financial_summary.outstanding|floatformat:'2g' }}</strong></p>
+            <div class="row g-3">
+                <div class="col-12 col-sm-6"><h3 class="h6">Recent invoices</h3><ul class="list-unstyled mb-0">
+                    {% for invoice in recent_invoices %}<li><a href="{% url 'billing:detail' invoice.pk %}">{{ invoice.reference }}</a> · {{ invoice.payment_label }}</li>{% empty %}<li class="text-secondary">No issued invoices.</li>{% endfor %}
+                </ul></div>
+                <div class="col-12 col-sm-6"><h3 class="h6">Recent payments</h3><ul class="list-unstyled mb-0">
+                    {% for payment in recent_payments %}<li><a href="{% url 'billing:detail' payment.invoice_id %}">{{ payment.invoice.reference }}</a> · BDT {{ payment.amount|floatformat:'2g' }}</li>{% empty %}<li class="text-secondary">No payments recorded.</li>{% endfor %}
+                </ul></div>
+            </div>
+        </section>
+    </div>
+</div>
 
 <div class="dashboard-panels">
     <section class="card workspace-card dashboard-jobs" aria-labelledby="recent-jobs-title">

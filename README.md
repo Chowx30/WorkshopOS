@@ -247,6 +247,107 @@ node --check static/js/booking-form.js
 git diff --check
 ```
 
+## Workshop operations
+
+From **Bookings**, a Workshop Owner can accept an appointment and confirm
+conversion to its single Job Card. Conversion preserves the booking reference,
+pricing estimate and customer and vehicle links. Job Cards support one optional
+primary technician. The technician directory includes search, specialization and
+status filters, active assignments and completed job history. Deactivating a
+technician keeps existing assignments and prevents new ones.
+
+The **Parts** tab issues or returns inventory by applying the difference between
+the saved and requested quantities. Set **Customer billing price (BDT)** in
+inventory before first issuing an item to a job. A zero price is valid for a free
+part. The separate inventory unit price still drives inventory valuation. Issued
+quantities retain their original part name, number and billing price when
+inventory details change. Use **View job stock history** on the inventory editor
+to see recorded issues, corrections and returns.
+
+The **Invoice** tab creates one draft per job. Draft previews include parts
+already issued. Enter the agreed labour and service charges and any discount
+before issuance. Booking prices are estimates and are excluded from totals until
+the owner enters an approved charge. Issuance freezes the itemized invoice and
+locks its job parts. Record cash, card, bKash, Nagad, bank transfer or other
+manual payments against the remaining balance. Partial payments and receipts
+remain in the payment history. Repair completion is independent of payment.
+A zero-total issued invoice shows as Paid. **Print / Save as PDF** opens the
+print layout, and the browser handles printing or saving the PDF.
+
+The **Timeline** tab records actual repair events and accepts explicit
+customer-visible updates. The linked customer can open repairs, completed
+service history and issued invoices from their dashboard. Workshop assignment
+and stock events, technician contact information, internal notes and inventory
+valuation are private. Existing jobs can have an empty timeline until a new
+event occurs. Workshop and customer dashboards show current workshop activity or
+authorized customer activity, respectively.
+
+### Models and migrations
+
+| Migration | Additions |
+| --- | --- |
+| `workshops/0005_technician.py` | Workshop-owned `Technician` profiles and duplicate form submission protection |
+| `inventory/0002_part_billing_price.py` | Optional customer billing price, leaving existing inventory valuation intact |
+| `job_cards/0002_workshop_operations.py` | Nullable primary technician on `JobCard`, `JobPartUsage` per job and inventory item, `JobStockMovement` for quantity changes, and `JobTimelineEvent` for repair activity and progress |
+| `billing/0001_initial.py` | `Invoice` per Job Card, `InvoiceLine` snapshots including issued parts, and append-only `Payment` records |
+
+These migrations are additive. Existing technician assignments and customer
+billing prices start blank, and the migration creates no historical events or
+demo records. New writes use the workshop owner's identity and server-side
+validation. Parts, invoice issuance and payments serialize on the Job Card.
+Parts also lock the inventory row shared by manual and confirmed AI stock
+adjustments. Submission tokens protect repeated parts, payments and progress
+requests, and the draft preview revision protects against issuing stale amounts.
+Customers can access only issued invoices associated with their currently linked,
+consistent workshop and vehicle records.
+
+### Main routes
+
+| Audience | Routes |
+| --- | --- |
+| Workshop Owner | `/workshops/technicians/`, `/workshops/technicians/add/`, `/workshops/technicians/<id>/`, and its `edit/` and POST-only `status/` actions |
+| Workshop Owner | `/job-cards/<id>/?tab=parts`, `?tab=timeline`, `?tab=invoice`. Submit writes to `/job-cards/<id>/parts/` and `/job-cards/<id>/progress/` |
+| Workshop Owner | `/inventory/<id>/job-history/` |
+| Workshop Owner | `/invoices/`, `/invoices/<id>/`, and its `edit/`, `issue/`, `payments/`, and `print/` routes. Create a draft with POST to `/invoices/create/<job-id>/` |
+| Customer | `/customer/dashboard/`, `/customer/repairs/<job-id>/`, `/customer/invoices/`, `/customer/invoices/<id>/` and `/customer/invoices/<id>/print/` |
+
+### Local checks and manual verification
+
+Review and apply migrations to a disposable SQLite database.
+
+```sh
+ops_db_dir=$(mktemp -d /tmp/workshopos-operations.XXXXXX)
+export DATABASE_URL="sqlite:///$ops_db_dir/workshopos.sqlite3"
+export SECRET_KEY=fictional-local-operations-key DEBUG=True ALLOWED_HOSTS=127.0.0.1
+export GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+.venv/bin/python manage.py check
+.venv/bin/python manage.py makemigrations --check --dry-run
+.venv/bin/python manage.py migrate --plan
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py test --testrunner=accounts.test_runner.AuthenticationTestRunner
+node --test assistant/test_voice.mjs workshops/test_discovery.mjs
+find static/js -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} \;
+git diff --check
+.venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+
+For the PostgreSQL concurrency tests, point `DATABASE_URL` at a disposable,
+SSL-enabled local database whose role can create the Django test database, then
+run `.venv/bin/python manage.py test job_cards.test_concurrency` with Django's
+standard runner. The SQLite test runner skips those row-lock tests. Its migration
+regression applies the full schema both to an empty file and to a populated
+pre-operations database.
+
+For a manual walkthrough, create a fictional Workshop Owner and Car Owner,
+publish the workshop with a service and weekly hours, and register a personal
+vehicle. Find the workshop, book the service, accept it and convert the booking.
+Assign a technician, start diagnosis and repair, issue a priced part, and post a
+customer-visible update. Verify the inventory balance and customer timeline.
+Complete the repair, review and issue an invoice, then record a partial payment
+and the remainder. Sign in as the Car Owner to check the completed service,
+payment status and print layout. Repeat the layout check at 1440, 768, 390 and
+320 pixels.
+
 ## Workshop customer management
 
 `customers.WorkshopCustomer` stores walk-in customer details separately from

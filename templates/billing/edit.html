@@ -1,0 +1,29 @@
+{% extends 'billing/base.html' %}
+{% load static %}
+{% block title %}Edit {{ invoice.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}Edit {{ invoice.reference }}{% endblock %}
+{% block page_subtitle %}Review issued parts and enter the approved labour, services and discount in BDT.{% endblock %}
+{% block content %}
+<a class="d-inline-block mb-3" href="{% url 'billing:detail' invoice.pk %}">Back to draft preview</a>
+{% if preview.booking_reference %}<p class="text-secondary">Booking {{ preview.booking_reference }}. Review the agreed service price before adding a charge.</p>{% endif %}
+<form method="post" data-invoice-form>
+    {% csrf_token %}
+    <section class="card workspace-card p-3 mb-3">
+        <h2 class="h6">Labour and services</h2>
+        {{ charges.management_form }}
+        {% if charges.non_form_errors %}<div class="alert alert-danger" role="alert">{{ charges.non_form_errors }}</div>{% endif %}
+        <div class="vstack gap-3" data-invoice-charges>
+            {% for charge in charges %}{% include 'billing/charge_form.html' %}{% endfor %}
+        </div>
+        {% if charges.total_form_count < charges.max_num %}
+        <button class="btn btn-outline-primary mt-3 align-self-start" type="button" data-add-charge hidden>Add another charge</button>
+        {% endif %}
+        <template data-charge-template>{% include 'billing/charge_form.html' with charge=charges.empty_form %}</template>
+    </section>
+    <section class="card workspace-card p-3 mb-3">
+        <h2 class="h6">Discount</h2>{% include 'job_cards/fields.html' %}
+    </section>
+    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary">Save draft</button><a class="btn btn-outline-secondary" href="{% url 'billing:detail' invoice.pk %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/invoices.js' %}" defer></script>{% endblock %}

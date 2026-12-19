@@ -1,0 +1,20 @@
+<section class="card workspace-card p-3">
+    <h2 class="h6">Repair timeline</h2>
+    <ol class="list-group list-group-flush">
+        {% for event in timeline_page %}
+        <li class="list-group-item px-0">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <strong>{{ event.get_kind_display }}</strong>
+                <time class="small text-secondary" datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:'j M Y · H:i T' }}</time>
+            </div>
+            {% if not customer_workspace %}
+            <span class="badge rounded-pill {% if event.customer_visible %}text-bg-primary{% else %}text-bg-light{% endif %}">{% if event.customer_visible %}Customer-visible{% else %}Internal{% endif %}</span>
+            {% if event.message %}<p class="mb-0 mt-1 text-break">{{ event.message|linebreaksbr }}</p>{% endif %}
+            {% elif event.kind == 'progress' and event.message %}
+            <p class="mb-0 mt-1 text-break">{{ event.message|linebreaksbr }}</p>
+            {% endif %}
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-secondary">No timeline events have been recorded.</li>{% endfor %}
+    </ol>
+    {% include 'components/operations_pagination.html' with page=timeline_page label='Timeline' %}
+</section>

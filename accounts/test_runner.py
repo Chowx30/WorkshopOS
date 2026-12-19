@@ -8,12 +8,13 @@ from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
 from assistant.models import AssistantConversation, GeminiWebQuota, ToolConfirmation
+from billing.models import Invoice, InvoiceLine, Payment
 from bookings.models import ServiceBooking
 from customers.models import AccountLinkQuota, WorkshopCustomer, WorkshopCustomerLinkCode
 from inventory.models import InventoryItem
-from job_cards.models import JobCard
+from job_cards.models import JobCard, JobPartUsage, JobStockMovement, JobTimelineEvent
 from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
-from workshops.models import Workshop, WorkshopOperatingHours, WorkshopService
+from workshops.models import Technician, Workshop, WorkshopOperatingHours, WorkshopService
 
 
 class AuthenticationTestRunner(DiscoverRunner):
@@ -31,11 +32,11 @@ class AuthenticationTestRunner(DiscoverRunner):
             with connection.schema_editor() as editor:
                 for model in (
                     ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop,
-                    WorkshopService, WorkshopOperatingHours,
+                    WorkshopService, WorkshopOperatingHours, Technician,
                     WorkshopCustomer, InventoryItem, Vehicle, JobCard, ToolConfirmation,
                     AssistantConversation, GeminiWebQuota,
                     WorkshopCustomerLinkCode, AccountLinkQuota, PersonalVehicle, PersonalVehicleAssociation,
-                    ServiceBooking,
+                    ServiceBooking, JobTimelineEvent, JobPartUsage, JobStockMovement, Invoice, InvoiceLine, Payment,
                 ):
                     editor.create_model(model)
         except Exception:

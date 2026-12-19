@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
 from django.http import HttpResponse
@@ -14,10 +15,12 @@ from django.utils import timezone
 from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
-from django.views.generic import CreateView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
+from job_cards.models import JobStockMovement
+from job_cards.queries import workshop_jobs
 from workshops.models import Workshop
 
 from .csv_utils import safe_csv_text
@@ -158,3 +161,15 @@ class InventoryExportView(InventoryAccessMixin, InventoryFilterMixin, View):
                 f'{item.total_value:.2f}', safe_csv_text(item.storage_location), item.stock_status,
             ])
         return response
+
+
+class InventoryJobHistoryView(InventoryAccessMixin, DetailView):
+    template_name = 'inventory/job_history.html'
+    http_method_names = ['get', 'head', 'options']
+
+    def get_context_data(self, **kwargs):
+        movements = JobStockMovement.objects.filter(
+            usage__item=self.object, usage__job__in=workshop_jobs(self.workshop),
+        ).select_related('usage__job', 'actor')
+        page = Paginator(movements, 20).get_page(self.request.GET.get('page'))
+        return super().get_context_data(page_obj=page, **kwargs)

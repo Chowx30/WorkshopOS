@@ -1,10 +1,10 @@
 from inventory.queries import STOCK_FILTERS
+from inventory.validation import MAX_STOCK
 
 from .input_schema import QUERY, RECORD_ID, object_schema, one_selector
 
 
 # PostgreSQL stores the inventory counters in a 32-bit integer column.
-MAX_STOCK = (1 << 31) - 1
 STOCK = {'type': 'integer', 'minimum': 0, 'maximum': MAX_STOCK}
 TEXT = {'type': 'string', 'maxLength': 100}
 CURRENCY = 'BDT'

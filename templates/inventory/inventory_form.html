@@ -6,6 +6,7 @@
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'inventory:list' %}">Back to inventory</a>{% endblock %}
 
 {% block content %}
+{% if item %}<a class="d-inline-block mb-3" href="{% url 'inventory:job_history' item.pk %}">View job stock history</a>{% endif %}
 <section class="card workspace-card" aria-labelledby="inventory-form-title">
     <div class="card-header"><h2 id="inventory-form-title">Item details</h2><p>Stock status and total value are calculated from these details.</p></div>
     <div class="card-body pt-0">
@@ -17,6 +18,7 @@
                 {% for field in form %}<div class="{% if field.name == 'description' %}col-12{% else %}col-12 col-md-6{% endif %}">
                     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
                     {{ field }}
+                    {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
                     {% if field.errors %}<div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
                 </div>{% endfor %}
             </div>

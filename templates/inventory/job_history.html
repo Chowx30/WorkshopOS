@@ -1,0 +1,19 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Job stock history | WorkshopOS{% endblock %}
+{% block page_title %}Job stock history{% endblock %}
+{% block page_subtitle %}{{ item.part_name }} · {{ item.part_number }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'inventory:edit' item.pk %}">Back to item</a>{% endblock %}
+{% block content %}
+<section class="card workspace-card p-3">
+    <h2 class="h6">Stock movements on job cards</h2>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Stock movements">
+        <table class="table mb-0">
+            <thead><tr><th scope="col">Job card</th><th scope="col">Quantity used</th><th scope="col">Stock after</th><th scope="col">Recorded by</th><th scope="col">Time</th></tr></thead>
+            <tbody>{% for movement in page_obj %}
+                <tr><th scope="row"><a href="{% url 'job_cards:detail' movement.usage.job_id %}?tab=parts">{{ movement.usage.job.reference }}</a></th><td>{{ movement.quantity_before }} → {{ movement.quantity_after }}</td><td>{{ movement.stock_after }}</td><td>{{ movement.actor.get_username }}</td><td>{{ movement.created_at|date:'j M Y · H:i T' }}</td></tr>
+            {% empty %}<tr><td colspan="5">No job stock movements recorded.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% include 'components/operations_pagination.html' with page=page_obj label='Stock movement' %}
+</section>
+{% endblock %}

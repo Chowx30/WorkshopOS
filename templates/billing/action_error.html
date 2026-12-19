@@ -1,0 +1,6 @@
+{% extends 'billing/base.html' %}
+{% block page_title %}Invoice request{% endblock %}
+{% block content %}
+<p class="alert alert-danger" role="alert">{{ action_error }}</p>
+<a href="{% url 'job_cards:detail' job.pk %}?tab=invoice">Back to job card</a>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% if preview.lines %}
+<div class="table-responsive invoice-lines" role="region" aria-label="Invoice line items" tabindex="0">
+<table class="table align-middle mb-0">
+    <caption class="visually-hidden">Invoice line items in BDT</caption>
+    <thead><tr><th scope="col">Item</th><th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Unit (BDT)</th><th scope="col" class="text-end">Total (BDT)</th></tr></thead>
+    <tbody>
+        {% for line in preview.lines %}
+        <tr>
+            <th scope="row" class="fw-normal"><strong>{{ line.description }}</strong><small class="d-block text-secondary">{{ line.get_kind_display }}{% if line.part_number %} · {{ line.part_number }}{% endif %}</small></th>
+            <td class="text-end">{{ line.quantity }}</td><td class="text-end">{{ line.unit_price|floatformat:'2g' }}</td><td class="text-end">{{ line.total|floatformat:'2g' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}<p class="mb-0 text-secondary">No invoice lines yet.</p>{% endif %}

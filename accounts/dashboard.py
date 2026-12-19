@@ -4,9 +4,10 @@ from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
 from django.db.models.functions import Greatest
 
+from billing.queries import customer_invoices, with_payment_total
 from customers.models import WorkshopCustomer
-from job_cards.models import JobCard
-from job_cards.queries import completed_service_jobs
+from job_cards.models import JobCard, JobTimelineEvent
+from job_cards.queries import completed_service_jobs, customer_jobs
 from vehicles.queries import linked_workshop_vehicles
 from workshops.models import Workshop
 
@@ -32,11 +33,7 @@ def dashboard_context(user, parameters):
     customers = WorkshopCustomer.objects.filter(account=user)
     links = customers.aggregate(records=Count('pk'), workshops=Count('workshop_id', distinct=True))
     vehicles = linked_workshop_vehicles(user)
-    # Also reject inconsistent legacy relationships instead of exposing another person's vehicle.
-    jobs = JobCard.objects.filter(
-        customer__in=customers, workshop_id=F('customer__workshop_id'),
-        vehicle__customer_id=F('customer_id'), vehicle__workshop_id=F('workshop_id'),
-    )
+    jobs = customer_jobs(user)
     active_statuses = (JobCard.Status.PENDING, JobCard.Status.DIAGNOSING, JobCard.Status.IN_PROGRESS)
     counts = jobs.aggregate(
         active=Count('pk', filter=Q(status__in=active_statuses)),
@@ -65,7 +62,12 @@ def dashboard_context(user, parameters):
     for page, parameter, section in sections:
         page.previous_url = f'?{urlencode({**page_parameters, parameter: page.previous_page_number()})}#{section}' if page.has_previous() else None
         page.next_url = f'?{urlencode({**page_parameters, parameter: page.next_page_number()})}#{section}' if page.has_next() else None
+    updates = JobTimelineEvent.objects.filter(job__in=jobs, kind=JobTimelineEvent.Kind.PROGRESS).select_related('job', 'job__workshop').only(
+        'job_id', 'job__workshop__name', 'message', 'created_at',
+    ).order_by('-created_at', '-pk')[:5]
+    invoices = with_payment_total(customer_invoices(user)).filter(grand_total__gt=F('paid_total')).order_by('-issued_at', '-pk')[:5]
     return {
+        'customer_updates': updates, 'outstanding_invoices': invoices,
         'greeting_name': user.first_name.strip() or user.get_username(),
         'has_customer_records': bool(links['records']),
         'summary': {'vehicles': vehicle_page.paginator.count, 'workshops': links['workshops'], **counts},

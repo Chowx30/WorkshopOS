@@ -19,9 +19,10 @@
             <a class="sidebar-link text-decoration-none{% if profile_navigation %} is-active{% endif %}" href="{% url 'customer_portal:profile' %}"{% if profile_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg><span>My Profile</span></a>
             <a class="sidebar-link text-decoration-none{% if link_navigation %} is-active{% endif %}" href="{% url 'customer_portal:link' %}"{% if link_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Link a Workshop</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#my-vehicles"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>My Vehicles</span></a>
-            <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#active-repairs"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>My Job Cards</span></a>
+            <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#active-repairs"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>My Repairs</span></a>
+            <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#service-history"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Service History</span></a>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Quotations</span></button>
-            <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></button>
+            <a class="sidebar-link text-decoration-none{% if invoices_navigation %} is-active{% endif %}" href="{% url 'customer_portal:invoices' %}"{% if invoices_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></a>
             <a class="sidebar-link text-decoration-none{% if bookings_navigation %} is-active{% endif %}" href="{% url 'customer_portal:bookings' %}"{% if bookings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#calendar"></use></svg><span>My Bookings</span></a>
             <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#messages"></use></svg><span>Messages</span></button>
             {% else %}
@@ -91,10 +92,10 @@
                 <span>Inventory</span>
             </button>
             {% endif %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg>
-                <span>Invoicing</span>
-            </button>
+            {% if user.is_authenticated and user.role == 'workshop_admin' %}
+            <a class="sidebar-link text-decoration-none{% if technicians_navigation %} is-active{% endif %}" href="{% url 'workshops:technicians' %}"{% if technicians_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg><span>Technicians</span></a>
+            <a class="sidebar-link text-decoration-none{% if invoices_navigation %} is-active{% endif %}" href="{% url 'billing:list' %}"{% if invoices_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></a>
+            {% endif %}
             <button class="sidebar-link" type="button" disabled>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#chart"></use></svg>
                 <span>Reports</span>

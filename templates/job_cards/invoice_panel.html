@@ -1,0 +1,10 @@
+<section class="card workspace-card p-3">
+    <h2 class="h6">Invoice</h2>
+    {% if invoice %}
+    <p>{{ invoice.reference }} · {% if invoice.is_issued %}{{ invoice.payment_label }} · BDT {{ invoice.outstanding|floatformat:'2g' }} outstanding{% else %}Draft{% endif %}</p>
+    <div><a class="btn btn-primary" href="{% url 'billing:detail' invoice.pk %}">View invoice</a></div>
+    {% else %}
+    <p>Create a draft to review the issued parts and enter labour or service charges.</p>
+    <form method="post" action="{% url 'billing:create' job.pk %}">{% csrf_token %}<button class="btn btn-primary">Create draft invoice</button></form>
+    {% endif %}
+</section>
