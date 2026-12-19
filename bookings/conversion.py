@@ -102,7 +102,7 @@ def convert_booking(owner, booking_id, *, customer_choice, vehicle_choice, separ
     job = JobCard(workshop_id=booking.workshop_id, customer=customer, vehicle=vehicle,
                   complaint=booking.complaint, status=JobCard.Status.PENDING, created_at=now)
     job.full_clean()
-    job.save(force_insert=True)
+    job.save(force_insert=True, actor=owner)
     booking.job_card = job
     booking.status = Status.CONVERTED
     booking.converted_at = now

@@ -8,6 +8,13 @@ def workshop_jobs(workshop):
     return JobCard.objects.filter(
         workshop=workshop, customer__workshop=workshop, vehicle__workshop=workshop,
         vehicle__customer_id=F('customer_id'),
+    ).filter(Q(technician__isnull=True) | Q(technician__workshop=workshop))
+
+
+def customer_jobs(customer):
+    return JobCard.objects.filter(
+        customer__account=customer, workshop_id=F('customer__workshop_id'),
+        vehicle__customer_id=F('customer_id'), vehicle__workshop_id=F('workshop_id'),
     )
 
 
@@ -32,6 +39,12 @@ def filter_jobs(queryset, filters):
         queryset = queryset.filter(search)
     if filters.get('status'):
         queryset = queryset.filter(status=filters['status'])
+    if filters.get('technician'):
+        queryset = queryset.filter(technician=filters['technician'])
+    if filters.get('open_only'):
+        queryset = queryset.exclude(status=JobCard.Status.COMPLETED)
+    if filters.get('unassigned'):
+        queryset = queryset.filter(technician__isnull=True)
     if filters.get('date_from'):
         queryset = queryset.filter(created_at__date__gte=filters['date_from'])
     if filters.get('date_to'):

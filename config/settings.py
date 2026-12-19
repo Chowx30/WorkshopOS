@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     'job_cards.apps.JobCardsConfig',
     'assistant.apps.AssistantConfig',
     'bookings.apps.BookingsConfig',
+    'billing.apps.BillingConfig',
 ]
 
 # Use the custom user model for Django authentication and user relationships.

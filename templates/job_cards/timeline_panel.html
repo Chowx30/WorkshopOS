@@ -1,0 +1,9 @@
+<section class="card workspace-card p-3 mb-3">
+    <h2 class="h6">Post a customer update</h2>
+    <p class="small text-secondary">This update is visible to the linked customer.</p>
+    <form method="post" action="{% url 'job_cards:progress' job.pk %}">
+        {% csrf_token %}{% include 'job_cards/fields.html' with form=progress_form %}
+        <button class="btn btn-primary mt-3">Publish update</button>
+    </form>
+</section>
+{% include 'job_cards/timeline_events.html' %}

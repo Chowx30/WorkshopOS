@@ -25,9 +25,9 @@
     <div class="job-filter-grid">
         <div class="job-search-field"><label class="visually-hidden" for="{{ filter_form.q.id_for_label }}">Search job cards</label><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#search"></use></svg>{{ filter_form.q }}</div>
         <div><label class="form-label" for="{{ filter_form.status.id_for_label }}">Status</label>{{ filter_form.status }}</div>
-        {# These relationships are not implemented, so their filters cannot submit values. #}
+
         <div><label class="form-label" for="job-service-filter">Service Type</label><select class="form-select" id="job-service-filter" disabled title="Not available yet"><option>Not available yet</option></select></div>
-        <div><label class="form-label" for="job-technician-filter">Technician</label><select class="form-select" id="job-technician-filter" disabled title="Not available yet"><option>Not available yet</option></select></div>
+        <div><label class="form-label" for="{{ filter_form.technician.id_for_label }}">Technician</label>{{ filter_form.technician }}<div class="form-check mt-1">{{ filter_form.unassigned }}<label class="form-check-label small" for="{{ filter_form.unassigned.id_for_label }}">Unassigned only</label></div><div class="form-check">{{ filter_form.open_only }}<label class="form-check-label small" for="{{ filter_form.open_only.id_for_label }}">Active jobs only</label></div></div>
         <fieldset class="job-date-range"><legend>Check-in Date Range</legend><div><label class="visually-hidden" for="{{ filter_form.date_from.id_for_label }}">Check-in from</label>{{ filter_form.date_from }}<span aria-hidden="true">–</span><label class="visually-hidden" for="{{ filter_form.date_to.id_for_label }}">Check-in through</label>{{ filter_form.date_to }}</div></fieldset>
         <div class="job-filter-actions"><button class="btn btn-primary" type="submit">Apply</button><a class="job-link" href="{% url 'job_cards:list' %}">Reset</a></div>
     </div>
@@ -39,7 +39,7 @@
         <h2 id="job-directory-title"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#car"></use></svg>Job Cards <span>({{ paginator.count }})</span></h2>
         <form class="job-sort-form" method="get" action="{% url 'job_cards:list' %}">
             {# Changing order resets pagination but keeps the active search and filters. #}
-            {% for key, value in request.GET.items %}{% if key == 'q' or key == 'status' or key == 'date_from' or key == 'date_to' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+            {% for key, value in request.GET.items %}{% if key == 'q' or key == 'status' or key == 'date_from' or key == 'date_to' or key == 'technician' or key == 'unassigned' or key == 'open_only' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
             <label for="job-table-sort">Sort by</label><select class="form-select" name="sort" id="job-table-sort" data-job-sort>{% for value, label in filter_form.fields.sort.choices %}<option value="{{ value }}"{% if filter_form.sort.value == value or not filter_form.sort.value and value == 'newest' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><noscript><button class="btn btn-outline-secondary" type="submit">Sort</button></noscript>
         </form>
     </div>
@@ -51,7 +51,7 @@
             <th scope="row"><a class="job-reference" href="{% url 'job_cards:detail' job.pk %}">{{ job.reference }}</a></th>
             <td><div class="job-table-vehicle"><span class="job-vehicle-glyph" aria-hidden="true"><svg class="ui-icon"><use href="{{ job_icons }}#car"></use></svg></span><div><strong>{{ job.vehicle.make }} {{ job.vehicle.model }}</strong><span class="job-table-secondary">{{ job.vehicle.registration_number }}</span></div></div></td>
             <td><div class="job-table-customer"><span class="job-avatar job-avatar-small" aria-hidden="true">{{ job.customer.full_name|first|upper }}</span><span>{{ job.customer.full_name }}</span></div></td>
-            <td class="job-complaint-summary">{{ job.complaint|truncatechars:55 }}</td><td class="job-muted">Not assigned</td>
+            <td class="job-complaint-summary">{{ job.complaint|truncatechars:55 }}</td><td>{% if job.technician %}<a href="{% url 'workshops:technician_detail' job.technician.pk %}">{{ job.technician.full_name }}</a>{% else %}<span class="job-muted">Not assigned</span>{% endif %}</td>
             <td class="text-nowrap">{{ job.created_at|date:'j M Y' }}<span class="job-table-secondary">{{ job.created_at|date:'H:i' }} UTC</span></td>
             <td class="text-nowrap">{% if job.estimated_completion %}{{ job.estimated_completion|date:'j M Y' }}<span class="job-table-secondary">{{ job.estimated_completion|date:'H:i' }} UTC</span>{% else %}<span class="job-muted">Not set</span>{% endif %}</td>
             <td><span class="job-status job-status-{{ job.status }}">{{ job.get_status_display }}</span></td>

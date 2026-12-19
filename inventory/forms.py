@@ -7,15 +7,20 @@ class InventoryItemForm(forms.ModelForm):
     class Meta:
         model = InventoryItem
         # Workshop ownership and timestamps are never editable form inputs.
-        fields = ('part_name', 'part_number', 'category', 'brand', 'description', 'quantity', 'reorder_level', 'target_stock', 'unit_price', 'storage_location')
+        fields = ('part_name', 'part_number', 'category', 'brand', 'description', 'quantity', 'reorder_level', 'target_stock', 'unit_price', 'billing_unit_price', 'storage_location')
         widgets = {'description': forms.Textarea(attrs={'rows': 3})}
-        labels = {'unit_price': 'Unit price (BDT)'}
+        labels = {'unit_price': 'Unit price (BDT)', 'billing_unit_price': 'Customer billing price (BDT)'}
+        help_texts = {'billing_unit_price': 'Set the customer price before issuing this part to a job. Enter zero for a free part.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
         self.fields['unit_price'].widget.attrs['step'] = '0.01'
+        if self.is_bound and self.add_prefix('billing_unit_price') not in self.data:
+            del self.fields['billing_unit_price']
+        else:
+            self.fields['billing_unit_price'].widget.attrs['step'] = '0.01'
         self.fields['quantity'].show_hidden_initial = not self.instance._state.adding
 
     def clean_quantity(self):

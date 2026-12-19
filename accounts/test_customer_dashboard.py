@@ -329,7 +329,7 @@ class CustomerDashboardTests(TestCase):
             response = self.client.get(self.url)
         self.assertEqual(len(initial), len(expanded))
         # Personal garage and linked workshop pages each add a count and a bounded fetch.
-        self.assertLessEqual(len(expanded), 16)
+        self.assertLessEqual(len(expanded), 18)
         self.assertEqual(len(response.context['vehicle_page']), 6)
         self.assertEqual(len(response.context['active_page']), 4)
         self.assertEqual(len(response.context['recent_activity']), 5)

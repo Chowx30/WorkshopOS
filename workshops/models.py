@@ -170,3 +170,42 @@ class WorkshopOperatingHours(models.Model):
         super().clean()
         if errors := operating_time_errors(self.is_closed, self.opens_at, self.closes_at):
             raise ValidationError(errors)
+
+
+class Technician(models.Model):
+    class Specialization(models.TextChoices):
+        GENERAL = 'general', 'General Mechanical'
+        ELECTRICAL = 'electrical', 'Electrical'
+        ENGINE = 'engine', 'Engine'
+        TRANSMISSION = 'transmission', 'Transmission'
+        HYBRID_EV = 'hybrid_ev', 'Hybrid and EV'
+        AC = 'ac', 'AC'
+        DIAGNOSTICS = 'diagnostics', 'Diagnostics'
+        SUSPENSION = 'suspension', 'Suspension'
+        BODY_PAINT = 'body_paint', 'Body and Paint'
+        OTHER = 'other', 'Other'
+
+    workshop = models.ForeignKey(Workshop, on_delete=models.PROTECT, related_name='technicians')
+    full_name = models.CharField(max_length=160, validators=[RegexValidator(r'\S', 'Enter a full name.')])
+    phone = models.CharField(max_length=32, validators=[RegexValidator(
+        r'^\+?(?:[ ().-]*[0-9]){7,15}[ ().-]*$', 'Enter a phone number with 7–15 digits.',
+    )])
+    email = models.EmailField(blank=True)
+    specialization = models.CharField(max_length=20, choices=Specialization.choices)
+    experience_years = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(80)])
+    is_active = models.BooleanField(default=True)
+    submission_token = models.UUIDField(null=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['full_name', 'pk']
+        indexes = [models.Index(fields=['workshop', 'is_active'], name='technician_workshop_active_idx')]
+        constraints = [
+            models.UniqueConstraint(fields=['workshop', 'submission_token'], name='technician_unique_submission'),
+            models.CheckConstraint(condition=~models.Q(full_name=''), name='technician_name_required'),
+            models.CheckConstraint(condition=models.Q(experience_years__lte=80), name='technician_experience_range'),
+        ]
+
+    def __str__(self):
+        return self.full_name

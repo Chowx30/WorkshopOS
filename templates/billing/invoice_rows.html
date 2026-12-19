@@ -1,0 +1,19 @@
+<section class="card workspace-card p-3">
+    <h2 class="h6">Invoice records</h2>
+    <ul class="list-group list-group-flush">
+        {% for invoice in invoices %}
+        <li class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <strong><a href="{% if customer_workspace %}{% url 'customer_portal:invoice_detail' invoice.pk %}{% else %}{% url 'billing:detail' invoice.pk %}{% endif %}">{{ invoice.reference }}</a></strong>
+                <span class="small text-secondary">{% if customer_workspace %}{{ invoice.workshop_details.name }} · {{ invoice.job_reference }}{% else %}{{ invoice.customer_details.full_name|default:invoice.job.customer.full_name }} · {{ invoice.job.reference }}{% endif %}</span>
+                <div class="small text-secondary">{{ invoice.issued_at|default:invoice.created_at|date:'j M Y' }}</div>
+            </div>
+            <div>
+                {% include 'billing/status.html' %}
+                {% if invoice.is_issued %}<div class="small mt-1">BDT {{ invoice.grand_total|floatformat:'2g' }} total · {{ invoice.outstanding|floatformat:'2g' }} due</div>{% endif %}
+            </div>
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-secondary">No invoices found.</li>{% endfor %}
+    </ul>
+    {% include 'components/operations_pagination.html' with page=page_obj label='Invoice' %}
+</section>

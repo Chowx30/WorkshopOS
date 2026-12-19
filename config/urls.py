@@ -33,6 +33,7 @@ urlpatterns = [
     path('inventory/', include('inventory.urls')),
     path('vehicles/', include('vehicles.urls')),
     path('job-cards/', include('job_cards.urls')),
+    path('invoices/', include('billing.urls')),
     path('assistant/', include('assistant.urls')),
     # Keep the old owner landing URL as a protected redirect.
     path(

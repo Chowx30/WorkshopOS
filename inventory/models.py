@@ -18,6 +18,9 @@ class InventoryItem(models.Model):
     reorder_level = models.PositiveIntegerField(default=0, validators=[MinValueValidator(0)])
     target_stock = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(0)])
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), validators=[MinValueValidator(Decimal('0.00'))])
+    billing_unit_price = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal('0.00'))],
+    )
     storage_location = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -34,6 +37,7 @@ class InventoryItem(models.Model):
             models.CheckConstraint(condition=models.Q(reorder_level__gte=0), name='inv_reorder_nonnegative'),
             models.CheckConstraint(condition=models.Q(target_stock__isnull=True) | models.Q(target_stock__gte=0), name='inv_target_nonnegative'),
             models.CheckConstraint(condition=models.Q(unit_price__gte=0), name='inv_price_nonnegative'),
+            models.CheckConstraint(condition=models.Q(billing_unit_price__isnull=True) | models.Q(billing_unit_price__gte=0), name='inv_billing_price_nonnegative'),
         ]
 
     @property

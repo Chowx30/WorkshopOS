@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Technicians | WorkshopOS{% endblock %}
+{% block page_title %}Technicians{% endblock %}
+{% block page_subtitle %}Manage your team and review current workloads.{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'workshops:technician_add' %}">Add technician</a>{% endblock %}
+{% block content %}
+<form class="card workspace-card p-3 mb-3" method="get" role="search" aria-label="Filter technicians">
+    {% include 'job_cards/fields.html' with form=filter_form %}
+    <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'workshops:technicians' %}">Reset</a></div>
+</form>
+<section class="card workspace-card p-3">
+    <h2 class="h6">Technician directory</h2>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        {% for technician in technicians %}
+        <article class="col"><div class="border rounded-3 h-100 p-3 text-break">
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <h3 class="h6 mb-0"><a href="{% url 'workshops:technician_detail' technician.pk %}">{{ technician.full_name }}</a></h3>
+                <span class="badge rounded-pill {% if technician.is_active %}text-bg-success{% else %}text-bg-secondary{% endif %}">{% if technician.is_active %}Active{% else %}Inactive{% endif %}</span>
+            </div>
+            <p class="mt-2 mb-0">{{ technician.get_specialization_display }} · {{ technician.experience_years }} years</p>
+            <p class="small text-secondary mb-0">{{ technician.active_jobs }} active job{{ technician.active_jobs|pluralize }}</p>
+        </div></article>
+        {% empty %}<p class="col mb-0">No matching technicians.</p>{% endfor %}
+    </div>
+    {% include 'components/operations_pagination.html' with page=page_obj label='Technician' %}
+</section>
+{% endblock %}

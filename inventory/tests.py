@@ -278,7 +278,7 @@ class InventoryPageTests(TestCase):
         self.assertNotContains(response, 'Target: None')
 
     def test_form_has_only_editable_fields_and_csrf(self):
-        self.assertEqual(tuple(InventoryItemForm().fields), tuple(self.data))
+        self.assertEqual(set(InventoryItemForm().fields), {*self.data, 'billing_unit_price'})
         for url in (self.add_url, self.edit_url):
             response = self.client.get(url)
             self.assertContains(response, 'name="csrfmiddlewaretoken"')
