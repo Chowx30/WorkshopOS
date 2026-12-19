@@ -1,0 +1,7 @@
+<div class="map-panel" data-map-mode="{{ map_mode }}">
+    <p class="map-message mb-2" data-map-message role="status">Interactive map requires JavaScript.</p>
+    <div class="workshop-map" data-map-canvas role="region" aria-label="{{ map_label }}" tabindex="0"></div>
+    <p class="map-attribution mb-0">
+        {% if map_copyright_url %}<a href="{{ map_copyright_url }}" target="_blank" rel="noopener noreferrer">{{ map_attribution }}</a>{% else %}{{ map_attribution }}{% endif %}
+    </p>
+</div>

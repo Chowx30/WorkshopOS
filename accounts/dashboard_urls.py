@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .discovery_views import PublicWorkshopDetailView, WorkshopDiscoveryView
 from .portal import (
     ConfirmWorkshopLinkView, GarageAssociateView, GarageCreateView, GarageDetailView,
     GarageListView, GarageUpdateView, LinkWorkshopView, PersonalProfileView,
@@ -19,4 +20,6 @@ urlpatterns = [
     path('garage/<int:pk>/associate/', GarageAssociateView.as_view(), name='garage_associate'),
     path('link/', LinkWorkshopView.as_view(), name='link'),
     path('link/confirm/', ConfirmWorkshopLinkView.as_view(), name='confirm_link'),
+    path('workshops/', WorkshopDiscoveryView.as_view(), name='workshop_discovery'),
+    path('workshops/<int:pk>/', PublicWorkshopDetailView.as_view(), name='workshop_detail'),
 ]

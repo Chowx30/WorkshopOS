@@ -1,0 +1,72 @@
+{% extends 'workshops/service_base.html' %}
+
+{% block title %}{{ public_workshop.name }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ public_workshop.name }}{% endblock %}
+{% block page_subtitle %}{% if owner_preview %}Customer preview of your saved workshop profile{% else %}{{ public_workshop.area }}{% if public_workshop.area and public_workshop.city %}, {% endif %}{{ public_workshop.city }}{% endif %}{% endblock %}
+{% block extra_css %}{{ block.super }}{% include 'workshops/map_styles.html' %}{% endblock %}
+{% block extra_js %}{% if public_workshop.coordinates %}{% include 'workshops/map_scripts.html' %}{% endif %}{% endblock %}
+{% block page_class %}workshop-page discovery-page{% endblock %}
+{% block page_actions %}
+<div class="d-flex flex-wrap gap-2">
+    {% if owner_preview %}<a class="btn btn-outline-secondary" href="{% url 'workshops:profile' %}">Back to My Workshop</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:workshop_discovery' %}">Back to Find Workshops</a>{% endif %}
+    {% if public_workshop.directions %}<a class="btn btn-primary" href="{{ public_workshop.directions }}" target="_blank" rel="noopener noreferrer">Get Directions</a>{% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card h-100" aria-labelledby="public-contact-title">
+            <div class="card-header"><h2 id="public-contact-title">Workshop details</h2></div>
+            <div class="card-body">
+                {% if public_workshop.description %}<p class="workshop-description">{{ public_workshop.description|linebreaksbr }}</p>{% endif %}
+                <dl class="workshop-details mb-0">
+                    <dt>Address</dt><dd>{{ public_workshop.address|default:'Not listed'|linebreaksbr }}</dd>
+                    <dt>Area and city</dt><dd>{% if public_workshop.area or public_workshop.city %}{{ public_workshop.area }}{% if public_workshop.area and public_workshop.city %}, {% endif %}{{ public_workshop.city }}{% else %}Not listed{% endif %}</dd>
+                    <dt>Workshop phone</dt><dd>{{ public_workshop.phone|default:'Not listed' }}</dd>
+                    <dt>Workshop email</dt><dd>{{ public_workshop.email|default:'Not listed' }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card h-100" aria-labelledby="public-map-title">
+            <div class="card-header"><h2 id="public-map-title">Location</h2></div>
+            <div class="card-body">
+                {% if public_workshop.coordinates %}
+                    {{ public_workshop.coordinates|json_script:'workshop-map-point' }}
+                    {% include 'workshops/map_panel.html' with map_mode='static' map_label='Workshop location' %}
+                {% else %}<p class="mb-0">Workshop location not configured.</p>{% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-5">
+        <section class="card workspace-card" aria-labelledby="public-hours-title">
+            <div class="card-header"><h2 id="public-hours-title">Operating hours</h2><p>{{ workshop_time_zone }} local time</p></div>
+            <div class="card-body">
+                <p class="workshop-status{% if not public_workshop.open_now %} workshop-status-inactive{% endif %}">{{ public_workshop.hours_label }}</p>
+                {% if public_workshop.operating_days %}<ul class="list-unstyled workshop-schedule mb-0">
+                    {% for day in public_workshop.operating_days %}<li><strong>{{ day.label }}</strong><span>{% if day.is_closed %}Closed{% else %}{{ day.opens_at|time:'H:i' }}–{{ day.closes_at|time:'H:i' }}{% endif %}</span></li>{% endfor %}
+                </ul>{% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-7">
+        <section class="card workspace-card" aria-labelledby="public-services-title">
+            <div class="card-header"><h2 id="public-services-title">Services</h2></div>
+            <div class="card-body">
+                {% for category, services in public_workshop.services_by_category %}
+                <section class="mb-3"><h3 class="h6">{{ category }}</h3><ul class="list-group list-group-flush">
+                    {% for service in services %}<li class="list-group-item px-0">
+                        <h4 class="h6 mb-1">{{ service.name }}</h4>
+                        {% if service.description %}<p class="small mb-1">{{ service.description|linebreaksbr }}</p>{% endif %}
+                        <p class="small mb-1">{% include 'workshops/service_price.html' %}</p>
+                        <p class="small text-body-secondary mb-0">{{ service.duration_minutes }} minutes estimated</p>
+                    </li>{% endfor %}
+                </ul></section>
+                {% empty %}<p class="mb-0">No active services listed.</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

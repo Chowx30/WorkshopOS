@@ -4,7 +4,7 @@ from .service_views import (
     WorkshopServiceCreateView, WorkshopServiceDetailView, WorkshopServiceListView,
     WorkshopServiceStatusView, WorkshopServiceUpdateView,
 )
-from .views import MyWorkshopView, WorkshopDashboardView, WorkshopEditView, WorkshopHoursView
+from .views import MyWorkshopView, WorkshopDashboardView, WorkshopDiscoveryPreviewView, WorkshopEditView, WorkshopHoursView
 
 app_name = 'workshops'
 
@@ -13,6 +13,7 @@ urlpatterns = [
     path('', MyWorkshopView.as_view(), name='profile'),
     path('dashboard/', WorkshopDashboardView.as_view(), name='dashboard'),
     path('edit/', WorkshopEditView.as_view(), name='edit'),
+    path('discovery-preview/', WorkshopDiscoveryPreviewView.as_view(), name='discovery_preview'),
     path('services/', WorkshopServiceListView.as_view(), name='services'),
     path('services/add/', WorkshopServiceCreateView.as_view(), name='service_add'),
     path('services/<int:pk>/', WorkshopServiceDetailView.as_view(), name='service_detail'),

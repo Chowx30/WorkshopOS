@@ -2,8 +2,9 @@
 {% load static %}
 
 {% block title %}My Workshop | WorkshopOS{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}"><link rel="stylesheet" href="{% static 'css/workshop_services.css' %}">{% endblock %}
-{% block page_class %}workshop-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/workshops.css' %}"><link rel="stylesheet" href="{% static 'css/workshop_services.css' %}">{% include 'workshops/map_styles.html' %}{% endblock %}
+{% block extra_js %}{% if workshop_location %}{% include 'workshops/map_scripts.html' %}{% endif %}{% endblock %}
+{% block page_class %}workshop-page discovery-page{% endblock %}
 {% block page_title %}My Workshop{% endblock %}
 {% block page_subtitle %}Your workshop profile and contact details.{% endblock %}
 {% block page_actions %}
@@ -87,6 +88,23 @@
                     {% endfor %}
                 </ul>
                 {% endif %}
+            </div>
+        </section>
+    </div>
+    <div class="col-12">
+        <section class="card workspace-card" aria-labelledby="workshop-discovery-title">
+            <div class="card-header d-flex flex-wrap align-items-center">
+                <div class="me-auto"><h2 id="workshop-discovery-title">Location and discovery</h2>
+                    <p>{% if workshop.is_discoverable and workshop.is_active %}Visible in Find Workshops{% else %}Hidden from Find Workshops{% endif %}</p>
+                </div>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:edit' %}#workshop-location">Edit Location</a>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:discovery_preview' %}">Preview Saved Listing</a>
+            </div>
+            <div class="card-body">
+                {% if workshop_location %}
+                    {{ workshop_location|json_script:'workshop-map-point' }}
+                    {% include 'workshops/map_panel.html' with map_mode='static' map_label='Saved workshop location' %}
+                {% else %}<p class="mb-0">Workshop location not configured.</p>{% endif %}
             </div>
         </section>
     </div>

@@ -1,0 +1,4 @@
+{% load static %}
+{{ map_tiles|json_script:'workshop-map-tiles' }}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'js/workshop-discovery.mjs' %}" type="module"></script>
