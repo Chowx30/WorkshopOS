@@ -86,6 +86,15 @@ def save_invoice_draft(owner, job_id, *, charges, discount, revision):
     invoice = _editable_invoice(job)
     if invoice_preview(invoice)['revision'] != revision:
         raise ValidationError('The draft changed. Reload the invoice before applying edits.')
+    lines, _ = preview_draft_changes(invoice, charges, discount)
+    invoice.lines.exclude(kind=InvoiceLine.Kind.PART).delete()
+    InvoiceLine.objects.bulk_create(lines)
+    invoice.save(update_fields=['discount', 'subtotal', 'grand_total', 'updated_at'])
+    return invoice
+
+
+def preview_draft_changes(invoice, charges, discount):
+    """Validate proposed draft lines and calculate totals without writing."""
     if len(charges) > MAX_CHARGES:
         raise ValidationError(f'Add at most {MAX_CHARGES} labour and service lines.')
     lines = []
@@ -98,16 +107,13 @@ def save_invoice_draft(owner, job_id, *, charges, discount, revision):
             raise ValidationError('Enter a description and a valid labour or service charge.')
         line.full_clean(exclude=['invoice'])
         lines.append(line)
-    parts = (line for line in invoice_lines(invoice) if line.kind == InvoiceLine.Kind.PART)
+    parts = [line for line in invoice_lines(invoice) if line.kind == InvoiceLine.Kind.PART]
     subtotal = sum((line.total for line in [*lines, *parts]), ZERO)
     invoice.discount = Invoice._meta.get_field('discount').clean(discount, invoice)
     invoice.subtotal = subtotal
     invoice.grand_total = subtotal - invoice.discount
     validate_totals(invoice)
-    invoice.lines.exclude(kind=InvoiceLine.Kind.PART).delete()
-    InvoiceLine.objects.bulk_create(lines)
-    invoice.save(update_fields=['discount', 'subtotal', 'grand_total', 'updated_at'])
-    return invoice
+    return lines, parts
 
 
 def validate_totals(invoice):

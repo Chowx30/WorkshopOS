@@ -23,10 +23,28 @@ KINDS = {
     })),
     'job_card': RecordKind('job card', 'job_id', 'reference', 'get_job_card_details', frozenset({
         'search_job_cards', 'get_job_card_details', 'create_job_card', 'update_job_card', 'update_job_status',
+        'get_vehicle_active_repairs', 'get_vehicle_service_history', 'list_repairs', 'get_job_technician',
+        'get_repair_timeline', 'publish_customer_update', 'set_estimated_completion', 'assign_technician', 'get_job_parts', 'set_job_parts',
     })),
     'item': RecordKind('inventory item', 'item_id', 'part_name', 'get_inventory_item', frozenset({
         'search_inventory', 'get_inventory_item', 'get_low_stock_items', 'get_out_of_stock_items',
-        'create_inventory_item', 'update_inventory_item', 'adjust_inventory_stock',
+        'create_inventory_item', 'update_inventory_item', 'adjust_inventory_stock', 'set_part_billing_price',
+    })),
+    'vehicle': RecordKind('vehicle', 'vehicle_id', 'registration_number', 'get_vehicle_details', frozenset({
+        'search_vehicles', 'get_vehicle_details', 'register_vehicle', 'update_vehicle',
+    })),
+    'booking': RecordKind('booking', 'booking_id', 'reference', 'get_booking_details', frozenset({
+        'search_bookings', 'get_booking_details', 'accept_booking', 'reject_booking', 'cancel_booking', 'convert_booking',
+    })),
+    'technician': RecordKind('technician', 'technician_id', 'full_name', 'get_technician_details', frozenset({
+        'search_technicians', 'get_technician_details', 'create_technician', 'update_technician', 'set_technician_status',
+    })),
+    'invoice': RecordKind('invoice', 'invoice_id', 'reference', 'get_invoice_details', frozenset({
+        'search_invoices', 'get_invoice_details', 'get_job_invoice', 'create_invoice_draft', 'add_invoice_charge',
+        'correct_invoice_charge', 'set_invoice_discount', 'issue_invoice',
+    })),
+    'payment': RecordKind('payment', 'payment_id', 'invoice_reference', 'get_payment_details', frozenset({
+        'get_payment_details', 'record_invoice_payment', 'get_invoice_payments',
     })),
 }
 ACTION_KINDS = {action: entity for entity, kind in KINDS.items() for action in kind.actions}
@@ -36,6 +54,8 @@ RECENT_READS = {
     'customer': re.compile(READ_PREFIX + r'(?:that|the previous|the same) customer'),
     'job_card': re.compile(READ_PREFIX + r'(?:that|the previous|the same) job card'),
     'item': re.compile(READ_PREFIX + r'(?:that|the previous|the same) (?:inventory )?item'),
+    **{entity: re.compile(READ_PREFIX + rf'(?:that|the previous|the same) {entity}')
+       for entity in ('vehicle', 'booking', 'technician', 'invoice', 'payment')},
 }
 PHONE_FOLLOWUP = re.compile(
     r"(?:(?:what(?:'s| is)|(?:can you )?(?:tell|give|show) me|(?:can you )?find) )?"
@@ -62,35 +82,69 @@ class ContextualRecord:
 
 def remember_results(references, results):
     selected = {}
+    focus = []
     for result in results:
         action, code = result['action'], result['code']
-        entity = ACTION_KINDS.get(action)
-        if entity is None or code not in {'ok', 'ambiguous', 'not_found'}:
+        primary = ACTION_KINDS.get(action)
+        if primary is None or code not in {'ok', 'ambiguous', 'not_found'}:
             continue
-        kind = KINDS[entity]
         data = result['data']
-        records = [data[entity]] if entity in data else data.get('matches', [])
-        recent = references.setdefault(entity, {})
-        if len(records) != 1 or data.get('has_more') or code != 'ok':
-            selected[entity] = {}
-            continue
-        record = records[0]
-        record_id = record.get('id')
-        if type(record_id) is not int or not 1 <= record_id <= MAX_ID:
-            continue
-        reference = {
-            'entity': entity, 'id': record_id,
-            'display_name': str(record.get(kind.display) or kind.label)[:255],
-        }
-        selected.setdefault(entity, {})[record_id] = reference
-        if action.startswith('create_') or (recent.get('created') or {}).get('id') == record_id:
-            recent['created'] = reference
+        for entity, kind in KINDS.items():
+            if entity not in data and entity != primary:
+                continue
+            records = [data[entity]] if entity in data else data.get('matches', [])
+            recent = references.setdefault(entity, {})
+            if len(records) != 1 or (entity == primary and (data.get('has_more') or code != 'ok')):
+                selected[entity] = {}
+                continue
+            record = records[0]
+            record_id = record.get('id')
+            if type(record_id) is not int or not 1 <= record_id <= MAX_ID:
+                continue
+            reference = {'entity': entity, 'id': record_id, 'display_name': str(record.get(kind.display) or kind.label)[:255]}
+            selected.setdefault(entity, {})[record_id] = reference
+            if entity == primary and (action.startswith(('create_', 'register_')) or (recent.get('created') or {}).get('id') == record_id):
+                recent['created'] = reference
+        # The Job Card produced by conversion is the next workflow step.
+        focus.append('job_card' if action == 'convert_booking' and 'job_card' in data else primary)
 
     for entity, records in selected.items():
         references[entity]['recent'] = next(iter(records.values())) if len(records) == 1 else None
-    if selected:
-        entity = next(iter(selected))
-        references['focus'] = entity if len(selected) == 1 and references[entity]['recent'] else None
+    if focus:
+        primary = focus[-1]
+        references['focus'] = primary if len(set(focus)) == 1 and references.get(primary, {}).get('recent') else None
+
+
+def prune_references(references, workshop_id):
+    """Remove stale selectors before exposing conversation context to the model."""
+    from billing.models import Invoice, Payment
+    from bookings.queries import workshop_bookings
+    from customers.models import WorkshopCustomer
+    from inventory.models import InventoryItem
+    from job_cards.queries import workshop_jobs
+    from vehicles.queries import workshop_vehicles
+    from workshops.models import Technician
+
+    jobs = workshop_jobs(workshop_id)
+    invoices = Invoice.objects.filter(job__in=jobs)
+    queries = {
+        'customer': WorkshopCustomer.objects.filter(workshop_id=workshop_id),
+        'vehicle': workshop_vehicles(workshop_id), 'job_card': jobs,
+        'item': InventoryItem.objects.filter(workshop_id=workshop_id),
+        'booking': workshop_bookings(workshop_id), 'technician': Technician.objects.filter(workshop_id=workshop_id),
+        'invoice': invoices, 'payment': Payment.objects.filter(invoice__in=invoices, invoice__issued_at__isnull=False),
+    }
+    for entity, queryset in queries.items():
+        entries = references.get(entity, {})
+        ids = {row['id'] for row in entries.values() if row}
+        if not ids:
+            continue
+        present = set(queryset.filter(pk__in=ids).values_list('pk', flat=True))
+        for source, row in entries.items():
+            if row and row['id'] not in present:
+                entries[source] = None
+        if references.get('focus') == entity and not entries.get('recent'):
+            references['focus'] = None
 
 
 def restore_references(history):

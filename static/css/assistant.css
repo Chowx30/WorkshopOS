@@ -154,3 +154,8 @@
     .wo-ai-footer { gap: 4px; padding-inline: 12px; font-size: .8rem; }
     .wo-assistant button { min-height: 42px; }
 }
+
+.wo-ai-record { padding: .65rem; border: 1px solid #e5e8f7; border-radius: .6rem; overflow-wrap: anywhere; }
+.wo-ai-record + .wo-ai-record { margin-top: .45rem; }
+.wo-ai-record > a { display: inline-block; padding-block: .35rem; color: var(--wo-indigo, #4c44b9); }
+.wo-ai-fields dd { min-width: 0; overflow-wrap: anywhere; }

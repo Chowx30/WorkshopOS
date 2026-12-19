@@ -83,7 +83,7 @@ class GeminiAgentTests(TestCase):
     def sent_content(self, request, index=-1):
         return self.generate.call_args_list[request].kwargs['contents'][index]
 
-    def test_sdk_configuration_lazily_exposes_all_twenty_declarations(self):
+    def test_sdk_configuration_lazily_exposes_the_full_catalog_for_uncertain_commands(self):
         self.sdk.assert_not_called()
         result = self.turn()
         self.assertEqual(result['code'], 'ok')
@@ -95,7 +95,7 @@ class GeminiAgentTests(TestCase):
         self.assertFalse(self.sdk.call_args.kwargs['vertexai'])
         self.assertTrue(config.automatic_function_calling.disable)
         declarations = config.tools[0].function_declarations
-        self.assertEqual(len(declarations), 20)
+        self.assertEqual(len(declarations), len(TOOLS))
         self.assertEqual({declaration.name for declaration in declarations}, set(TOOLS))
         self.assertNotIn('confirm_tool', {declaration.name for declaration in declarations})
         schemas = {declaration.name: declaration.parameters for declaration in declarations}

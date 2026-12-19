@@ -29,6 +29,19 @@ def part_usage_total(usages):
     return sum((usage.total for usage in usages), Decimal('0.00'))
 
 
+def plan_part_quantity(item, usage, quantity):
+    if type(quantity) is not int or not 0 <= quantity <= MAX_STOCK:
+        raise ValidationError('Enter a valid parts quantity.')
+    before = usage.quantity if usage else 0
+    unit_price = usage.unit_price if usage else item.billing_unit_price
+    stock_after = item.quantity - (quantity - before)
+    if not 0 <= stock_after <= MAX_STOCK:
+        raise ValidationError('There is insufficient stock for this issue.' if quantity > before else 'The return would exceed the maximum stock quantity.')
+    if quantity and unit_price is None:
+        raise ValidationError('Set the customer billing price in inventory before issuing this part.')
+    return before, stock_after, unit_price
+
+
 @transaction.atomic
 def set_job_part_quantity(owner, job_id, *, item_id, quantity, revision, token):
     if type(quantity) is not int or not 0 <= quantity <= MAX_STOCK:
@@ -50,20 +63,15 @@ def set_job_part_quantity(owner, job_id, *, item_id, quantity, revision, token):
     latest = usage.movements.values_list('pk', flat=True).first() if usage else None
     if (latest or 0) != revision:
         raise ValidationError('Parts usage changed. Review the current quantity before submitting again.')
-    before = usage.quantity if usage else 0
+    before, remaining, unit_price = plan_part_quantity(item, usage, quantity)
     difference = quantity - before
     if not difference:
         return usage, False
-    remaining = item.quantity - difference
-    if not 0 <= remaining <= MAX_STOCK:
-        raise ValidationError('There is insufficient stock for this issue.' if difference > 0 else 'The return would exceed the maximum stock quantity.')
 
     if usage is None:
-        if item.billing_unit_price is None:
-            raise ValidationError('Set the customer billing price in inventory before issuing this part.')
         usage = JobPartUsage.objects.create(
             job=job, item=item, part_name=item.part_name, part_number=item.part_number,
-            unit_price=item.billing_unit_price, quantity=quantity, created_by=owner,
+            unit_price=unit_price, quantity=quantity, created_by=owner,
         )
     else:
         usage.quantity = quantity

@@ -61,6 +61,17 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         fields: "Proposed values", unit_price: "Unit price", status_label: "Status",
     };
     const operations = {
+        register_vehicle: "Register vehicle", update_vehicle: "Update vehicle",
+        accept_booking: "Accept booking", reject_booking: "Reject booking", cancel_booking: "Cancel booking",
+        convert_booking: "Convert booking to a Job Card", create_technician: "Create technician",
+        update_technician: "Update technician", set_technician_status: "Change technician status",
+        assign_technician: "Change technician assignment", set_estimated_completion: "Change estimated completion",
+        publish_customer_update: "Publish in-app customer update", set_job_parts: "Review the parts change",
+        set_part_billing_price: "Change customer billing price", create_invoice_draft: "Create invoice draft",
+        add_invoice_charge: "Add a draft charge", correct_invoice_charge: "Correct a draft charge",
+        set_invoice_discount: "Change invoice discount", issue_invoice: "Issue invoice",
+        record_invoice_payment: "Record payment received",
+
         create_customer: "Register customer", update_customer: "Update customer",
         create_job_card: "Create job card", update_job_card: "Update job card", update_job_status: "Change job status",
         create_inventory_item: "Add inventory item", update_inventory_item: "Update inventory item",
@@ -71,6 +82,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         const list = document.createElement("dl");
         list.className = "wo-ai-fields";
         for (const [key, value] of Object.entries(values)) {
+            if (key === "detail_url") continue;
             const name = document.createElement("dt");
             name.textContent = labels[key] || key.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
             const detail = document.createElement("dd");
@@ -81,7 +93,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
             } else if (value && typeof value === "object") {
                 detail.append(fieldList(value));
             } else {
-                detail.textContent = value == null || value === "" ? "None" : String(value);
+                detail.textContent = value == null || value === "" ? "None" : typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
             }
             list.append(name, detail);
         }
@@ -108,7 +120,18 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
                     title.textContent = section.label;
                     results.append(title);
                 }
-                for (const row of section.rows) results.append(fieldList(row));
+                for (const row of section.rows) {
+                    const card = document.createElement("div");
+                    card.className = "wo-ai-record";
+                    card.append(fieldList(row));
+                    if (typeof row.detail_url === "string" && /^\/(?:customers|vehicles|job-cards|inventory|workshops|invoices)\//.test(row.detail_url)) {
+                        const link = document.createElement("a");
+                        link.href = row.detail_url;
+                        link.textContent = "Open record";
+                        card.append(link);
+                    }
+                    results.append(card);
+                }
                 if (section.has_more) results.append(document.createTextNode("More records match this search."));
                 bubble.append(results);
             }
@@ -117,7 +140,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         if (!feed.firstChild) {
             const intro = document.createElement("p");
             intro.className = "wo-ai-bubble";
-            intro.textContent = "Ask for a customer count, the status of a job, or parts that are low in stock.";
+            intro.textContent = "Ask about appointments, repair progress, parts, invoices, or today’s workshop summary.";
             feed.append(intro);
         }
         const latest = feed.lastElementChild;

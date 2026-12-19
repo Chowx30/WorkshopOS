@@ -14,7 +14,7 @@ from customers.models import WorkshopCustomer
 from workshops.models import Workshop
 
 from .models import ToolConfirmation
-from .tools import TOOLS, confirm_tool, execute_tool
+from .tools import LEGACY_TOOLS, confirm_tool, execute_tool
 
 
 class CustomerToolTests(TestCase):
@@ -48,8 +48,8 @@ class CustomerToolTests(TestCase):
             confirmation['operation'] if operation is None else operation, approved=approved,
         )
 
-    def test_only_requested_tools_are_registered(self):
-        self.assertEqual(set(TOOLS), {
+    def test_legacy_tools_are_preserved_and_dangerous_actions_are_unavailable(self):
+        self.assertEqual(set(LEGACY_TOOLS), {
             'search_customers', 'get_customer_details', 'count_customers', 'create_customer', 'update_customer',
             'search_vehicles', 'search_job_cards', 'get_job_card_details', 'count_job_cards',
             'create_job_card', 'update_job_card', 'update_job_status',

@@ -2,40 +2,12 @@ import re
 
 from google.genai import types
 
-from customers.models import WorkshopCustomer
 from inventory.queries import STOCK_FILTERS
 from job_cards.models import JobCard
 
-from .input_schema import MAX_MATCHES, QUERY, RECORD_ID, object_schema
+from .input_schema import MAX_MATCHES
 from .tools import TOOLS
 
-
-CUSTOMER_SELECTOR = {'customer_id': RECORD_ID, 'query': QUERY}
-CUSTOMER_FIELDS = {
-    'full_name': {'type': 'string', 'maxLength': 255},
-    'phone': {'type': 'string', 'maxLength': 32},
-    'email': {'type': 'string', 'maxLength': 254},
-    'address': {'type': 'string'},
-    'city': {'type': 'string', 'maxLength': 100},
-    # Gemini rejects empty strings in enums. Django still validates the choices and accepts blank.
-    'preferred_contact_method': {
-        'type': 'string',
-        'description': (
-            f'Use one of {", ".join(WorkshopCustomer.ContactMethod.values)} '
-            'or an empty string to clear the preference.'
-        ),
-    },
-    'notes': {'type': 'string'},
-}
-CUSTOMER_PARAMETERS = {
-    'search_customers': object_schema(CUSTOMER_SELECTOR),
-    'get_customer_details': object_schema(CUSTOMER_SELECTOR),
-    'count_customers': object_schema({}),
-    'create_customer': object_schema(CUSTOMER_FIELDS, required=('full_name', 'phone')),
-    'update_customer': object_schema({
-        **CUSTOMER_SELECTOR, 'changes': object_schema(CUSTOMER_FIELDS, minProperties=1),
-    }, required=('changes',)),
-}
 
 DESCRIPTIONS = {
     'search_customers': 'Find customers by customer ID or a name, phone, or email query. Supply one selector.',
@@ -78,10 +50,13 @@ def _gemini_schema(schema):
     return types.Schema(type=field_type.upper(), nullable=True if nullable else None, **fields)
 
 
-def declarations():
-    for name, tool in TOOLS.items():
-        schema = tool.parameters if tool.parameters is not None else CUSTOMER_PARAMETERS[name]
-        description = DESCRIPTIONS[name]
+def declarations(names=None):
+    for name in TOOLS if names is None else names:
+        tool = TOOLS[name]
+        schema = tool.parameters
+        if name == 'convert_booking':
+            schema = {**schema, 'properties': {key: schema['properties'][key] for key in ('booking_id', 'query')}}
+        description = tool.description or DESCRIPTIONS[name]
         if tool.apply is not None:
             description += ' This only prepares a preview for explicit user approval.'
         yield types.FunctionDeclaration(
@@ -92,13 +67,17 @@ def declarations():
 
 NUMBER_FIELDS = frozenset({
     'id', 'count', 'total', 'active', 'total_items', 'total_units', 'year',
+    'active_jobs', 'experience_years', 'job_id', 'invoice_id', 'item_id', 'line_id',
+    'active_repairs', 'completed_repairs', 'unassigned_jobs', 'overdue_repairs', 'pending_appointments',
+    'accepted_appointments', 'registered_customers', 'registered_vehicles', 'parts_issued', 'parts_returned',
+    'accepted', 'converted', 'cancelled', 'rejected', 'stock_after', 'issued_before', 'issued_after',
     'quantity', 'reorder_level', 'target_stock', 'current_stock', 'proposed_stock', 'adjustment_quantity',
     *JobCard.Status.values, *STOCK_FILTERS,
 })
-OBJECT_FIELDS = frozenset({'customer', 'vehicle', 'job_card', 'item', 'counts', 'adjustment', 'existing_item'})
-LIST_FIELDS = frozenset({'matches', 'possible_duplicates'})
+OBJECT_FIELDS = frozenset({'customer', 'vehicle', 'job_card', 'item', 'counts', 'adjustment', 'existing_item', 'booking', 'technician', 'invoice', 'payment', 'summary'})
+LIST_FIELDS = frozenset({'matches', 'possible_duplicates', 'workloads', 'payment_methods'})
 ENUM_FIELDS = {
-    'status': JobCard.Status.values,
+    'status': (*JobCard.Status.values, 'accepted', 'rejected', 'cancelled', 'converted'),
     'stock_status_code': STOCK_FILTERS,
     'resulting_stock_status_code': STOCK_FILTERS,
     'direction': ('increase', 'decrease'),
@@ -120,9 +99,7 @@ def _provider_data(data):
         elif isinstance(value, str):
             if key in ENUM_FIELDS and value in ENUM_FIELDS[key]:
                 projected[key] = value
-            elif key == 'reference' and re.fullmatch(r'JC-[0-9]{1,19}', value):
-                projected[key] = value
-            elif key == 'unit_price' and re.fullmatch(r'[0-9]{1,12}\.[0-9]{2}', value):
+            elif key == 'reference' and re.fullmatch(r'(?:JC|INV)-[0-9]{1,19}|BK-[A-F0-9]{16}', value):
                 projected[key] = value
     return projected
 
@@ -130,7 +107,7 @@ def _provider_data(data):
 def provider_result(result):
     """Project trusted tool results to typed, non-personal data for Gemini."""
     tool = TOOLS.get(result['action'])
-    schema = (tool.parameters if tool else None) or CUSTOMER_PARAMETERS.get(result['action'], {})
+    schema = tool.parameters if tool else {}
     properties = schema.get('properties', {})
     changes = properties.get('changes', {}).get('properties', {})
     fields = {'arguments', *properties, *changes, *(f'changes.{key}' for key in changes)}

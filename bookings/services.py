@@ -29,7 +29,7 @@ def appointment_in_dhaka(date, time):
 
 
 def _validate_appointment(workshop, appointment, minutes, now):
-    if timezone.is_naive(appointment) or appointment <= now:
+    if timezone.is_naive(appointment) or (now is not None and appointment <= now):
         raise ValidationError('Choose an appointment in the future.')
     schedule = {row.day_of_week: row for row in workshop.operating_hours.select_for_update(no_key=True)}
     if schedule.keys() != set(WEEKDAYS):
@@ -103,18 +103,22 @@ def lock_owner_booking(owner, booking_id):
     )
 
 
+def validate_booked_service(booking, *, allow_elapsed=False):
+    workshop = Workshop.objects.select_for_update(no_key=True).get(pk=booking.workshop_id)
+    if not workshop.is_active:
+        raise ValidationError('This workshop is inactive.')
+    service = _lock_service(workshop, booking.service_id)
+    if service.duration_minutes != booking.duration_minutes:
+        raise ValidationError('The service duration changed. Review the booking before continuing.')
+    _validate_appointment(workshop, booking.appointment_at, booking.duration_minutes, None if allow_elapsed else timezone.now())
+
+
 @transaction.atomic
 def decide_booking(owner, booking_id, target, reason=''):
     booking = lock_owner_booking(owner, booking_id)
     require_transition(booking, target)
     if target == Status.ACCEPTED:
-        workshop = Workshop.objects.select_for_update(no_key=True).get(pk=booking.workshop_id)
-        if not workshop.is_active:
-            raise ValidationError('This workshop is inactive. Reactivate it before accepting appointments.')
-        service = _lock_service(workshop, booking.service_id)
-        if service.duration_minutes != booking.duration_minutes:
-            raise ValidationError('The service duration changed. Reject this request so the customer can pick a new time.')
-        _validate_appointment(workshop, booking.appointment_at, booking.duration_minutes, timezone.now())
+        validate_booked_service(booking)
     elif target == Status.REJECTED:
         booking.rejection_reason = reason.strip()
         if not booking.rejection_reason:
