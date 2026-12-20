@@ -1,19 +1,28 @@
+from uuid import uuid4
+
 from django.contrib import messages
-from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
+from billing.models import Invoice
+from bookings.models import ServiceBooking
 from customers.models import WorkshopCustomer
+from inventory.models import InventoryItem
+from inventory.queries import inventory_search
 from vehicles.access import WorkshopAdminMixin
 from vehicles.models import Vehicle
 
-from .forms import JobCardCreateForm, JobCardEditForm, JobFilterForm, JobStatusForm
-from .models import JobCard
+from .forms import JobCardCreateForm, JobCardEditForm, JobFilterForm, JobStatusForm, PartQuantityForm, ProgressUpdateForm
+from .models import JobCard, JobStockMovement
+from .operations import add_customer_progress, part_usage_total, set_job_part_quantity
 from .queries import filter_jobs, job_summary, lock_job_rows, workshop_jobs
 
 
@@ -23,7 +32,7 @@ class JobAccessMixin(WorkshopAdminMixin):
     missing_workshop_template = 'job_cards/workshop_not_configured.html'
 
     def get_queryset(self):
-        return workshop_jobs(self.workshop).select_related('customer', 'vehicle')
+        return workshop_jobs(self.workshop).select_related('customer', 'vehicle', 'technician')
 
 
 class JobCardListView(JobAccessMixin, ListView):
@@ -35,7 +44,7 @@ class JobCardListView(JobAccessMixin, ListView):
     def get_queryset(self):
         queryset = super().get_queryset()
         self.summary = job_summary(queryset)
-        self.filter_form = JobFilterForm(self.request.GET)
+        self.filter_form = JobFilterForm(self.request.GET, workshop=self.workshop)
         return filter_jobs(queryset, self.filter_form.cleaned_data) if self.filter_form.is_valid() else queryset.none()
 
     def get_context_data(self, **kwargs):
@@ -45,17 +54,49 @@ class JobCardListView(JobAccessMixin, ListView):
         return context
 
 
-def detail_context(job, request, status_form=None):
+def detail_context(job, request, status_form=None, *, selected=None):
     tabs = [('overview', 'Overview'), ('diagnosis', 'Diagnosis'), ('repairs', 'Repairs'), ('parts', 'Parts'), ('quotation', 'Quotation'), ('timeline', 'Timeline'), ('invoice', 'Invoice')]
-    selected = request.GET.get('tab', 'overview')
+    selected = selected or request.GET.get('tab', 'overview')
     if selected not in dict(tabs):
         selected = 'overview'
-    return {
+    context = {
         'job': job, 'job_cards_navigation': True, 'tabs': tabs, 'active_tab': selected,
         'status_form': status_form if status_form is not None else JobStatusForm(instance=job),
         # Highlight the current supported status without inventing a transition history.
         'job_stages': JobCard.Status.choices,
+        'requested_booking': ServiceBooking.objects.filter(job_card=job, workshop_id=job.workshop_id).first(),
     }
+    if selected == 'quotation':
+        context['job_quotes'] = job.quotations.order_by('-revision')[:5]
+    if selected in ('parts', 'invoice', 'quotation'):
+        context['invoice'] = Invoice.objects.filter(job=job).first()
+    if selected == 'parts':
+        usages = list(job.part_usages.filter(item__workshop_id=job.workshop_id).select_related('item').annotate(
+            revision=Subquery(JobStockMovement.objects.filter(usage_id=OuterRef('pk')).values('pk')[:1]),
+        ))
+        query = request.GET.get('parts_q', '').strip()[:120]
+        inventory = InventoryItem.objects.filter(workshop_id=job.workshop_id).exclude(pk__in=[usage.item_id for usage in usages])
+        if query:
+            inventory = inventory.filter(inventory_search(query))
+        inventory_page = Paginator(inventory, 8).get_page(request.GET.get('stock_page'))
+        for usage in usages:
+            usage.token, usage.return_token = uuid4(), uuid4()
+        for item in inventory_page:
+            item.token = uuid4()
+        context.update(
+            part_usages=usages, parts_total=part_usage_total(usages), parts_query=query,
+            inventory_page=inventory_page,
+            job_movements=JobStockMovement.objects.filter(
+                usage__job=job, usage__item__workshop_id=job.workshop_id,
+            ).select_related('usage', 'actor')[:10],
+        )
+    if selected == 'timeline':
+        context.update(
+            timeline_page=Paginator(job.timeline_events.all(), 20).get_page(request.GET.get('page')),
+            progress_form=ProgressUpdateForm(),
+        )
+    return context
+
 
 
 class JobCardDetailView(JobAccessMixin, DetailView):
@@ -68,13 +109,26 @@ class JobCardDetailView(JobAccessMixin, DetailView):
         return context
 
 
-class JobFormMixin(SuccessMessageMixin):
+class JobFormMixin:
     template_name = 'job_cards/job_form.html'
     http_method_names = ['get', 'post', 'head', 'options']
 
     def form_invalid(self, form):
         messages.error(self.request, 'Please correct the errors below.')
         return super().form_invalid(form)
+
+    def form_valid(self, form):
+        try:
+            self.object = form.save(actor=self.request.user)
+        except ValidationError as error:
+            if hasattr(error, 'error_dict') and set(error.error_dict) <= form.fields.keys():
+                for field, errors in error.error_dict.items():
+                    form.add_error(field, errors)
+            else:
+                form.add_error(None, error.messages)
+            return self.form_invalid(form)
+        messages.success(self.request, self.success_message)
+        return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse('job_cards:detail', kwargs={'pk': self.object.pk})
@@ -141,3 +195,42 @@ class JobStatusUpdateView(JobUpdateView):
     def form_invalid(self, form):
         messages.error(self.request, 'Select a valid job status.')
         return render(self.request, 'job_cards/job_detail.html', detail_context(self.object, self.request, form), status=400)
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class JobOperationView(JobAccessMixin, View):
+    http_method_names = ['post', 'options']
+    tab = None
+    form_class = None
+
+    def post(self, request, pk):
+        job = get_object_or_404(self.get_queryset(), pk=pk)
+        form = self.form_class(request.POST)
+        if form.is_valid():
+            try:
+                self.perform(request.user, job.pk, **form.cleaned_data)
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(request, self.success_message)
+                return redirect(f"{reverse('job_cards:detail', args=[job.pk])}?tab={self.tab}")
+        # Rebuild the selected tab without trusting a submitted tab or redirect target.
+        context = detail_context(job, request, selected=self.tab)
+        context[self.context_form_name] = form
+        return render(request, 'job_cards/job_detail.html', context, status=400)
+
+
+class JobPartUpdateView(JobOperationView):
+    tab = 'parts'
+    form_class = PartQuantityForm
+    context_form_name = 'part_form'
+    perform = staticmethod(set_job_part_quantity)
+    success_message = 'Part quantity saved.'
+
+
+class ProgressUpdateView(JobOperationView):
+    tab = 'timeline'
+    form_class = ProgressUpdateForm
+    context_form_name = 'progress_form'
+    perform = staticmethod(add_customer_progress)
+    success_message = 'Customer-visible update published.'

@@ -1,4 +1,4 @@
-<div class="wo-assistant" data-assistant
+<div class="wo-assistant" data-assistant data-default-mode="{{ assistant_default_mode|default:'text' }}"{% if assistant_speech_configured %} data-speech-configured{% endif %}
      data-chat="{% url 'assistant:chat' %}" data-transcribe="{% url 'assistant:transcribe' %}"
      data-confirm="{% url 'assistant:confirm' %}" data-cancel="{% url 'assistant:cancel' %}"
      data-reset="{% url 'assistant:reset' %}" data-logout="{% url 'accounts:logout' %}">
@@ -10,15 +10,15 @@
         <header class="wo-ai-header">
             <div>
                 <h2 id="wo-ai-title">WorkshopOS AI</h2>
-                <p>Customers, job cards, and inventory</p>
+                <p>Bookings, repairs, parts, and billing</p>
             </div>
             <button type="button" data-close class="wo-ai-icon-button" aria-label="Minimize assistant">
                 <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
             </button>
         </header>
-        <p class="wo-ai-privacy" id="wo-ai-privacy">Use fictional data only. Gemini processes the messages and recordings you send.</p>
+        <p class="wo-ai-privacy" id="wo-ai-privacy">Use fictional data only. Gemini processes messages and recordings. Enter payment references in text or on the invoice.</p>
         <div class="wo-ai-modes">
-            <span data-mode-name>Text mode</span>
+            <span data-mode-name>{% if assistant_default_mode == 'voice' %}Voice ready{% else %}Text mode{% endif %}</span>
             <button type="button" data-start-voice class="wo-ai-primary">Start Voice Mode</button>
             <button type="button" data-resume-voice class="wo-ai-primary" hidden>Resume Voice Mode</button>
             <button type="button" data-text-mode hidden>Text Mode</button>
@@ -55,7 +55,7 @@
         </form>
         <p class="wo-ai-status" data-status role="status"></p>
         <footer class="wo-ai-footer">
-            <label><input type="checkbox" data-voice> Speak replies</label>
+            <label><input type="checkbox" data-voice{% if assistant_spoken_replies %} checked{% endif %}> Speak replies</label>
             <button type="button" data-stop-speech>Stop speaking</button>
             <button type="button" data-reset>Reset chat</button>
         </footer>

@@ -1,0 +1,19 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}Link a Workshop | WorkshopOS{% endblock %}
+{% block page_title %}Link a Workshop{% endblock %}
+{% block page_subtitle %}Connect your existing workshop record to your Car Owner account.{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>Enter your linking code</h2><p>Use the one-time code supplied by your workshop.</p></div>
+    <div class="card-body">
+        {% if rate_limited %}<p class="alert alert-warning" role="alert">Too many linking attempts. Wait a few minutes and try again.</p>{% endif %}
+        <form method="post" action="{% url 'customer_portal:link' %}">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <button class="btn btn-primary mt-4" type="submit">Review Workshop</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

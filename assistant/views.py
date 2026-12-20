@@ -5,12 +5,13 @@ from functools import partial, wraps
 from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.http import JsonResponse
-from django.views.csrf import csrf_failure as django_csrf_failure
+from operations.views import error_page
 
 from .agent import MAX_COMMAND_CHARS, SESSION_KEY, authorized_workshop, resolve_pending, run_turn
 from .gemini_client import GeminiError
 from .presentation import assistant_message, committed_data, spoken_message
 from .results import ToolError
+from .routing import PAYMENT_REFERENCE
 from .transcription import MAX_AUDIO_BYTES, transcribe, validate_audio
 from .web_state import add_messages, conversation_for, conversation_lease, gate_request, public_state, save_conversation
 
@@ -20,9 +21,9 @@ HTTP_STATUS = {
     'forbidden': 403, 'ai_not_enabled': 403, 'workshop_not_configured': 403, 'scope_changed': 403,
     'session_expired': 401, 'conversation_busy': 409, 'stale_preview': 409, 'stale_turn': 409, 'no_pending_action': 409,
     'confirmation_expired': 409, 'confirmation_used': 409, 'stale_confirmation': 409,
-    'ambiguous': 409, 'not_found': 404, 'request_limit': 422, 'tool_limit': 422, 'tool_loop': 422,
+    'ambiguous': 409, 'selection_required': 409, 'billing_price_required': 409, 'not_found': 404, 'request_limit': 422, 'tool_limit': 422, 'tool_loop': 422,
     'body_too_large': 413, 'unsupported_media': 415, 'method_not_allowed': 405,
-    'rate_limited': 429, 'quota_exhausted': 429, 'web_rate_limited': 429,
+    'rate_limited': 429, 'quota_exhausted': 429, 'web_rate_limited': 429, 'web_daily_limit': 429,
     'database_error': 503, 'transaction_required': 503, 'missing_api_key': 503, 'invalid_api_key': 503, 'unsupported_model': 503,
     'network_error': 502, 'api_error': 502, 'timeout': 504,
 }
@@ -73,7 +74,7 @@ class AssistantRequestLimits:
 def csrf_failure(request, reason=''):
     if _assistant_route(request):
         return _json('csrf_failed', 'Refresh the page before using Ask AI again.', status=403)
-    return django_csrf_failure(request, reason=reason)
+    return error_page(403, 'Refresh the page and try again.')
 
 
 def assistant_endpoint(view):
@@ -145,7 +146,8 @@ def chat(request, workshop):
         if reply['code'] == 'session_expired':
             raise ToolError('session_expired', reply['message'])
         message = assistant_message(reply)
-        add_messages(conversation, {'role': 'user', 'text': command}, message)
+        shown = command if not PAYMENT_REFERENCE.search(command) else 'Payment command with a private reference.'
+        add_messages(conversation, {'role': 'user', 'text': shown}, message)
         save_conversation(conversation, leased)
         return _json(reply['code'], message['text'], state=public_state(conversation), speech=spoken_message(reply, message))
 

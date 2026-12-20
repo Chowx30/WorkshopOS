@@ -17,7 +17,7 @@ class ConfiguredWorkshopMixin:
             # The role guard runs before any workshop or record lookup.
             self.workshop = request.user.workshop
         except Workshop.DoesNotExist:
-            return render(request, self.missing_workshop_template, {'job_cards_navigation': True}, status=404 if 'pk' in kwargs else 200)
+            return render(request, self.missing_workshop_template, self.extra_context, status=404 if 'pk' in kwargs else 200)
         return super().dispatch(request, *args, **kwargs)
 
 

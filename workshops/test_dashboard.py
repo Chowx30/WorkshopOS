@@ -226,7 +226,8 @@ class WorkshopDashboardTests(TestCase):
     def test_sidebar_and_quick_actions_link_to_working_pages(self):
         response = self.client.get(self.url)
         self.assertContains(response, f'href="{self.url}" aria-current="page"')
-        for name in ('workshops:profile', 'customers:list', 'job_cards:list', 'inventory:list',
+        self.assertContains(response, f'<a class="dashboard-metric-label stretched-link" href="{reverse("vehicles:list")}">Registered vehicles</a>', html=True)
+        for name in ('workshops:profile', 'customers:list', 'job_cards:list', 'inventory:list', 'vehicles:list',
                      'customers:add', 'vehicles:add', 'job_cards:add', 'inventory:add'):
             with self.subTest(name=name):
                 url = reverse(name)
@@ -256,7 +257,8 @@ class WorkshopDashboardTests(TestCase):
         with CaptureQueriesContext(connection) as expanded:
             response = self.client.get(self.url)
         self.assertEqual(len(initial), len(expanded))
-        self.assertLessEqual(len(expanded), 10)
+        # Booking counts and today's bounded appointment list add two queries.
+        self.assertLessEqual(len(expanded), 20)
         for name in ('recent_jobs', 'recent_customers', 'inventory_alerts'):
             self.assertEqual(len(response.context[name]), 5)
 

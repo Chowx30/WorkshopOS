@@ -1,0 +1,28 @@
+{% extends 'workshops/service_base.html' %}
+
+{% block title %}{{ service.name }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ service.name }}{% endblock %}
+{% block page_subtitle %}{{ service.get_category_display }}{% endblock %}
+{% block page_actions %}
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'workshops:services' %}">Back to Services</a>
+    <a class="btn btn-primary" href="{% url 'workshops:service_edit' service.pk %}">Edit Service</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="service-details-title">
+    <div class="card-header d-flex flex-wrap align-items-center">
+        <h2 id="service-details-title" class="me-auto">Service details</h2>
+        <span class="workshop-status{% if not service.is_active %} workshop-status-inactive{% endif %}">{% if service.is_active %}Active{% else %}Inactive{% endif %}</span>
+        {% include 'workshops/service_status_button.html' %}
+    </div>
+    <div class="card-body">
+        <dl class="workshop-details mb-0">
+            <dt>Pricing</dt><dd>{% include 'workshops/service_price.html' %}</dd>
+            <dt>Estimated duration</dt><dd>{{ service.duration_minutes }} minutes</dd>
+            <dt>Description</dt><dd>{{ service.description|default:'No description added.'|linebreaksbr }}</dd>
+        </dl>
+    </div>
+</section>
+{% endblock %}

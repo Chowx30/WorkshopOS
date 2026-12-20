@@ -31,6 +31,8 @@ def _field_error(value, schema):
     types = (field_type,) if isinstance(field_type, str) else field_type
     if value is None and 'null' in types:
         return None
+    if 'boolean' in types:
+        return None if type(value) is bool else 'Select true or false.'
     if 'integer' in types:
         if type(value) is not int or not schema['minimum'] <= value <= schema['maximum']:
             return f'Enter a whole number from {schema["minimum"]} to {schema["maximum"]}.'

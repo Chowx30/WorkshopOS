@@ -1,0 +1,7 @@
+{% if service.pricing_type == 'inspection' %}
+    Price on inspection{% if service.base_price is not None %}<span class="d-block text-body-secondary">Base price BDT {{ service.base_price|floatformat:'2g' }}</span>{% endif %}
+{% elif service.pricing_type == 'starting_from' %}
+    Starting from BDT {{ service.base_price|floatformat:'2g' }}
+{% else %}
+    BDT {{ service.base_price|floatformat:'2g' }} <span class="d-block text-body-secondary">Fixed price</span>
+{% endif %}

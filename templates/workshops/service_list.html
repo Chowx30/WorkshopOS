@@ -1,0 +1,81 @@
+{% extends 'workshops/service_base.html' %}
+{% load static %}
+
+{% block title %}Services | WorkshopOS{% endblock %}
+{% block page_title %}Services{% endblock %}
+{% block page_subtitle %}Manage your workshop’s service catalog, prices, and estimated durations.{% endblock %}
+{% block page_actions %}
+    {% static 'icons/workshopos.svg' as icons %}
+    <a class="btn btn-primary" href="{% url 'workshops:service_add' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ icons }}#wrench"></use></svg>Add Service</a>
+{% endblock %}
+
+{% block content %}
+<dl class="row row-cols-3 g-2 g-md-3 mb-3" aria-label="Service catalog totals">
+    <div class="col"><div class="card workspace-card p-2 p-sm-3 h-100"><dt class="service-summary-title">Total services</dt><dd class="service-summary-count mb-0">{{ summary.total }}</dd></div></div>
+    <div class="col"><div class="card workspace-card p-2 p-sm-3 h-100"><dt class="service-summary-title">Active services</dt><dd class="service-summary-count mb-0">{{ summary.active }}</dd></div></div>
+    <div class="col"><div class="card workspace-card p-2 p-sm-3 h-100"><dt class="service-summary-title">Inactive services</dt><dd class="service-summary-count mb-0">{{ summary.inactive }}</dd></div></div>
+</dl>
+
+<form method="get" action="{% url 'workshops:services' %}" class="card workspace-card mb-3" role="search" aria-label="Service filters">
+    <div class="card-body pt-3">
+        <div class="row g-3 align-items-end">
+            {% for field in filter_form %}
+            <div class="col-12 {% if field.name == 'q' %}col-lg{% else %}col-sm-6 col-lg-3{% endif %}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div id="{{ field.auto_id }}_error" class="invalid-feedback d-block">{{ field.errors|join:' ' }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="col-auto d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">Apply</button>
+                <a class="btn btn-outline-secondary" href="{% url 'workshops:services' %}">Reset</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="card workspace-card" aria-labelledby="service-directory-title">
+    <div class="card-header"><h2 id="service-directory-title">Service catalog</h2></div>
+    {% if services %}
+    <div class="table-responsive" role="region" aria-label="Workshop service records" tabindex="0">
+        <table class="table customer-table service-directory-table align-middle mb-0">
+            <thead><tr><th scope="col">Service</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col">Duration</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                {% for service in services %}
+                <tr>
+                    <th scope="row">{{ service.name }}</th>
+                    <td>{{ service.get_category_display }}</td>
+                    <td>{% include 'workshops/service_price.html' %}</td>
+                    <td class="text-nowrap">{{ service.duration_minutes }} min</td>
+                    <td><span class="workshop-status{% if not service.is_active %} workshop-status-inactive{% endif %}">{% if service.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                    <td><div class="d-flex flex-wrap gap-1">
+                        <a class="btn btn-outline-secondary" href="{% url 'workshops:service_detail' service.pk %}" aria-label="View {{ service.name }}">View</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'workshops:service_edit' service.pk %}" aria-label="Edit {{ service.name }}">Edit</a>
+                        {% include 'workshops/service_status_button.html' %}
+                    </div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="customer-pagination d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} services</span>
+        {% if is_paginated %}
+        <nav aria-label="Service catalog pages">
+            <ul class="pagination flex-wrap mb-0">
+                {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}" rel="prev">Previous</a></li>{% endif %}
+                <li class="page-item active"><span class="page-link" aria-current="page">{{ page_obj.number }} of {{ paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}" rel="next">Next</a></li>{% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="card-body pt-0">
+        <p class="customer-records-empty mb-0">
+            {% if filter_form.errors %}Correct the filters to search again.{% elif not summary.total %}No services added yet.{% else %}No services match these filters.{% endif %}
+        </p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -328,7 +328,8 @@ class CustomerDashboardTests(TestCase):
         with CaptureQueriesContext(connection) as expanded:
             response = self.client.get(self.url)
         self.assertEqual(len(initial), len(expanded))
-        self.assertLessEqual(len(expanded), 12)
+        # Personal garage and linked workshop pages each add a count and a bounded fetch.
+        self.assertLessEqual(len(expanded), 22)
         self.assertEqual(len(response.context['vehicle_page']), 6)
         self.assertEqual(len(response.context['active_page']), 4)
         self.assertEqual(len(response.context['recent_activity']), 5)

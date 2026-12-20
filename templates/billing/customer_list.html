@@ -1,0 +1,5 @@
+{% extends 'billing/base.html' %}
+{% block title %}My Invoices | WorkshopOS{% endblock %}
+{% block page_title %}My Invoices{% endblock %}
+{% block page_subtitle %}Issued invoices for your linked repairs.{% endblock %}
+{% block content %}{% include 'billing/invoice_rows.html' %}{% endblock %}

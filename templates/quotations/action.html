@@ -1,0 +1,12 @@
+{% extends 'billing/base.html' %}
+{% block title %}{{ title }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Review {{ quote.reference }} before continuing.{% endblock %}
+{% block content %}
+{% include 'quotations/document.html' %}
+<form method="post" class="card workspace-card p-3">
+    {% csrf_token %}
+    {% include 'job_cards/fields.html' %}
+    <div class="d-flex gap-2 flex-wrap mt-3"><button class="btn btn-primary">Confirm {{ title|lower }}</button><a href="{% url 'quotations:detail' quote.pk %}" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+{% endblock %}

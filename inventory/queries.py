@@ -45,10 +45,17 @@ def filter_inventory(queryset, filters):
 
 def inventory_summary(queryset):
     summary = {'total_items': 0, 'low_stock': 0, 'total_value': Decimal('0.00')}
-    # Stream only three columns and calculate with Decimal on both PostgreSQL and SQLite.
-    for quantity, reorder_level, unit_price in queryset.order_by().values_list('quantity', 'reorder_level', 'unit_price').iterator():
+    stock_counts = {'in_stock': 0, 'out_of_stock': 0, 'recently_added': 0}
+    cutoff = timezone.now() - timedelta(days=7)
+    # Use one inventory snapshot and calculate with Decimal on both database engines.
+    for quantity, reorder_level, unit_price, created_at in queryset.order_by().values_list(
+        'quantity', 'reorder_level', 'unit_price', 'created_at',
+    ).iterator():
         summary['total_items'] += 1
         summary['low_stock'] += int(0 < quantity <= reorder_level)
         summary['total_value'] += Decimal(quantity) * unit_price
+        stock_counts['in_stock'] += int(quantity > reorder_level)
+        stock_counts['out_of_stock'] += int(quantity == 0)
+        stock_counts['recently_added'] += int(created_at >= cutoff)
     summary['total_value'] = summary['total_value'].quantize(Decimal('0.01'))
-    return summary
+    return summary, stock_counts

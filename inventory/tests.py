@@ -199,7 +199,31 @@ class InventoryPageTests(TestCase):
 
     def post_item(self, url=None, **overrides):
         self.client.get(reverse('accounts:login'))
+        if url == self.edit_url and 'revision' not in overrides:
+            page = self.client.get(url)
+            if page.context and page.context.get('form'):
+                overrides['revision'] = page.context['form'].initial['revision']
         return self.client.post(url or self.add_url, {**self.data, 'csrfmiddlewaretoken': self.token(), **overrides})
+
+    def test_stale_inventory_form_preserves_changes_to_other_fields_and_conflicts_on_same_field(self):
+        page = self.client.get(self.edit_url)
+        revision = page.context['form'].initial['revision']
+        original = {name: page.context['form'][name].value() or '' for name in self.data}
+        self.item.billing_unit_price = Decimal('48.50')
+        self.item.unit_price = Decimal('55.25')
+        self.item.save(update_fields=['billing_unit_price', 'unit_price'])
+        unchanged = {**original, 'quantity': self.item.quantity, 'part_name': 'Updated filter', 'billing_unit_price': ''}
+        response = self.client.post(self.edit_url, {
+            **unchanged, 'unit_price': '60.00', 'revision': revision, 'csrfmiddlewaretoken': self.token(),
+        })
+        self.assertContains(response, 'This field changed since you opened this item.')
+        response = self.client.post(self.edit_url, {
+            **unchanged, 'revision': revision, 'csrfmiddlewaretoken': self.token(),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.item.refresh_from_db()
+        self.assertEqual((self.item.part_name, self.item.unit_price, self.item.billing_unit_price),
+                         ('Updated filter', Decimal('55.25'), Decimal('48.50')))
 
     def test_routes_resolve_to_the_expected_views(self):
         for url, expected, view in (
@@ -266,9 +290,9 @@ class InventoryPageTests(TestCase):
 
         self.assertContains(response, 'Your inventory is empty')
         self.assertEqual(response.context['summary'], {'total_items': 0, 'low_stock': 0, 'total_value': Decimal('0.00')})
-        self.assertContains(response, 'Not available yet')
-        self.assertContains(response, 'type="button" disabled title="Not available yet">Fast Moving')
-        self.assertContains(response, 'type="button" disabled title="Not available yet">Slow Moving')
+        for placeholder in ('Active Suppliers', 'Fast Moving', 'Slow Moving'):
+            self.assertNotContains(response, placeholder)
+        self.assertContains(response, 'Recently Added')
 
     def test_target_stock_is_shown_only_when_configured_including_zero(self):
         InventoryItem.objects.filter(pk=self.item.pk).update(target_stock=0)
@@ -278,7 +302,7 @@ class InventoryPageTests(TestCase):
         self.assertNotContains(response, 'Target: None')
 
     def test_form_has_only_editable_fields_and_csrf(self):
-        self.assertEqual(tuple(InventoryItemForm().fields), tuple(self.data))
+        self.assertEqual(set(InventoryItemForm().fields), {*self.data, 'billing_unit_price'})
         for url in (self.add_url, self.edit_url):
             response = self.client.get(url)
             self.assertContains(response, 'name="csrfmiddlewaretoken"')

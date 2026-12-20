@@ -8,11 +8,17 @@ from django.db.utils import ConnectionHandler
 from django.test.runner import DiscoverRunner
 
 from assistant.models import AssistantConversation, GeminiWebQuota, ToolConfirmation
-from customers.models import WorkshopCustomer
+from billing.models import Invoice, InvoiceLine, Payment
+from bookings.models import ServiceBooking
+from customers.models import AccountLinkQuota, WorkshopCustomer, WorkshopCustomerLinkCode
 from inventory.models import InventoryItem
-from job_cards.models import JobCard
-from vehicles.models import Vehicle
-from workshops.models import Workshop
+from job_cards.models import JobCard, JobPartUsage, JobStockMovement, JobTimelineEvent
+from notifications.models import Notification
+from operations.models import DemoDataset, RequestLimit
+from quotations.models import Quotation, QuotationLine
+from workspace.models import AccountPreferences, DocumentDefaults
+from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
+from workshops.models import Technician, Workshop, WorkshopOperatingHours, WorkshopService
 
 
 class AuthenticationTestRunner(DiscoverRunner):
@@ -30,8 +36,12 @@ class AuthenticationTestRunner(DiscoverRunner):
             with connection.schema_editor() as editor:
                 for model in (
                     ContentType, Permission, Group, get_user_model(), LogEntry, Session, Workshop,
+                    WorkshopService, WorkshopOperatingHours, Technician,
                     WorkshopCustomer, InventoryItem, Vehicle, JobCard, ToolConfirmation,
                     AssistantConversation, GeminiWebQuota,
+                    WorkshopCustomerLinkCode, AccountLinkQuota, PersonalVehicle, PersonalVehicleAssociation,
+                    ServiceBooking, JobTimelineEvent, JobPartUsage, JobStockMovement, Quotation, QuotationLine,
+                    Invoice, InvoiceLine, Payment, AccountPreferences, DocumentDefaults, Notification, DemoDataset, RequestLimit,
                 ):
                     editor.create_model(model)
         except Exception:

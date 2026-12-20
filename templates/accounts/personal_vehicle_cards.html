@@ -1,0 +1,22 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as garage_icons %}
+{% if vehicles %}
+<ul class="dashboard-vehicles list-unstyled mb-0">
+    {% for vehicle in vehicles %}
+    <li class="dashboard-vehicle">
+        <div class="dashboard-vehicle-top">
+            <span class="dashboard-vehicle-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ garage_icons }}#car"></use></svg></span>
+            <span class="dashboard-registration">{{ vehicle.registration_number }}</span>
+        </div>
+        <h3>{{ vehicle.make }} {{ vehicle.model }}</h3>
+        {% if vehicle.year or vehicle.color %}<p>{% if vehicle.year %}{{ vehicle.year|stringformat:'d' }}{% if vehicle.color %} · {% endif %}{% endif %}{{ vehicle.color }}</p>{% endif %}
+        <a class="dashboard-shortcut mt-2" href="{% url 'customer_portal:garage_detail' vehicle.pk %}" aria-label="View {{ vehicle.registration_number }}">View Vehicle</a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="dashboard-empty">
+    <h3>No personal vehicles yet</h3>
+    <a class="dashboard-shortcut mt-3" href="{% url 'customer_portal:garage_add' %}">Add Vehicle</a>
+</div>
+{% endif %}

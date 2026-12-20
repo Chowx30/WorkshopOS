@@ -168,7 +168,6 @@ body {
     box-shadow: none;
 }
 
-.search-shell .form-control:disabled { opacity: 1; background: transparent; }
 .search-shell .form-control::placeholder { opacity: 1; color: #8291b1; }
 .topbar-actions { flex-shrink: 0; gap: 18px; }
 
@@ -275,4 +274,20 @@ body {
     .preview-canvas { min-height: 330px; margin: 0 14px 14px; padding: 35px 20px; }
     .preview-message h3 { font-size: 21px; }
     .preview-brand-tile { width: 64px; height: 64px; border-radius: 18px; }
+}
+
+.notification-menu { width: min(21rem, calc(100vw - 2rem)); max-height: 70dvh; overflow-y: auto; }
+.notification-button { min-width: 44px; min-height: 44px; }
+.notification-badge { position: absolute; inset-block-start: -5px; inset-inline-end: -3px; font-size: .65rem; }
+@media (max-width: 575.98px) {
+    .notification-dropdown { position: static; }
+    .notification-dropdown .notification-menu {
+        inset: calc(100% - .25rem) 1rem auto !important;
+        width: auto;
+        transform: none !important;
+    }
+    .menu-toggle { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 375px) {
+    .topbar-actions .profile-summary { display: none !important; }
 }

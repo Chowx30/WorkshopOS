@@ -1,0 +1,4 @@
+<ul class="list-unstyled mb-0">
+    {% for appointment in appointments %}<li class="py-2 border-bottom"><time datetime="{{ appointment.appointment_at|date:'c' }}">{{ appointment.appointment_at|date:'H:i' }}</time> · <a href="{% url 'workshops:booking_detail' appointment.pk %}">{{ appointment.reference }}</a> · {{ appointment.contact_name }} · {{ appointment.service_name }}</li>
+    {% empty %}<li>No accepted appointments for this day.</li>{% endfor %}
+</ul>

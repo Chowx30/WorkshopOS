@@ -1,9 +1,16 @@
 from django.db.models import Count, Q
+from django.utils import timezone
 from django.db.models.functions import Coalesce, Greatest
 
+from billing.models import Payment
+from billing.queries import finance_summary, with_payment_total, workshop_invoices
 from inventory.queries import STOCK_FILTERS
 from job_cards.models import JobCard
 from job_cards.queries import workshop_jobs
+from quotations.queries import owner_quotes
+from vehicles.queries import workshop_vehicles
+
+from .technician_queries import technician_workloads
 
 
 DASHBOARD_LIST_LIMIT = 5
@@ -11,13 +18,14 @@ DASHBOARD_LIST_LIMIT = 5
 
 def workshop_dashboard_context(workshop):
     customers = workshop.customers.all()
-    vehicles = workshop.vehicles.filter(customer__workshop=workshop)
+    vehicles = workshop_vehicles(workshop)
     jobs = workshop_jobs(workshop)
     inventory = workshop.inventory_items.all()
 
-    job_counts = jobs.aggregate(**{
-        status.value: Count('pk', filter=Q(status=status)) for status in JobCard.Status
-    })
+    job_counts = jobs.aggregate(
+        **{status.value: Count('pk', filter=Q(status=status)) for status in JobCard.Status},
+        unassigned=Count('pk', filter=Q(technician__isnull=True) & ~Q(status=JobCard.Status.COMPLETED)),
+    )
     active_jobs = sum(job_counts[status] for status in (
         JobCard.Status.PENDING, JobCard.Status.DIAGNOSING, JobCard.Status.IN_PROGRESS,
     ))
@@ -31,7 +39,18 @@ def workshop_dashboard_context(workshop):
 
     customer_count = customers.count()
     vehicle_count = vehicles.count()
+    issued = workshop_invoices(workshop).filter(issued_at__isnull=False)
+    technicians = technician_workloads(workshop).filter(is_active=True)
     return {
+        'quotation_counts': owner_quotes(workshop).aggregate(
+            pending=Count('pk', filter=Q(status='sent', expires_at__gt=timezone.now())),
+            approved=Count('pk', filter=Q(status='approved')),
+        ),
+        'active_technicians': workshop.technicians.filter(is_active=True).count(), 'unassigned_jobs': job_counts['unassigned'],
+        'technician_workloads': technicians.order_by('-active_jobs', 'full_name', 'pk')[:DASHBOARD_LIST_LIMIT],
+        'financial_summary': finance_summary(issued),
+        'recent_invoices': with_payment_total(issued).order_by('-issued_at', '-pk')[:DASHBOARD_LIST_LIMIT],
+        'recent_payments': Payment.objects.filter(invoice__in=issued).select_related('invoice')[:DASHBOARD_LIST_LIMIT],
         'overview': [
             ('Customers', customer_count, 'customers'),
             ('Registered vehicles', vehicle_count, 'car'),

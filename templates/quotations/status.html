@@ -1,0 +1,3 @@
+{% with state=quote.effective_status %}
+<span class="invoice-status {% if state == 'approved' %}invoice-paid{% elif state == 'rejected' or state == 'expired' %}invoice-unpaid{% elif state == 'sent' %}invoice-partial{% endif %}">{{ state.label }}</span>
+{% endwith %}

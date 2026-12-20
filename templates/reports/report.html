@@ -1,0 +1,53 @@
+{% extends 'billing/base.html' %}
+{% load static %}
+{% block title %}{{ title }} | WorkshopOS Reports{% endblock %}
+{% block page_title %}{{ title }} report{% endblock %}
+{% block page_subtitle %}{% if period %}{{ period.start|date:'j M Y' }} to {{ period.end|date:'j M Y' }} · Asia/Dhaka{% else %}Workshop activity by business date.{% endif %}{% endblock %}
+{% block page_actions %}
+{% if printable %}<button class="btn btn-primary report-controls" type="button" data-print-invoice>Print / Save as PDF</button>
+{% elif period %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{% url 'reports:csv' category %}{% querystring %}">Export CSV</a><a class="btn btn-outline-secondary" href="{% url 'reports:print' category %}{% querystring %}">Print report</a></div>{% endif %}
+{% endblock %}
+{% block content %}
+{% if not printable %}
+<nav class="d-flex gap-2 flex-wrap mb-3 report-controls" aria-label="Report categories">
+{% for key,name in categories.items %}
+<a class="btn {% if key == category %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'reports:category' key %}{% querystring %}"{% if key == category %} aria-current="page"{% endif %}>{{ name }}</a>
+{% endfor %}
+</nav>
+<form class="card workspace-card p-3 mb-3 report-controls" method="get" aria-label="Report date filter">
+    {% include 'job_cards/fields.html' %}
+    <button class="btn btn-primary mt-3 align-self-start">Apply dates</button>
+</form>
+{% endif %}
+{% if summary %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-2 mb-3" aria-label="Report totals">
+{% for label,value in summary %}<div class="col"><div class="card workspace-card p-3 h-100"><h2>{{ label }}</h2><strong>{{ value }}</strong></div></div>{% endfor %}
+</div>
+{% endif %}
+{% if chart %}
+<section class="card workspace-card p-3 mb-3">
+    <h2>Daily collections</h2>
+    {% if chart_has_earlier_dates %}<p class="text-secondary mb-2">Showing the 30 most recent dates with collections. The Finance report includes the full period.</p>{% endif %}
+    <ul class="list-unstyled mb-0">
+    {% for day, amount in chart %}<li class="row g-2 align-items-center py-1"><span class="col-12 col-sm-3">{{ day|date:'j M' }}</span><meter class="col-7 col-sm-6" value="{{ amount|stringformat:'f' }}" min="0" max="{{ chart_max|stringformat:'f' }}" aria-label="Collections on {{ day|date:'j M' }}"></meter><strong class="col-5 col-sm-3 text-end">BDT {{ amount|floatformat:'2g' }}</strong></li>{% endfor %}
+    </ul>
+    <a class="report-controls mt-2" href="{% url 'reports:category' 'finance' %}{% querystring %}">See collections by period and payment method</a>
+</section>
+{% endif %}
+{% for section in tables %}
+{% if printable or category != 'overview' %}
+<section class="card workspace-card p-3 mb-3">
+    <h2>{{ section.title }}</h2>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="{{ section.title }}">
+        <table class="table align-middle mb-0">
+            <thead><tr>{% for heading in section.headers %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for row in section.rows %}<tr>{% for value in row %}{% if forloop.first %}<th class="text-break" scope="row">{{ value }}</th>{% else %}<td>{{ value }}</td>{% endif %}{% endfor %}</tr>
+            {% empty %}<tr><td colspan="{{ section.headers|length }}">No activity for this report.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endfor %}
+{% if period and category == 'overview' and not chart %}<p class="card workspace-card p-3">No payments were collected in this period.</p>{% endif %}
+{% endblock %}
+{% block extra_js %}{% if printable %}<script src="{% static 'js/invoices.js' %}" defer></script>{% endif %}{% endblock %}

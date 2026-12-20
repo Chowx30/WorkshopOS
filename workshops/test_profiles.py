@@ -268,8 +268,8 @@ class WorkshopProfileTests(TestCase):
         self.assertContains(detail, 'alert-success')
         self.assertNotContains(self.client.get(self.profile_url), WorkshopEditView.success_message)
 
-    def test_forged_owner_status_timestamps_and_redirect_are_ignored(self):
-        created_at = self.workshop.created_at
+    def test_forged_owner_status_timestamps_and_redirect_are_rejected(self):
+        before = self.workshop_snapshot()
 
         response = self.post_profile(
             owner=self.other_owner.pk, owner_id=self.other_owner.pk, is_active='',
@@ -278,13 +278,13 @@ class WorkshopProfileTests(TestCase):
             is_staff='True', is_superuser='1', next='https://attacker.example/',
         )
 
-        self.assertRedirects(response, self.profile_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].non_field_errors())
+        self.assertEqual(self.workshop_snapshot(), before)
         self.workshop.refresh_from_db()
         self.owner.refresh_from_db()
         self.assertEqual(self.workshop.owner, self.owner)
         self.assertTrue(self.workshop.is_active)
-        self.assertEqual(self.workshop.created_at, created_at)
-        self.assertGreater(self.workshop.updated_at, created_at)
         self.assertFalse(self.owner.is_staff)
         self.assertFalse(self.owner.is_superuser)
         self.other_workshop.refresh_from_db()
@@ -307,9 +307,7 @@ class WorkshopProfileTests(TestCase):
 
     def test_editing_an_inactive_workshop_preserves_its_status(self):
         self.client.force_login(self.second_owner)
-        response = self.post_profile(
-            url=self.edit_url, is_active='True',
-        )
+        response = self.post_profile(url=self.edit_url)
 
         self.assertEqual(response.status_code, 302)
         self.second_workshop.refresh_from_db()

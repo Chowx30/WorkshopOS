@@ -1,0 +1,21 @@
+{% extends 'workshops/service_base.html' %}
+
+{% block title %}{% if editing %}Edit Service{% else %}Add Service{% endif %} | WorkshopOS{% endblock %}
+{% block page_title %}{% if editing %}Edit Service{% else %}Add Service{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'workshops:services' %}">Back to Services</a>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="service-form-title">
+    <div class="card-header"><h2 id="service-form-title">Service details</h2></div>
+    <div class="card-body">
+        <form method="post" action="{% if editing %}{% url 'workshops:service_edit' service.pk %}{% else %}{% url 'workshops:service_add' %}{% endif %}">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button class="btn btn-primary" type="submit">{% if editing %}Save Changes{% else %}Add Service{% endif %}</button>
+                {% if editing %}<a class="btn btn-outline-secondary" href="{% url 'workshops:service_detail' service.pk %}">Cancel</a>{% endif %}
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

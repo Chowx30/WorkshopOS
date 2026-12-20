@@ -100,11 +100,13 @@
             <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#shield"></use></svg>
             <p>Secure sign-in<span>Access the workspace linked to your account.</span></p>
         </div>
+        {% if customer_registration_available or owner_registration_available %}
         <p class="auth-contact">Don't have an account? <a href="#signup-options">Sign up</a></p>
         <div class="auth-signup-options" id="signup-options" aria-label="Registration options">
-            <a href="{% url 'accounts:register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>Create Car Owner Account</span><span aria-hidden="true">→</span></a>
-            <a href="{% url 'accounts:workshop_register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Register Your Workshop</span><span aria-hidden="true">→</span></a>
+            {% if customer_registration_available %}<a href="{% url 'accounts:register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>Create Car Owner Account</span><span aria-hidden="true">→</span></a>{% endif %}
+            {% if owner_registration_available %}<a href="{% url 'accounts:workshop_register' %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Register Your Workshop</span><span aria-hidden="true">→</span></a>{% endif %}
         </div>
+        {% endif %}
     </section>
     {% endblock %}
 </div>

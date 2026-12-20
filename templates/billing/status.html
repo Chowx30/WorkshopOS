@@ -1,0 +1,3 @@
+{% if invoice.is_issued %}
+<span class="invoice-status invoice-{{ invoice.payment_status }}">{{ invoice.payment_label }}</span>
+{% else %}<span class="invoice-status invoice-draft">Draft</span>{% endif %}

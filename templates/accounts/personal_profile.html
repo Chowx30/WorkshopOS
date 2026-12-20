@@ -1,0 +1,18 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}My Profile | WorkshopOS{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Manage the name and contact details on your Car Owner account.{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>Personal information</h2></div>
+    <div class="card-body">
+        <form method="post" action="{% url 'customer_portal:profile' %}">
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <button class="btn btn-primary mt-4" type="submit">Save Profile</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -14,7 +14,8 @@ from .inventory_tool_inputs import CURRENCY, ITEM_SELECTOR, MAX_STOCK
 from .results import PreparedWrite, ToolError, tool_result
 
 
-ITEM_FIELDS = InventoryItemForm.Meta.fields
+# Keep existing assistant results and approved writes compatible with stored confirmations.
+ITEM_FIELDS = tuple(field for field in InventoryItemForm.Meta.fields if field != 'billing_unit_price')
 
 
 def _inventory(workshop):

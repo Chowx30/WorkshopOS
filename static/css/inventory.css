@@ -19,20 +19,18 @@
 .inventory-stat-icon { display: grid; flex-shrink: 0; place-items: center; width: 43px; height: 45px; border-radius: 12px; background: #ecebff; color: #6650fa; }
 .inventory-stat-icon .ui-icon { width: 23px; height: 23px; }
 .inventory-stat-alert .inventory-stat-icon { background: #ffebec; color: #ee535b; }
-.inventory-stat-value .inventory-stat-icon, .inventory-stat-suppliers .inventory-stat-icon { background: #f0eaff; color: #7944fa; }
+.inventory-stat-value .inventory-stat-icon { background: #f0eaff; color: #7944fa; }
 .inventory-stat-copy { min-width: 0; }
 .workspace-card.inventory-stat h2 { margin: 0 0 5px; color: #637195; font-size: 12px; font-weight: 450; line-height: 1.5; }
 .inventory-stat p { margin: 0 0 5px; color: #11142c; font-size: 25px; font-weight: 650; letter-spacing: -.6px; line-height: 1.2; overflow-wrap: anywhere; }
 .inventory-stat-copy > span { display: block; color: #8591b0; font-size: 10px; line-height: 1.5; }
 .inventory-stat .inventory-money { font-size: 22px; }
-.inventory-stat .inventory-unavailable { margin-top: 9px; font-size: 15px; letter-spacing: -.2px; }
 .inventory-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .inventory-tab { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 34px; padding: 6px 12px; background: #fafbff; border: 1px solid var(--wo-line); border-radius: 8px; color: #39466f; font-size: 12px; text-decoration: none; white-space: nowrap; }
 .inventory-tab:hover { color: var(--wo-indigo); border-color: #d5d2fa; }
 .inventory-tab.is-active { background: #11142c; border-color: #11142c; color: #fff; box-shadow: 0 3px 8px rgb(17 20 44 / 12%); }
 .inventory-tab-count { padding: 1px 6px; border-radius: 5px; background: #eceef7; color: #56628a; font-size: 10px; line-height: 1.4; }
 .inventory-tab.is-active .inventory-tab-count { background: #5c6075; color: #fff; }
-.inventory-tab:disabled { background: #f4f6fb; color: #99a2b9; border-style: dashed; cursor: not-allowed; }
 .inventory-filters { margin-bottom: 14px; }
 .inventory-filter-toolbar { display: grid; grid-template-columns: minmax(230px, 1.8fr) repeat(3, minmax(100px, 1fr)) auto; gap: 10px; align-items: start; }
 .inventory-filter-toolbar > div { min-width: 0; }

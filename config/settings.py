@@ -14,13 +14,36 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load local settings without overriding existing environment variables.
-load_dotenv(BASE_DIR / ".env")
+if os.getenv('DJANGO_SETTINGS_MODULE') not in {'config.production', 'config.build'}:
+    load_dotenv(BASE_DIR / ".env")
+
+
+def flag(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in {'true', '1', 'yes', 'on'}
+
+
+def integer_setting(name, default, *, minimum=0, maximum):
+    try:
+        value = int(os.getenv(name, default))
+    except (ValueError, TypeError):
+        raise ImproperlyConfigured(f'{name} must be a whole number.') from None
+    if not minimum <= value <= maximum:
+        raise ImproperlyConfigured(f'{name} must be between {minimum} and {maximum}.')
+    return value
+
+
+def registration_setting(default):
+    mode = os.getenv('WORKSHOPOS_REGISTRATION', default).strip().lower()
+    if mode not in {'open', 'customers', 'closed'}:
+        raise ImproperlyConfigured('WORKSHOPOS_REGISTRATION must be open, customers, or closed.')
+    return mode
 
 
 # Quick-start development settings - unsuitable for production
@@ -41,6 +64,18 @@ GEMINI_ALLOWED_WORKSHOP_IDS = os.getenv("GEMINI_ALLOWED_WORKSHOP_IDS", "")
 GEMINI_MAX_API_REQUESTS = os.getenv("GEMINI_MAX_API_REQUESTS", "4")
 GEMINI_MAX_TOOL_CALLS = os.getenv("GEMINI_MAX_TOOL_CALLS", "6")
 GEMINI_WEB_REQUESTS_PER_MINUTE = os.getenv("GEMINI_WEB_REQUESTS_PER_MINUTE", "8")
+GEMINI_WEB_REQUESTS_PER_DAY = integer_setting('GEMINI_WEB_REQUESTS_PER_DAY', 0, maximum=10000)
+
+WORKSHOPOS_SITE_OPEN = True
+WORKSHOPOS_AUTH_LIMITS = False
+WORKSHOPOS_REGISTRATION = registration_setting('open')
+WORKSHOPOS_ALERT_TOKEN = os.getenv('WORKSHOPOS_ALERT_TOKEN', '').strip()
+WORKSHOPOS_TRUST_CLIENT_IP = flag('WORKSHOPOS_TRUST_CLIENT_IP')
+
+# Leaflet loads visible tiles directly in the browser using the provider's HTTP caching.
+WORKSHOP_MAP_TILE_URL = os.getenv('WORKSHOP_MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')
+WORKSHOP_MAP_ATTRIBUTION = os.getenv('WORKSHOP_MAP_ATTRIBUTION', '© OpenStreetMap contributors')
+WORKSHOP_MAP_ATTRIBUTION_URL = os.getenv('WORKSHOP_MAP_ATTRIBUTION_URL', 'https://www.openstreetmap.org/copyright')
 
 # Parse comma-separated hosts and discard empty entries.
 ALLOWED_HOSTS = [
@@ -48,6 +83,18 @@ ALLOWED_HOSTS = [
     for host in os.getenv("ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+
+SECURE_SSL_REDIRECT = os.getenv('WORKSHOPOS_REQUIRE_HTTPS', '').strip().lower() in {'true', '1', 'yes', 'on'}
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+SECURE_HSTS_SECONDS = int(os.getenv('WORKSHOPOS_HSTS_SECONDS', '0')) if SECURE_SSL_REDIRECT else 0
+if SECURE_SSL_REDIRECT and os.getenv('WORKSHOPOS_TRUST_HTTPS_PROXY', '').strip().lower() in {'true', '1', 'yes', 'on'}:
+    # Enable only behind a controlled proxy that replaces client-supplied values.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -70,6 +117,12 @@ INSTALLED_APPS = [
     'vehicles.apps.VehiclesConfig',
     'job_cards.apps.JobCardsConfig',
     'assistant.apps.AssistantConfig',
+    'bookings.apps.BookingsConfig',
+    'billing.apps.BillingConfig',
+    'workspace',
+    'notifications',
+    'quotations',
+    'operations',
 ]
 
 # Use the custom user model for Django authentication and user relationships.
@@ -87,6 +140,7 @@ MIDDLEWARE = [
     'assistant.views.AssistantRequestLimits',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'operations.middleware.ReleaseAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -106,6 +160,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'assistant.context_processors.assistant_widget',
+                'notifications.context_processors.notification_menu',
+                'operations.middleware.registration_links',
             ],
         },
     },
@@ -127,7 +183,9 @@ DATABASES = {
 }
 # Keep PostgreSQL encrypted while allowing an isolated local SQLite database.
 if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
-    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
+    postgres_options = DATABASES["default"].setdefault("OPTIONS", {})
+    if postgres_options.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+        postgres_options["sslmode"] = "require"
 
 
 # Password validation

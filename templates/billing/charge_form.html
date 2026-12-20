@@ -1,0 +1,13 @@
+<fieldset class="border rounded-3 p-3" data-charge>
+    <legend class="float-none w-auto h6 px-1 mb-1">Charge</legend>
+    <div class="row g-2">
+        {% for field in charge %}{% if field.name != 'DELETE' %}
+        <div class="{% if field.name == 'description' %}col-12 col-lg-6{% else %}col-12 col-sm-6 col-lg-3{% endif %}">
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>{{ field }}
+            {% if field.errors %}<div class="invalid-feedback d-block" role="alert">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endif %}{% endfor %}
+    </div>
+    {% if charge.non_field_errors %}<div class="text-danger" role="alert">{{ charge.non_field_errors }}</div>{% endif %}
+    <div class="mt-2">{{ charge.DELETE }} <label for="{{ charge.DELETE.id_for_label }}">Remove charge</label></div>
+</fieldset>

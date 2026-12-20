@@ -1,0 +1,40 @@
+{% extends 'bookings/base.html' %}
+{% load static %}
+{% block title %}Book Service | WorkshopOS{% endblock %}
+{% block page_title %}Book Service{% endblock %}
+{% block page_subtitle %}{{ workshop.name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'customer_portal:workshop_detail' workshop.pk %}">Back to Workshop</a>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/booking-form.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<section class="card workspace-card" aria-labelledby="booking-form-title">
+    <div class="card-header"><h2 id="booking-form-title">Appointment request</h2><p>Choose a date and time in Asia/Dhaka. The workshop will review your request.</p></div>
+    <div class="card-body">
+        {% if not has_vehicles %}<p>Add a personal vehicle before requesting this service.</p><a class="btn btn-primary" href="{% url 'customer_portal:garage_add' %}">Add Vehicle</a>
+        {% elif not services %}<p>No active services are available to book.</p>
+        {% elif not configured_hours %}<p>This workshop has not configured its operating hours yet.</p>
+        {% else %}
+        <form method="post" data-booking-request>
+            {% csrf_token %}
+            {% include 'job_cards/fields.html' %}
+            <section class="p-3 border rounded mt-4" aria-labelledby="booking-quote-title">
+                <h3 class="h6" id="booking-quote-title">Booking summary</h3>
+                <p class="mb-2">{{ workshop.name }}</p>
+                <p class="small mb-0" data-quote-placeholder {% if service_choice %}hidden{% endif %}>Choose a service to see the estimated price and duration.</p>
+                <div data-booking-quotes aria-live="polite">
+                    {% for service in services %}{% with key=service.pk|stringformat:'d' %}
+                    <div data-quote="{{ key }}" {% if service_choice != key %}hidden{% endif %}>
+                        <p class="mb-1 fw-semibold">{{ service.name }}</p>
+                        <p class="mb-1">{% include 'workshops/service_price.html' %}</p>
+                        <p class="mb-0">{{ service.duration_minutes }} minutes estimated</p>
+                    </div>
+                    {% endwith %}{% endfor %}
+                </div>
+                <noscript><p class="small mb-0 mt-2">Service estimates are listed on the workshop profile.</p></noscript>
+            </section>
+            <button class="btn btn-primary mt-4" type="submit">Submit Booking Request</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

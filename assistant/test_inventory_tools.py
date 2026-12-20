@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from inventory.forms import InventoryItemForm
+from inventory.forms import InventoryEditForm, InventoryItemForm
 from inventory.models import InventoryItem
 from workshops.models import Workshop
 
@@ -65,11 +65,12 @@ class InventoryToolTests(TestCase):
     def manual_post(self, **changes):
         self.client.force_login(self.owner)
         fields = model_to_dict(self.low, fields=InventoryItemForm.Meta.fields)
-        fields.update({'initial-quantity': self.low.quantity, **changes})
+        fields = {name: '' if value is None else value for name, value in fields.items()}
+        fields.update({'revision': InventoryEditForm(instance=self.low).initial['revision'], **changes})
         return self.client.post(reverse('inventory:edit', args=[self.low.pk]), fields)
 
     def test_all_eight_tools_have_input_schemas_and_confirmation_is_separate(self):
-        self.assertEqual(len(TOOLS), 20)
+        self.assertEqual(len([name for name in TOOLS if name in INVENTORY_TOOL_PARAMETERS]), 8)
         self.assertEqual(len(INVENTORY_TOOL_PARAMETERS), 8)
         self.assertNotIn('confirm_tool', TOOLS)
         for action, schema in INVENTORY_TOOL_PARAMETERS.items():

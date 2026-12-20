@@ -1,0 +1,78 @@
+{% load l10n %}
+<section class="card workspace-card p-3 mb-3" id="job-parts">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
+        <h2 class="h6 mb-0">Parts used</h2><strong>BDT {{ parts_total|floatformat:'2g' }}</strong>
+    </div>
+    {% if part_form.errors %}<div class="alert alert-danger" role="alert">{{ part_form.errors }}</div>{% endif %}
+    {% if invoice.is_issued %}<p class="text-secondary">Parts are locked because the invoice has been issued.</p>{% endif %}
+    <div class="vstack gap-2">
+        {% for usage in part_usages %}
+        <article class="border rounded-3 p-2 text-break">
+            <h3 class="h6 mb-1">{{ usage.part_name }} <small class="text-secondary">{{ usage.part_number }}</small></h3>
+            <p class="mb-2 small">{{ usage.quantity }} used · BDT {{ usage.unit_price|floatformat:'2g' }} each · BDT {{ usage.total|floatformat:'2g' }} total</p>
+            {% if not invoice.is_issued %}
+            <p class="mb-2 small text-secondary">{{ usage.item.quantity }} in stock</p>
+            <form class="d-flex flex-wrap gap-2 align-items-end" method="post" action="{% url 'job_cards:parts' job.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="item_id" value="{{ usage.item_id|unlocalize }}">
+                <input type="hidden" name="revision" value="{{ usage.revision|default:0|unlocalize }}">
+                <input type="hidden" name="token" value="{{ usage.token }}">
+                <div><label class="form-label small mb-1" for="usage-{{ usage.pk }}">New quantity used</label><input class="form-control" type="number" id="usage-{{ usage.pk }}" name="quantity" min="0" max="2147483647" value="{{ usage.quantity|unlocalize }}" required></div>
+                <button class="btn btn-outline-primary">Save quantity</button>
+            </form>
+            {% if usage.quantity %}
+            <form class="mt-2" method="post" action="{% url 'job_cards:parts' job.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="item_id" value="{{ usage.item_id|unlocalize }}"><input type="hidden" name="revision" value="{{ usage.revision|unlocalize }}">
+                <input type="hidden" name="token" value="{{ usage.return_token }}"><input type="hidden" name="quantity" value="0">
+                <button class="btn btn-outline-secondary">Return all</button>
+            </form>
+            {% endif %}
+            {% endif %}
+        </article>
+        {% empty %}<p class="text-secondary mb-0">No parts have been issued.</p>{% endfor %}
+    </div>
+</section>
+{% if not invoice.is_issued %}
+<section class="card workspace-card p-3 mb-3" id="stock-search">
+    <h2 class="h6">Issue inventory parts</h2>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end mb-3" role="search" aria-label="Find inventory for this job">
+        <input type="hidden" name="tab" value="parts">
+        <div class="flex-grow-1"><label for="parts-q" class="form-label">Search inventory</label><input class="form-control" type="search" id="parts-q" name="parts_q" maxlength="120" value="{{ parts_query }}" placeholder="Part name or number"></div>
+        <button class="btn btn-outline-primary">Search</button>
+    </form>
+    <div class="vstack gap-2">
+        {% for item in inventory_page %}
+        <article class="border rounded-3 p-2 text-break">
+            <h3 class="h6 mb-1">{{ item.part_name }} <small class="text-secondary">{{ item.part_number }}</small></h3>
+            <p class="small mb-2">{{ item.quantity }} available{% if item.billing_unit_price is not None %} · BDT {{ item.billing_unit_price|floatformat:'2g' }} per unit{% endif %}</p>
+            {% if item.quantity and item.billing_unit_price is not None %}
+            <form class="d-flex flex-wrap align-items-end gap-2" action="{% url 'job_cards:parts' job.pk %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="item_id" value="{{ item.pk|unlocalize }}"><input type="hidden" name="revision" value="0"><input type="hidden" name="token" value="{{ item.token }}">
+                <div><label class="form-label small mb-1" for="part-{{ item.pk }}">Quantity to issue</label><input class="form-control" type="number" id="part-{{ item.pk }}" name="quantity" min="1" max="{{ item.quantity|unlocalize }}" value="1" required></div>
+                <button class="btn btn-primary">Issue part</button>
+            </form>
+            {% elif item.billing_unit_price is None %}
+            <a href="{% url 'inventory:edit' item.pk %}#id_billing_unit_price">Set customer billing price</a>
+            {% endif %}
+        </article>
+        {% empty %}<p class="text-secondary mb-0">No matching inventory items.</p>{% endfor %}
+    </div>
+    {% if inventory_page.has_other_pages %}
+    <nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Inventory search pages">
+        {% if inventory_page.has_previous %}<a class="btn btn-outline-secondary" href="{% querystring stock_page=inventory_page.previous_page_number %}#stock-search">Previous</a>{% endif %}
+        <span>Page {{ inventory_page.number }} of {{ inventory_page.paginator.num_pages }}</span>
+        {% if inventory_page.has_next %}<a class="btn btn-outline-secondary" href="{% querystring stock_page=inventory_page.next_page_number %}#stock-search">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endif %}
+<section class="card workspace-card p-3">
+    <h2 class="h6">Recent stock movements</h2>
+    <ul class="list-group list-group-flush">
+        {% for movement in job_movements %}
+        <li class="list-group-item px-0 text-break">{{ movement.usage.part_name }} · {{ movement.quantity_before }} → {{ movement.quantity_after }} used <span class="d-block small text-secondary">{{ movement.created_at|date:'j M Y · H:i T' }} · {{ movement.actor.get_username }} · {{ movement.stock_after }} left in stock</span></li>
+        {% empty %}<li class="list-group-item px-0 text-secondary">No stock movements recorded.</li>{% endfor %}
+    </ul>
+</section>

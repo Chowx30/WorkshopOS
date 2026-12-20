@@ -1,0 +1,32 @@
+<section class="card workspace-card invoice-document p-3 p-md-4" aria-label="Invoice document">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div><h2 class="mb-1">{{ preview.workshop_details.name }}</h2><p class="small mb-0">{{ preview.workshop_details.address|linebreaksbr }}{% if preview.workshop_details.area %}<br>{{ preview.workshop_details.area }}{% endif %}{% if preview.workshop_details.city %} · {{ preview.workshop_details.city }}{% endif %}</p>{% if preview.workshop_details.phone or preview.workshop_details.email %}<p class="small mb-0">{{ preview.workshop_details.phone }} {{ preview.workshop_details.email }}</p>{% endif %}</div>
+        <div>{% include 'billing/status.html' %}<p class="small mb-0 mt-2">Invoice date · {{ invoice.issued_at|default:invoice.created_at|date:'j M Y' }}</p></div>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-6">
+            <h3 class="h6">Billed to</h3>
+            <div>{{ preview.customer_details.full_name }}</div>
+            <div class="small">{{ preview.customer_details.address|linebreaksbr }}{% if preview.customer_details.city %} {{ preview.customer_details.city }}{% endif %}</div>
+            <div class="small">{{ preview.customer_details.phone }} {{ preview.customer_details.email }}</div>
+        </div>
+        <div class="col-12 col-sm-6">
+            <h3 class="h6">Vehicle</h3>
+            <div>{{ preview.vehicle_details.make }} {{ preview.vehicle_details.model }}{% if preview.vehicle_details.year %} ({{ preview.vehicle_details.year }}){% endif %}</div>
+            <div class="small">{{ preview.vehicle_details.registration_number }}</div>
+            <div class="small">{{ preview.job_reference }}{% if preview.booking_reference %} · Booking {{ preview.booking_reference }}{% endif %}</div>
+        </div>
+    </div>
+    {% include 'billing/line_items.html' %}
+    <dl class="invoice-totals mt-3 mb-0">
+        <div><dt>Subtotal</dt><dd>BDT {{ preview.subtotal|floatformat:'2g' }}</dd></div>
+        <div><dt>Discount</dt><dd>BDT {{ invoice.discount|floatformat:'2g' }}</dd></div>
+        {% if invoice.is_issued or preview.can_issue %}<div><dt>Grand total</dt><dd>BDT {{ preview.total|floatformat:'2g' }}</dd></div>{% endif %}
+        {% if invoice.is_issued %}
+        <div><dt>Amount paid</dt><dd>BDT {{ invoice.amount_paid|floatformat:'2g' }}</dd></div>
+        <div class="invoice-balance"><dt>Outstanding</dt><dd>BDT {{ invoice.outstanding|floatformat:'2g' }}</dd></div>
+        {% endif %}
+    </dl>
+    {% if invoice.footer %}<p class="mt-3 text-break">{{ invoice.footer|linebreaksbr }}</p>{% endif %}
+    {% if invoice.payment_instructions %}<h3 class="h6 mt-3">Payment instructions</h3><p class="text-break">{{ invoice.payment_instructions|linebreaksbr }}</p>{% endif %}
+</section>

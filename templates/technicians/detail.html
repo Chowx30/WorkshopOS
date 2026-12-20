@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}{{ technician.full_name }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ technician.full_name }}{% endblock %}
+{% block page_subtitle %}{{ technician.get_specialization_display }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'workshops:technician_edit' technician.pk %}">Edit technician</a>{% endblock %}
+{% block content %}
+<a href="{% url 'workshops:technicians' %}" class="d-inline-block mb-3">Back to technicians</a>
+<div class="row g-3">
+    <div class="col-12 col-lg-4">
+        <section class="card workspace-card p-3 text-break">
+            <h2 class="h6">Profile</h2>
+            <dl><dt>Phone</dt><dd>{{ technician.phone }}</dd><dt>Email</dt><dd>{{ technician.email|default:'Not added' }}</dd><dt>Experience</dt><dd>{{ technician.experience_years }} years</dd><dt>Status</dt><dd>{% if technician.is_active %}Active{% else %}Inactive{% endif %}</dd></dl>
+            <form method="post" action="{% url 'workshops:technician_status' technician.pk %}">
+                {% csrf_token %}<button class="btn btn-outline-secondary" name="status" value="{% if technician.is_active %}inactive{% else %}active{% endif %}">{% if technician.is_active %}Deactivate{% else %}Activate{% endif %} technician</button>
+            </form>
+        </section>
+    </div>
+    <div class="col-12 col-lg-8 d-grid gap-3">
+        <section class="card workspace-card p-3" id="workload">
+            <h2 class="h6">Current workload ({{ active_jobs.paginator.count }})</h2>
+            {% include 'technicians/jobs.html' with items=active_jobs empty_message='No active assignments.' %}
+            {% if active_jobs.has_previous %}<a class="btn btn-outline-secondary mt-2" href="{% querystring active_page=active_jobs.previous_page_number %}#workload">Previous active jobs</a>{% endif %}
+            {% if active_jobs.has_next %}<a class="btn btn-outline-secondary mt-2" href="{% querystring active_page=active_jobs.next_page_number %}#workload">More active jobs</a>{% endif %}
+        </section>
+        <section class="card workspace-card p-3" id="completed-jobs">
+            <h2 class="h6">Completed job history ({{ completed_jobs.paginator.count }})</h2>
+            {% include 'technicians/jobs.html' with items=completed_jobs empty_message='No completed assignments.' %}
+            {% if completed_jobs.has_previous %}<a class="btn btn-outline-secondary mt-2" href="{% querystring completed_page=completed_jobs.previous_page_number %}#completed-jobs">Previous completed jobs</a>{% endif %}
+            {% if completed_jobs.has_next %}<a class="btn btn-outline-secondary mt-2" href="{% querystring completed_page=completed_jobs.next_page_number %}#completed-jobs">More completed jobs</a>{% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

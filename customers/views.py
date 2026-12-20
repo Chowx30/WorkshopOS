@@ -1,19 +1,26 @@
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import render
+from django.http import HttpResponseBadRequest
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.debug import sensitive_variables
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.models import User
 from accounts.views import RoleRequiredMixin
+from job_cards.models import JobCard
+from job_cards.queries import completed_service_jobs, workshop_jobs
+from vehicles.queries import workshop_vehicles
 from workshops.models import Workshop
 
-from .forms import CustomerSearchForm, WorkshopCustomerForm
+from .forms import CustomerSearchForm, WorkshopCustomerForm, WorkshopCustomerUpdateForm
+from .linking import ISSUANCE_LIMIT, LinkUnavailable, active_link_expiry, issue_link_code, revoke_link_code, use_link_quota
 from .models import WorkshopCustomer
 
 
@@ -73,6 +80,18 @@ class CustomerDetailView(CustomerAccessMixin, DetailView):
     template_name = 'customers/customer_detail.html'
     http_method_names = ['get', 'head', 'options']
 
+    def get_context_data(self, **kwargs):
+        vehicles = workshop_vehicles(self.workshop).filter(customer=self.object)
+        jobs = workshop_jobs(self.workshop).filter(customer=self.object).select_related('vehicle')
+        active_jobs = jobs.exclude(status=JobCard.Status.COMPLETED)
+        return super().get_context_data(
+            vehicles=Paginator(vehicles, 10).get_page(self.request.GET.get('vehicle_page')),
+            open_jobs=Paginator(active_jobs, 10).get_page(self.request.GET.get('active_page')),
+            recent_service=completed_service_jobs(jobs)[:10],
+            link_expires_at=active_link_expiry(self.object),
+            **kwargs,
+        )
+
 
 class CustomerFormMixin(SuccessMessageMixin):
     template_name = 'customers/customer_form.html'
@@ -109,4 +128,39 @@ class CustomerCreateView(CustomerAccessMixin, CustomerFormMixin, CreateView):
 
 @method_decorator(csrf_protect, name='dispatch')
 class CustomerUpdateView(CustomerAccessMixin, CustomerFormMixin, UpdateView):
+    form_class = WorkshopCustomerUpdateForm
     success_message = 'Customer details updated successfully.'
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class CustomerLinkCodeView(CustomerAccessMixin, DetailView):
+    http_method_names = ['post', 'options']
+
+    @sensitive_variables('code')
+    def post(self, request, pk, action):
+        customer = self.get_object()
+        if request.POST.keys() - {'csrfmiddlewaretoken'}:
+            return HttpResponseBadRequest('Use the actions on the customer profile to manage linking codes.')
+        profile = reverse('customers:detail', args=[pk]) + '#customer-account-link'
+        try:
+            if action == 'revoke':
+                if revoke_link_code(request.user, pk):
+                    messages.success(request, 'Linking code revoked.')
+                else:
+                    messages.info(request, 'There is no active linking code to revoke.')
+                return redirect(profile)
+
+            if customer.account_id is not None:
+                raise LinkUnavailable
+            if retry_after := use_link_quota(request.user, ISSUANCE_LIMIT):
+                response = render(request, 'customers/link_code.html', {'customer': customer}, status=429)
+                response['Retry-After'] = retry_after
+                return response
+            code, expires_at = issue_link_code(request.user, pk)
+        except LinkUnavailable:
+            messages.error(request, 'This customer record is no longer available for linking.')
+            return redirect(profile)
+
+        return render(request, 'customers/link_code.html', {
+            'customer': customer, 'code': code, 'expires_at': expires_at,
+        })

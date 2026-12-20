@@ -12,11 +12,11 @@ export const VoiceState = Object.freeze({
 });
 
 export const conversationalReply = (code) => (
-    ["ok", "confirmation_required", "context_required", "ambiguous", "not_found"].includes(code)
+    ["ok", "confirmation_required", "context_required", "ambiguous", "not_found", "selection_required", "billing_price_required"].includes(code)
 );
 const RECOVERABLE = new Set([
     "request_limit", "tool_limit", "tool_loop", "network_error", "timeout", "api_error",
-    "conversation_busy", "stale_turn", "rate_limited", "web_rate_limited",
+    "conversation_busy", "stale_turn", "rate_limited", "web_rate_limited", "web_daily_limit",
 ]);
 
 export const VoiceTiming = Object.freeze({

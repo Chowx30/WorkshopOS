@@ -1,0 +1,25 @@
+{% extends 'accounts/portal_base.html' %}
+
+{% block title %}Confirm Workshop Link | WorkshopOS{% endblock %}
+{% block page_title %}Confirm Workshop Link{% endblock %}
+
+{% block content %}
+<section class="card workspace-card">
+    <div class="card-header"><h2>Review the workshop before linking</h2></div>
+    <div class="card-body">
+        {% if rate_limited %}
+        <p class="alert alert-warning" role="alert">Too many linking attempts. Wait a few minutes and try again.</p>
+        <a class="btn btn-outline-secondary" href="{% url 'customer_portal:confirm_link' %}">Return to Confirmation</a>
+        {% else %}
+        <p class="fw-semibold fs-5 mb-1">{{ workshop.workshop__name }}</p>
+        {% if workshop.workshop__area or workshop.workshop__city %}<p>{% if workshop.workshop__area %}{{ workshop.workshop__area }}{% if workshop.workshop__city %}, {% endif %}{% endif %}{{ workshop.workshop__city }}</p>{% endif %}
+        <p>Confirm to see the vehicles and service records that this workshop holds for you.</p>
+        <form method="post" action="{% url 'customer_portal:confirm_link' %}" class="d-flex flex-wrap gap-2">
+            {% csrf_token %}{{ form.confirmation }}
+            <button class="btn btn-primary" type="submit">Confirm Link</button>
+            <a class="btn btn-outline-secondary" href="{% url 'customer_portal:link' %}">Enter a Different Code</a>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'billing/base.html' %}
+{% block title %}{{ invoice.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ invoice.reference }}{% endblock %}
+{% block page_subtitle %}{% if invoice.is_issued %}Issued invoice{% else %}Draft preview{% endif %}{% endblock %}
+{% block page_actions %}
+{% if invoice.is_issued %}
+<a class="btn btn-primary" href="{% if customer_workspace %}{% url 'customer_portal:invoice_print' invoice.pk %}{% else %}{% url 'billing:print' invoice.pk %}{% endif %}">Print / Save as PDF</a>
+{% else %}<a class="btn btn-primary" href="{% url 'billing:edit' invoice.pk %}">Edit charges</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-3 mb-3">
+    {% if customer_workspace %}<a href="{% url 'customer_portal:invoices' %}">My invoices</a><a href="{% url 'customer_portal:repair_detail' invoice.job_id %}">View repair</a>
+    {% else %}<a href="{% url 'billing:list' %}">All invoices</a><a href="{% url 'job_cards:detail' invoice.job_id %}?tab=invoice">Back to job card</a>{% endif %}
+</div>
+{% include 'billing/document.html' %}
+{% if not customer_workspace %}
+    {% if reconciliation_quote %}<div class="alert alert-light border mt-3">
+        Quotation <a href="{% url 'quotations:detail' reconciliation_quote.pk %}">{{ reconciliation_quote.reference }}</a> · {{ reconciliation_quote.effective_status.label }} · BDT {{ reconciliation_quote.total|floatformat:'2g' }} quoted.
+        {% if invoice.quotation_id != reconciliation_quote.pk %}Reconcile this draft with the latest approved revision before issuing.{% endif %}
+        {% if quotation_differences %}
+        <div class="table-responsive mt-2" role="region" aria-label="Differences from the approved quotation" tabindex="0">
+            <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Changed charge</th><th scope="col">Approved</th><th scope="col">Invoice draft</th></tr></thead>
+                <tbody>{% for row in quotation_differences %}
+                    <tr><th scope="row" class="text-break">{{ row.description }}<small class="d-block text-secondary">{{ row.kind }}</small></th>
+                        <td>{{ row.approved_quantity }} × up to BDT {{ row.approved_unit_max|floatformat:'2g' }}<br>BDT {{ row.approved_amount|floatformat:'2g' }} total</td>
+                        <td>{{ row.billed_quantity }} × up to BDT {{ row.billed_unit_max|floatformat:'2g' }}<br>BDT {{ row.billed_amount|floatformat:'2g' }} total</td></tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if quotation_overages %}<ul class="mb-0">{% for warning in quotation_overages %}<li>{{ warning }}</li>{% endfor %}</ul>Obtain renewed approval before issuing.{% endif %}
+    </div>{% endif %}
+    {% if not invoice.is_issued %}
+    <section class="card workspace-card p-3 mt-3">
+        <h2 class="h6">Issue invoice</h2>
+        {% if issue_errors %}<div class="alert alert-danger" role="alert">{{ issue_errors }}</div>{% endif %}
+        {% if preview.can_issue %}
+        <p>Review the charges and customer details before issuing. The invoice and parts quantities will then be locked.</p>
+        <form method="post" action="{% url 'billing:issue' invoice.pk %}">{% csrf_token %}{{ issue_form.revision }}<button class="btn btn-primary">Issue invoice</button></form>
+        {% else %}<p class="mb-0">Add a charge or issue a part, then review the subtotal and discount.</p>{% endif %}
+    </section>
+    {% elif payment_form %}
+    <section class="card workspace-card p-3 mt-3">
+        <h2 class="h6">Record payment</h2>
+        <form method="post" action="{% url 'billing:payment' invoice.pk %}">
+            {% csrf_token %}{% include 'job_cards/fields.html' with form=payment_form %}
+            <button class="btn btn-primary mt-3">Record payment</button>
+        </form>
+    </section>
+    {% endif %}
+{% endif %}
+{% if invoice.is_issued %}
+<section class="card workspace-card p-3 mt-3">
+    <h2 class="h6">Payment history</h2>
+    <ul class="list-group list-group-flush">
+        {% for payment in invoice.payments.all %}
+        <li class="list-group-item px-0">
+            <strong>BDT {{ payment.amount|floatformat:'2g' }}</strong> · {{ payment.get_method_display }}
+            <small class="d-block text-secondary">{{ payment.created_at|date:'j M Y · H:i T' }}{% if not customer_workspace %} · {{ payment.recorded_by.get_username }}{% if payment.transaction_reference %} · {{ payment.transaction_reference }}{% endif %}{% endif %}</small>
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-secondary">No payments recorded.</li>{% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -243,11 +243,11 @@ class JobPageTests(JobFixtures):
             self.assertContains(response, self.edit_url)
             self.assertEqual(response.context['active_tab'], tab)
 
-    def test_unsupported_tabs_show_an_explicit_unavailable_state(self):
-        for tab in ('parts', 'quotation', 'timeline', 'invoice'):
+    def test_all_operational_tabs_have_working_content(self):
+        for tab, label in (('parts', 'Parts used'), ('timeline', 'Repair timeline'), ('invoice', 'Create draft invoice'), ('quotation', 'Create quotation draft')):
             response = self.client.get(self.detail_url, {'tab': tab})
-            self.assertContains(response, 'Not available yet')
-            self.assertContains(response, 'This section will be available when its module is implemented.')
+            self.assertContains(response, label)
+            self.assertNotContains(response, 'This section will be available when its module is implemented.')
         self.assertEqual(self.client.get(self.detail_url, {'tab': '<script>'}).context['active_tab'], 'overview')
 
     def test_create_job_persists_and_assigns_workshop_on_the_server(self):
@@ -274,7 +274,7 @@ class JobPageTests(JobFixtures):
     def test_create_form_fields_and_customer_vehicle_choices_are_scoped(self):
         response = self.client.get(self.add_url, {'customer': self.customer.pk, 'vehicle': self.vehicle.pk})
         form = response.context['form']
-        self.assertEqual(tuple(form.fields), tuple(self.data))
+        self.assertEqual(tuple(form.fields), (*self.data, 'technician'))
         self.assertEqual(list(form.fields['vehicle'].queryset), [self.vehicle])
         self.assertEqual(set(form.fields['customer'].queryset), {self.customer, self.second_customer})
         self.assertEqual(form.initial['vehicle'], self.vehicle)
@@ -324,7 +324,7 @@ class JobPageTests(JobFixtures):
 
     def test_edit_form_omits_relationships_and_shows_existing_fields(self):
         response = self.client.get(self.edit_url)
-        self.assertEqual(tuple(field.name for field in JobCardEditForm().visible_fields()), tuple(self.edit_data))
+        self.assertEqual(tuple(field.name for field in JobCardEditForm().visible_fields()), (*self.edit_data, 'technician'))
         self.assertEqual(response.context['form'].initial['complaint'], self.job.complaint)
         self.assertContains(response, 'type="hidden" name="original_status" value="pending"')
         for field in ('workshop', 'customer', 'vehicle', 'created_at', 'updated_at', 'completed_at'):
@@ -436,13 +436,16 @@ class JobPageTests(JobFixtures):
         self.assertEqual(list(response.context['jobs']), [])
 
     def test_empty_states_have_no_fabricated_records_or_trends(self):
-        self.job.delete()
+        empty_owner = User.objects.create_user(username='empty-jobs-owner', role=User.Role.WORKSHOP_ADMIN)
+        Workshop.objects.create(owner=empty_owner, name='Empty Jobs Workshop')
+        self.client.force_login(empty_owner)
         response = self.client.get(self.list_url)
         self.assertContains(response, 'No job cards yet')
         self.assertContains(response, 'Not available yet')
         self.assertEqual(response.context['summary']['total'], 0)
         self.assertIsNone(response.context['summary']['average'])
-        self.assertContains(response, 'disabled title="CSV export is not available yet"')
+        self.assertNotContains(response, 'disabled title="CSV export is not available yet"')
+        self.assertNotContains(response, 'id="job-service-filter"')
 
     def test_cross_workshop_detail_edit_and_status_access_return_404(self):
         before = self.snapshot()

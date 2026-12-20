@@ -1,0 +1,18 @@
+{% extends 'accounts/portal_base.html' %}
+{% block title %}{{ job.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ job.reference }}{% endblock %}
+{% block page_subtitle %}{{ job.vehicle_make }} {{ job.vehicle_model }} · {{ job.registration_number }}{% endblock %}
+{% block content %}
+<a class="d-inline-block mb-3" href="{% url 'customer_portal:dashboard' %}#{% if job.status == 'completed' %}service-history{% else %}active-repairs{% endif %}">Back to my repairs</a>
+<section class="card workspace-card p-3 mb-3" aria-labelledby="repair-summary">
+    <h2 class="h6" id="repair-summary">Repair summary</h2>
+    <p class="text-break">{{ job.workshop_name }} · <span class="dashboard-status dashboard-status-{{ job.status }}">{{ job.status_label }}</span></p>
+    <dl class="mb-0">
+        <dt>Customer complaint</dt><dd class="text-break">{{ job.complaint|linebreaksbr }}</dd>
+        <dt>Estimated completion</dt><dd>{% if job.estimated_completion %}<time datetime="{{ job.estimated_completion|date:'c' }}">{{ job.estimated_completion|date:'j M Y · H:i T' }}</time>{% else %}Not set{% endif %}</dd>
+        {% if job.completed_at %}<dt>Completed</dt><dd><time datetime="{{ job.completed_at|date:'c' }}">{{ job.completed_at|date:'j M Y · H:i T' }}</time></dd>{% endif %}
+    </dl>
+    {% if invoice %}<p class="mb-0 mt-2"><a href="{% url 'customer_portal:invoice_detail' invoice.pk %}">{{ invoice.reference }}</a> · {{ invoice.payment_label }} · BDT {{ invoice.outstanding|floatformat:'2g' }} outstanding</p>{% endif %}
+</section>
+{% include 'job_cards/timeline_events.html' %}
+{% endblock %}

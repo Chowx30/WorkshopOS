@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static tz %}
 
 {% block title %}Workshop Dashboard | WorkshopOS{% endblock %}
 {% block extra_css %}
@@ -20,7 +20,7 @@
         <li class="col">
             <div class="card workspace-card dashboard-metric h-100">
                 <span class="dashboard-metric-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ dashboard_icons }}#{{ icon }}"></use></svg></span>
-                <span class="dashboard-metric-label">{{ label }}</span>
+                {% if label == 'Registered vehicles' %}<a class="dashboard-metric-label stretched-link" href="{% url 'vehicles:list' %}">{{ label }}</a>{% else %}<span class="dashboard-metric-label">{{ label }}</span>{% endif %}
                 <strong class="dashboard-metric-value">{{ count|floatformat:'0g' }}</strong>
             </div>
         </li>
@@ -34,6 +34,17 @@
             </div>
         </li>
     </ul>
+</section>
+
+<section class="card workspace-card mb-3" aria-labelledby="workshop-booking-overview">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
+        <div><h2 id="workshop-booking-overview">Bookings</h2><p>{{ booking_dashboard_counts.pending }} pending · {{ booking_dashboard_counts.accepted }} accepted · {{ booking_dashboard_counts.today }} accepted today</p></div>
+        <a class="btn btn-outline-secondary" href="{% url 'workshops:bookings' %}">Manage Bookings</a>
+    </div>
+    <div class="card-body pt-0">
+        <h3 class="h6">Today’s accepted appointments</h3>
+        {% timezone booking_timezone %}{% include 'bookings/daily_list.html' with appointments=today_booking_appointments %}{% endtimezone %}
+    </div>
 </section>
 
 <section class="card workspace-card dashboard-actions mb-3" aria-labelledby="quick-actions-title">
@@ -59,6 +70,44 @@
     </div>
 </section>
 
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card p-3 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <h2>Technician workload</h2><a href="{% url 'workshops:technicians' %}">Technician directory</a>
+            </div>
+            <p class="small">{{ active_technicians }} active · <a href="{% url 'job_cards:list' %}?unassigned=on&amp;open_only=on">{{ unassigned_jobs }} unassigned active jobs</a></p>
+            <ul class="list-group list-group-flush">
+              {% for technician in technician_workloads %}<li class="list-group-item px-0 d-flex justify-content-between gap-2 text-break"><a href="{% url 'workshops:technician_detail' technician.pk %}">{{ technician.full_name }}</a><span>{{ technician.active_jobs }} active</span></li>{% empty %}<li class="list-group-item px-0 text-secondary">No active technicians.</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card workspace-card p-3 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2"><h2>Billing activity</h2><a href="{% url 'billing:list' %}">All invoices</a></div>
+            <p class="small">Outstanding balance <strong>BDT {{ financial_summary.outstanding|floatformat:'2g' }}</strong></p>
+            <div class="row g-3">
+                <div class="col-12 col-sm-6"><h3 class="h6">Recent invoices</h3><ul class="list-unstyled mb-0">
+                    {% for invoice in recent_invoices %}<li><a href="{% url 'billing:detail' invoice.pk %}">{{ invoice.reference }}</a> · {{ invoice.payment_label }}</li>{% empty %}<li class="text-secondary">No issued invoices.</li>{% endfor %}
+                </ul></div>
+                <div class="col-12 col-sm-6"><h3 class="h6">Recent payments</h3><ul class="list-unstyled mb-0">
+                    {% for payment in recent_payments %}<li><a href="{% url 'billing:detail' payment.invoice_id %}">{{ payment.invoice.reference }}</a> · BDT {{ payment.amount|floatformat:'2g' }}</li>{% empty %}<li class="text-secondary">No payments recorded.</li>{% endfor %}
+                </ul></div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<section class="card workspace-card p-3 mb-3" aria-labelledby="operations-dashboard-title">
+    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <div><h2 id="operations-dashboard-title">Approvals and alerts</h2>
+            <a href="{% url 'quotations:list' %}?status=sent">{{ quotation_counts.pending }} awaiting approval</a> ·
+            <a href="{% url 'quotations:list' %}?status=approved">{{ quotation_counts.approved }} approved</a> ·
+            <a href="{% url 'notifications:list' %}?state=unread">{{ unread_notices }} unread notifications</a>
+        </div>
+        <a class="btn btn-outline-secondary" href="{% url 'reports:category' 'finance' %}">Financial reports</a>
+    </div>
+</section>
 <div class="dashboard-panels">
     <section class="card workspace-card dashboard-jobs" aria-labelledby="recent-jobs-title">
         <div class="card-header dashboard-panel-heading">

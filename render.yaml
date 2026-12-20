@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: workshopos
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeployTrigger: 'off'
+    buildCommand: ./scripts/build.sh
+    startCommand: ./scripts/start.sh
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.13.18'
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: WORKSHOPOS_DB_CA_FILE
+        value: /etc/secrets/supabase-ca.pem
+      - key: WORKSHOPOS_TRUST_HTTPS_PROXY
+        value: 'true'
+      - key: WORKSHOPOS_SITE_OPEN
+        value: 'false'
+      - key: WORKSHOPOS_REGISTRATION
+        value: closed

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/workshops.css' %}">
+<link rel="stylesheet" href="{% static 'css/customers.css' %}">
+<link rel="stylesheet" href="{% static 'css/workshop_services.css' %}">
+{% endblock %}
+{% block page_class %}workshop-page service-management{% endblock %}
