@@ -1,0 +1,34 @@
+{% extends 'billing/base.html' %}
+{% block title %}Settings | WorkshopOS{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Manage your WorkshopOS account and preferences.{% endblock %}
+{% block content %}
+<nav aria-label="Settings sections" class="d-flex flex-wrap gap-2 mb-3">
+    {% for key, label in sections.items %}
+    <a class="btn {% if section == key %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'workspace:settings_section' key %}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
+<section class="card workspace-card p-3 p-md-4">
+    <h2>{{ section_title }}</h2>
+    {% if section == 'workshop' %}
+    <ul class="list-group list-group-flush">
+        <li class="list-group-item px-0"><a href="{% url 'workshops:edit' %}">Edit workshop profile, contact details, address and discovery location</a></li>
+        <li class="list-group-item px-0"><a href="{% url 'workshops:hours' %}">Manage operating hours</a></li>
+        <li class="list-group-item px-0"><a href="{% url 'workshops:services' %}">Manage services</a></li>
+    </ul>
+    {% else %}
+    {% if section == 'documents' %}<p class="text-secondary">Saved defaults apply to new documents. Currency is BDT and business dates use Asia/Dhaka.</p>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% include 'job_cards/fields.html' %}
+        <button class="btn btn-primary mt-3">Save {{ section_title|lower }}</button>
+    </form>
+    {% endif %}
+</section>
+{% if section == 'assistant' %}
+<section class="card workspace-card p-3 mt-3">
+    <h2>Conversation history</h2><p class="text-secondary">Clear Ask AI history and cancel the pending proposal for this browser session.</p>
+    <form method="post" action="{% url 'workspace:clear_assistant' %}">{% csrf_token %}<button class="btn btn-outline-secondary">Clear this conversation</button></form>
+</section>
+{% endif %}
+{% endblock %}

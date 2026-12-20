@@ -1,0 +1,3 @@
+{% extends 'billing/base.html' %}
+{% block page_title %}Quotation request{% endblock %}
+{% block content %}<p class="alert alert-danger" role="alert">{{ error }}</p><a href="{% url 'job_cards:detail' job.pk %}?tab=quotation">Back to Job Card</a>{% endblock %}

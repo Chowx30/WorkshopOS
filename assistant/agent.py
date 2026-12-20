@@ -333,6 +333,8 @@ def run_turn(user, session, command, *, request_gate=None):
                 if local_result and local_result['success'] and local_result['action'] in {
                     'get_workshop_summary', 'get_collections', 'get_invoice_details', 'get_job_invoice', 'get_invoice_payments',
                     'get_payment_details', 'get_job_parts', 'get_repair_timeline', 'get_job_technician', 'count_bookings',
+                    'get_quotation_details', 'get_operational_report', 'get_business_preferences',
+                    'get_notification_details', 'list_unread_notifications', 'count_unread_notifications', 'compare_monthly_collections',
                 } and len(calls) == 1 and not re.search(r'\b(?:and|then)\b', command, re.I):
                     return _finish_turn(session, state, turn, 'ok', local_result['message'], results)
             code, message = _tool_summary(results, limit_code='request_limit')

@@ -1,0 +1,30 @@
+{% extends 'billing/base.html' %}
+{% load static tz %}
+{% block title %}Notifications | WorkshopOS{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}Updates on your WorkshopOS activity.{% endblock %}
+{% block page_actions %}{% if unread_notices %}<form action="{% url 'notifications:read_all' %}" method="post">{% csrf_token %}<button class="btn btn-outline-primary">Mark all as read</button></form>{% endif %}{% endblock %}
+{% block content %}
+{% static 'icons/workshopos.svg' as icons %}
+<nav class="d-flex gap-2 flex-wrap mb-3" aria-label="Notification filters">
+    <a class="btn {% if state == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'notifications:list' %}"{% if state == 'all' %} aria-current="page"{% endif %}>All</a>
+    <a class="btn {% if state == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=unread"{% if state == 'unread' %} aria-current="page"{% endif %}>Unread</a>
+    <a class="btn {% if state == 'read' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?state=read"{% if state == 'read' %} aria-current="page"{% endif %}>Read</a>
+</nav>
+<section class="card workspace-card p-3">
+    <h2>{{ page_obj.paginator.count }} notification{{ page_obj.paginator.count|pluralize }}</h2>
+    <ul class="list-group list-group-flush">
+    {% for notice in page_obj %}
+        <li class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="d-block small text-secondary"><svg class="ui-icon" aria-hidden="true"><use href="{{ icons }}#{% if notice.target == 'booking' %}calendar{% elif notice.target == 'inventory' %}box{% elif notice.target == 'job' %}wrench{% else %}invoice{% endif %}"></use></svg> {{ notice.get_category_display }}{% if not notice.read_at %} · Unread{% endif %}</span>
+                <a href="{% url 'notifications:open' notice.pk %}">{{ notice.message }}</a>
+                {% timezone 'Asia/Dhaka' %}<time class="d-block small text-secondary" datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:'j M Y · H:i' }} (Dhaka)</time>{% endtimezone %}
+            </div>
+            {% if not notice.read_at %}<form action="{% url 'notifications:read' notice.pk %}" method="post">{% csrf_token %}<button class="btn btn-outline-secondary">Mark as read</button></form>{% endif %}
+        </li>
+    {% empty %}<li class="list-group-item px-0 text-secondary">No notifications to show.</li>{% endfor %}
+    </ul>
+    {% include 'components/operations_pagination.html' with page=page_obj label='Notification' %}
+</section>
+{% endblock %}

@@ -74,10 +74,10 @@ NUMBER_FIELDS = frozenset({
     'quantity', 'reorder_level', 'target_stock', 'current_stock', 'proposed_stock', 'adjustment_quantity',
     *JobCard.Status.values, *STOCK_FILTERS,
 })
-OBJECT_FIELDS = frozenset({'customer', 'vehicle', 'job_card', 'item', 'counts', 'adjustment', 'existing_item', 'booking', 'technician', 'invoice', 'payment', 'summary'})
+OBJECT_FIELDS = frozenset({'customer', 'vehicle', 'job_card', 'item', 'counts', 'adjustment', 'existing_item', 'booking', 'technician', 'invoice', 'payment', 'summary', 'quotation', 'notification'})
 LIST_FIELDS = frozenset({'matches', 'possible_duplicates', 'workloads', 'payment_methods'})
 ENUM_FIELDS = {
-    'status': (*JobCard.Status.values, 'accepted', 'rejected', 'cancelled', 'converted'),
+    'status': (*JobCard.Status.values, 'accepted', 'rejected', 'cancelled', 'converted', 'draft', 'sent', 'approved', 'expired', 'withdrawn', 'superseded'),
     'stock_status_code': STOCK_FILTERS,
     'resulting_stock_status_code': STOCK_FILTERS,
     'direction': ('increase', 'decrease'),
@@ -99,7 +99,7 @@ def _provider_data(data):
         elif isinstance(value, str):
             if key in ENUM_FIELDS and value in ENUM_FIELDS[key]:
                 projected[key] = value
-            elif key == 'reference' and re.fullmatch(r'(?:JC|INV)-[0-9]{1,19}|BK-[A-F0-9]{16}', value):
+            elif key == 'reference' and re.fullmatch(r'(?:JC|INV|QT)-[0-9]{1,19}|BK-[A-F0-9]{16}', value):
                 projected[key] = value
     return projected
 

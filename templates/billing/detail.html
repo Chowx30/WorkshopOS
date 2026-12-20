@@ -14,6 +14,23 @@
 </div>
 {% include 'billing/document.html' %}
 {% if not customer_workspace %}
+    {% if reconciliation_quote %}<div class="alert alert-light border mt-3">
+        Quotation <a href="{% url 'quotations:detail' reconciliation_quote.pk %}">{{ reconciliation_quote.reference }}</a> · {{ reconciliation_quote.effective_status.label }} · BDT {{ reconciliation_quote.total|floatformat:'2g' }} quoted.
+        {% if invoice.quotation_id != reconciliation_quote.pk %}Reconcile this draft with the latest approved revision before issuing.{% endif %}
+        {% if quotation_differences %}
+        <div class="table-responsive mt-2" role="region" aria-label="Differences from the approved quotation" tabindex="0">
+            <table class="table table-sm mb-0">
+                <thead><tr><th scope="col">Changed charge</th><th scope="col">Approved</th><th scope="col">Invoice draft</th></tr></thead>
+                <tbody>{% for row in quotation_differences %}
+                    <tr><th scope="row" class="text-break">{{ row.description }}<small class="d-block text-secondary">{{ row.kind }}</small></th>
+                        <td>{{ row.approved_quantity }} × up to BDT {{ row.approved_unit_max|floatformat:'2g' }}<br>BDT {{ row.approved_amount|floatformat:'2g' }} total</td>
+                        <td>{{ row.billed_quantity }} × up to BDT {{ row.billed_unit_max|floatformat:'2g' }}<br>BDT {{ row.billed_amount|floatformat:'2g' }} total</td></tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if quotation_overages %}<ul class="mb-0">{% for warning in quotation_overages %}<li>{{ warning }}</li>{% endfor %}</ul>Obtain renewed approval before issuing.{% endif %}
+    </div>{% endif %}
     {% if not invoice.is_issued %}
     <section class="card workspace-card p-3 mt-3">
         <h2 class="h6">Issue invoice</h2>

@@ -14,21 +14,17 @@
 {% block content %}
 {% static 'icons/workshopos.svg' as inventory_icons %}
 <div class="row g-3 inventory-overview" aria-label="Workshop inventory overview">
-    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat h-100">
+    <div class="col-12 col-sm-6 col-md-4"><section class="card workspace-card inventory-stat h-100">
         <span class="inventory-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#box"></use></svg></span>
         <div class="inventory-stat-copy"><h2>Total Items</h2><p>{{ summary.total_items|floatformat:'0g' }}</p><span>Parts in your workshop</span></div>
     </section></div>
-    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-alert h-100">
+    <div class="col-12 col-sm-6 col-md-4"><section class="card workspace-card inventory-stat inventory-stat-alert h-100">
         <span class="inventory-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span>
         <div class="inventory-stat-copy"><h2>Low Stock</h2><p>{{ summary.low_stock|floatformat:'0g' }}</p><span>Above zero, at or below reorder</span></div>
     </section></div>
-    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-value h-100">
+    <div class="col-12 col-sm-6 col-md-4"><section class="card workspace-card inventory-stat inventory-stat-value h-100">
         <span class="inventory-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 12h11l3-9H6m3 13h.01M18 20h.01"/></svg></span>
         <div class="inventory-stat-copy"><h2>Total Value (BDT)</h2><p class="inventory-money">৳ {{ summary.total_value|floatformat:'2g' }}</p><span>Across your entire inventory</span></div>
-    </section></div>
-    <div class="col-12 col-sm-6 col-xl-3"><section class="card workspace-card inventory-stat inventory-stat-suppliers h-100">
-        <span class="inventory-stat-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ inventory_icons }}#invoice"></use></svg></span>
-        <div class="inventory-stat-copy"><h2>Active Suppliers</h2><p class="inventory-unavailable">Not available yet</p><span>Supplier management</span></div>
     </section></div>
 </div>
 
@@ -39,9 +35,6 @@
         <a class="inventory-tab{% if filters.status == 'in_stock' %} is-active{% endif %}"{% if filters.status == 'in_stock' %} aria-current="true"{% endif %} href="{% querystring status='in_stock' page=None %}">In Stock <span class="inventory-tab-count">{{ stock_counts.in_stock }}</span></a>
         <a class="inventory-tab{% if filters.status == 'low_stock' %} is-active{% endif %}"{% if filters.status == 'low_stock' %} aria-current="true"{% endif %} href="{% querystring status='low_stock' page=None %}">Low Stock <span class="inventory-tab-count">{{ summary.low_stock }}</span></a>
         <a class="inventory-tab{% if filters.status == 'out_of_stock' %} is-active{% endif %}"{% if filters.status == 'out_of_stock' %} aria-current="true"{% endif %} href="{% querystring status='out_of_stock' page=None %}">Out of Stock <span class="inventory-tab-count">{{ stock_counts.out_of_stock }}</span></a>
-        {# Movement-based tabs stay disabled until actual movement records exist. #}
-        <button class="inventory-tab" type="button" disabled title="Not available yet">Fast Moving</button>
-        <button class="inventory-tab" type="button" disabled title="Not available yet">Slow Moving</button>
         <a class="inventory-tab{% if filters.recent %} is-active{% endif %}"{% if filters.recent %} aria-current="true"{% endif %} href="{% if filters.recent %}{% querystring recent=None page=None %}{% else %}{% querystring recent='1' page=None %}{% endif %}" title="Items added in the last 7 days">Recently Added <span class="inventory-tab-count">{{ stock_counts.recently_added }}</span></a>
     </nav>
     <form class="inventory-filters" method="get" action="{% url 'inventory:list' %}" role="search" aria-label="Inventory filters">

@@ -16,7 +16,7 @@ from workshops.models import Workshop
 
 from . import (
     billing_tools, booking_tools, customer_tools, inventory_tools, job_tools, parts_tools,
-    repair_tools, reporting_tools, technician_tools, vehicle_tools,
+    quotation_tools, repair_tools, reporting_tools, technician_tools, vehicle_tools, workspace_tools,
 )
 from .customer_tool_inputs import CUSTOMER_PARAMETERS
 from .input_schema import validate_arguments
@@ -56,6 +56,7 @@ LEGACY_TOOLS = MappingProxyType({
 OPERATIONAL_GROUPS = {
     'vehicle': vehicle_tools.TOOLS, 'booking': booking_tools.TOOLS, 'technician': technician_tools.TOOLS,
     'repair': repair_tools.TOOLS, 'parts': parts_tools.TOOLS, 'invoice': billing_tools.TOOLS, 'report': reporting_tools.TOOLS,
+    'quotation': quotation_tools.TOOLS, 'workspace': workspace_tools.TOOLS,
 }
 TOOLS = MappingProxyType({**LEGACY_TOOLS, **{name: tool for group in OPERATIONAL_GROUPS.values() for name, tool in group.items()}})
 

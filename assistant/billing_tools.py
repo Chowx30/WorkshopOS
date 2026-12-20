@@ -193,6 +193,8 @@ def prepare_issue(workshop, arguments):
     preview = invoice_preview(invoice)
     if not preview['can_issue']:
         raise ToolError('invalid_input', 'Add a valid charge or part and review the discount before issuing.')
+    from quotations.services import require_invoice_approval
+    require_invoice_approval(invoice, preview)
     return PreparedWrite({'id': invoice.pk, 'revision': preview['revision']},
                          {'invoice': invoice_details(invoice, preview), 'action': 'Issue and lock the invoice'})
 

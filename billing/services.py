@@ -9,6 +9,8 @@ from django.utils.crypto import salted_hmac
 from bookings.models import ServiceBooking
 from job_cards.models import JobTimelineEvent
 from job_cards.operations import lock_owned_job
+from notifications.services import billing_notification
+from workspace.models import document_defaults
 
 from .models import Invoice, InvoiceLine, Payment, ZERO
 
@@ -55,6 +57,7 @@ def invoice_preview(invoice):
     # Bind issue confirmation to the reviewed amounts, parts and displayed customer/workshop data.
     revision_data = json.dumps([
         invoice.pk, invoice.updated_at.isoformat(), format(invoice.discount, '.2f'), details,
+        invoice.quotation_id, invoice.footer, invoice.payment_instructions,
         [(line.kind, line.description, line.part_number, line.quantity, format(line.unit_price, '.2f'), line.usage_id) for line in lines],
     ], sort_keys=True)
     return {
@@ -67,7 +70,10 @@ def invoice_preview(invoice):
 @transaction.atomic
 def create_invoice(owner, job_id):
     job = lock_owned_job(owner, job_id)
-    return Invoice.objects.get_or_create(job=job, defaults={'created_by': owner})
+    defaults = document_defaults(job.workshop)
+    return Invoice.objects.get_or_create(job=job, defaults={
+        'created_by': owner, 'footer': defaults.invoice_footer, 'payment_instructions': defaults.payment_instructions,
+    })
 
 
 def _editable_invoice(job):
@@ -139,6 +145,8 @@ def issue_invoice(owner, job_id, *, revision):
         raise ValidationError('The preview changed. Review the latest invoice before issuing.')
     if not preview['can_issue']:
         raise ValidationError('Add at least one charge or part and review the discount before issuing.')
+    from quotations.services import require_invoice_approval
+    require_invoice_approval(invoice, preview)
     invoice.subtotal = preview['subtotal']
     invoice.grand_total = preview['total']
     for field in ('workshop_details', 'customer_details', 'vehicle_details', 'job_reference', 'booking_reference'):
@@ -149,6 +157,7 @@ def issue_invoice(owner, job_id, *, revision):
     invoice.issued_by = owner
     invoice.save()
     JobTimelineEvent.objects.create(job=job, kind=JobTimelineEvent.Kind.INVOICE, actor=owner)
+    billing_notification(invoice)
     return invoice, True
 
 
@@ -176,4 +185,5 @@ def record_payment(owner, job_id, *, amount, method, transaction_reference, toke
     payment.full_clean(exclude=['submission_token'])
     payment.save()
     JobTimelineEvent.objects.create(job=job, kind=JobTimelineEvent.Kind.PAYMENT, actor=owner)
+    billing_notification(invoice, payment)
     return payment, True

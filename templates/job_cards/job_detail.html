@@ -21,7 +21,7 @@
                 <section class="card workspace-card job-service-summary"><span class="job-panel-icon"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#wrench"></use></svg></span><div><h2>Service Type</h2>{% if requested_booking %}<p>{{ requested_booking.service_name }}</p><a href="{% url 'workshops:booking_detail' requested_booking.pk %}">{{ requested_booking.reference }}</a>{% else %}<p>Not available yet</p>{% endif %}</div></section>
             </div>
         </div>
-        <nav class="job-tabs" aria-label="Job card sections">{% for key, label in tabs %}<a class="job-tab{% if active_tab == key %} is-active{% endif %}" href="{% url 'job_cards:detail' job.pk %}?tab={{ key }}"{% if active_tab == key %} aria-current="page"{% endif %}{% if key == 'quotation' %} title="Not available yet"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#{% if key == 'overview' %}home{% elif key == 'diagnosis' or key == 'repairs' %}wrench{% elif key == 'parts' %}box{% elif key == 'timeline' %}calendar{% else %}invoice{% endif %}"></use></svg>{{ label }}{% if key == 'quotation' %}<span class="visually-hidden"> — Not available yet</span>{% endif %}</a>{% endfor %}</nav>
+        <nav class="job-tabs" aria-label="Job card sections">{% for key, label in tabs %}<a class="job-tab{% if active_tab == key %} is-active{% endif %}" href="{% url 'job_cards:detail' job.pk %}?tab={{ key }}"{% if active_tab == key %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#{% if key == 'overview' %}home{% elif key == 'diagnosis' or key == 'repairs' %}wrench{% elif key == 'parts' %}box{% elif key == 'timeline' %}calendar{% else %}invoice{% endif %}"></use></svg>{{ label }}</a>{% endfor %}</nav>
         {% if active_tab == 'overview' %}
             <div class="job-overview-notes">
                 {% include 'job_cards/note_panel.html' with heading='Customer Complaint' icon='invoice' field_name='complaint' text=job.complaint placeholder='No complaint recorded.' panel_class='job-complaint-panel' %}
@@ -39,7 +39,9 @@
             {% include 'job_cards/timeline_panel.html' %}
         {% elif active_tab == 'invoice' %}
             {% include 'job_cards/invoice_panel.html' %}
-        {% else %}<section class="card workspace-card job-empty"><h2>{{ active_tab|title }}</h2><h3>Not available yet</h3><p>This section will be available when its module is implemented.</p><a class="job-link" href="{% url 'job_cards:detail' job.pk %}">Back to overview</a></section>{% endif %}
+        {% elif active_tab == 'quotation' %}
+            {% include 'job_cards/quotation_panel.html' %}
+        {% endif %}
     </div>
     <aside class="job-side-panels" aria-label="Job status and actions">
         <section class="card workspace-card job-status-panel"><div class="card-header"><h2>Current Job Status</h2><span class="job-status job-status-{{ job.status }}">{{ job.get_status_display }}</span></div><div class="card-body">
@@ -50,7 +52,6 @@
             {% if job.completed_at %}<p class="job-muted mt-3 mb-0">Completed {{ job.completed_at|date:'j M Y, H:i' }} UTC</p>{% endif %}
         </div></section>
         <section class="card workspace-card job-assigned-panel"><div class="card-header"><h2>Assigned To</h2></div><div class="card-body"><span class="job-summary-icon" aria-hidden="true"><svg class="ui-icon"><use href="{{ job_icons }}#user"></use></svg></span><div>{% if job.technician %}<p><a href="{% url 'workshops:technician_detail' job.technician.pk %}">{{ job.technician.full_name }}</a>{% if not job.technician.is_active %} <small>(Inactive)</small>{% endif %}</p>{% else %}<p>Not assigned</p>{% endif %}<a class="job-link" href="{% url 'job_cards:edit' job.pk %}#id_technician">{% if job.technician %}Change technician{% else %}Assign technician{% endif %}</a></div></div></section>
-        <section class="card workspace-card"><div class="card-header"><h2>Related Items</h2></div><div class="card-body"><p class="job-muted mb-0">Not available yet</p></div></section>
         <section class="card workspace-card"><div class="card-header"><h2>Quick Actions</h2></div><div class="card-body job-quick-actions">
             <a href="{% url 'job_cards:edit' job.pk %}#id_notes"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#messages"></use></svg>Add Note</a>
             <a href="{% url 'job_cards:edit' job.pk %}"><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#wrench"></use></svg>Edit Job Card</a>

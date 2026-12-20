@@ -77,6 +77,9 @@ INSTALLED_APPS = [
     'assistant.apps.AssistantConfig',
     'bookings.apps.BookingsConfig',
     'billing.apps.BillingConfig',
+    'workspace',
+    'notifications',
+    'quotations',
 ]
 
 # Use the custom user model for Django authentication and user relationships.
@@ -113,6 +116,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'assistant.context_processors.assistant_widget',
+                'notifications.context_processors.notification_menu',
             ],
         },
     },

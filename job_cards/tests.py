@@ -243,15 +243,11 @@ class JobPageTests(JobFixtures):
             self.assertContains(response, self.edit_url)
             self.assertEqual(response.context['active_tab'], tab)
 
-    def test_only_quotation_keeps_the_unavailable_state(self):
-        for tab, label in (('parts', 'Parts used'), ('timeline', 'Repair timeline'), ('invoice', 'Create draft invoice')):
+    def test_all_operational_tabs_have_working_content(self):
+        for tab, label in (('parts', 'Parts used'), ('timeline', 'Repair timeline'), ('invoice', 'Create draft invoice'), ('quotation', 'Create quotation draft')):
             response = self.client.get(self.detail_url, {'tab': tab})
             self.assertContains(response, label)
             self.assertNotContains(response, 'This section will be available when its module is implemented.')
-        self.assertContains(
-            self.client.get(self.detail_url, {'tab': 'quotation'}),
-            'This section will be available when its module is implemented.',
-        )
         self.assertEqual(self.client.get(self.detail_url, {'tab': '<script>'}).context['active_tab'], 'overview')
 
     def test_create_job_persists_and_assigns_workshop_on_the_server(self):
@@ -448,7 +444,8 @@ class JobPageTests(JobFixtures):
         self.assertContains(response, 'Not available yet')
         self.assertEqual(response.context['summary']['total'], 0)
         self.assertIsNone(response.context['summary']['average'])
-        self.assertContains(response, 'disabled title="CSV export is not available yet"')
+        self.assertNotContains(response, 'disabled title="CSV export is not available yet"')
+        self.assertNotContains(response, 'id="job-service-filter"')
 
     def test_cross_workshop_detail_edit_and_status_access_return_404(self):
         before = self.snapshot()

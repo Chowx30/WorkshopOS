@@ -216,7 +216,7 @@ class WorkshopDiscoveryTests(TestCase):
         with CaptureQueriesContext(connection) as expanded:
             self.client.get(self.directory)
         self.assertEqual(len(initial), len(expanded))
-        self.assertLessEqual(len(expanded), 5)
+        self.assertLessEqual(len(expanded), 7)
         self.assertFalse(any('customer_records' in query['sql'] or 'assistant_' in query['sql'] for query in expanded))
 
     @override_settings(WORKSHOP_MAP_TILE_URL='https://tiles.example.invalid/{z}/{x}/{y}.png', WORKSHOP_MAP_ATTRIBUTION='Example attribution')

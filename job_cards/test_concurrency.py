@@ -12,6 +12,8 @@ from billing.models import Invoice
 from billing.services import create_invoice, invoice_preview, issue_invoice, record_payment
 from customers.models import WorkshopCustomer
 from inventory.models import InventoryItem
+from notifications.models import Notification
+from quotations.services import create_quote, decide_quote, preview_quote, save_draft, send_quote
 from vehicles.models import Vehicle
 from workshops.models import Workshop
 
@@ -87,3 +89,26 @@ class PostgreSQLOperationConcurrencyTests(TransactionTestCase):
         create = lambda owner: create_invoice(owner, job.pk)
         self.assertEqual(sorted(self.concurrently(create, create)), [False, True])
         self.assertEqual(Invoice.objects.filter(job=job).count(), 1)
+
+    def test_parallel_customer_approvals_record_one_decision(self):
+        job = self.jobs[0]
+        customer = User.objects.create_user(username='parallel-portal-customer')
+        job.customer.account = customer
+        job.customer.save(update_fields=['account'])
+        quote, _ = create_quote(self.owner, job.pk)
+        quote = save_draft(
+            self.owner, job.pk, quote.pk, token=preview_quote(quote)['revision_token'],
+            charges=[{'kind': 'labour', 'description': 'Brake inspection', 'quantity': 1, 'unit_price': Decimal('25.00')}],
+            discount=Decimal('0'), validity_days=14, remarks='', terms='',
+        )
+        quote = send_quote(self.owner, job.pk, quote.pk, token=preview_quote(quote)['revision_token'])
+        token = preview_quote(quote)['revision_token']
+
+        def approve(_owner):
+            decide_quote(User.objects.get(pk=customer.pk), job.pk, quote.pk, token=token, decision='approved', source='portal')
+            return None, True
+
+        self.assertEqual(sorted(self.concurrently(approve, approve)), [False, True])
+        quote.refresh_from_db()
+        self.assertEqual((quote.status, quote.decided_by_id), ('approved', customer.pk))
+        self.assertEqual(Notification.objects.filter(event_key=f'quotation:{quote.pk}:approved').count(), 1)

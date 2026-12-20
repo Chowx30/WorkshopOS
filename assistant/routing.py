@@ -15,6 +15,8 @@ GROUP_PATTERNS = {
     'parts': r'parts?|inventory|stock|filters?|return.*units?',
     'invoice': r'invoice|bill|discount|labour|labor|payments?|\bINV-\d|balance|charge|paid|due',
     'report': r'summary|report|collect(?:ion|ed)|attention|this month|this week',
+    'quotation': r'quotations?|quotes?|estimates?|QT-[0-9]+|awaiting approval',
+    'workspace': r'notifications?|unread|preferences|settings|completed the most|used most frequently',
 }
 LEGACY_GROUPS = {
     'customer': tuple(name for name in LEGACY_TOOLS if 'customer' in name),
@@ -32,10 +34,14 @@ RELATED = {
     'parts': ('search_job_cards', 'get_job_card_details', 'get_vehicle_active_repairs', 'get_job_invoice'),
     'invoice': ('search_job_cards', 'get_job_card_details', 'get_collections'),
     'report': ('count_customers', 'count_vehicles', 'count_job_cards', 'count_bookings', 'count_technicians',
-               'search_invoices', 'list_repairs', 'get_low_stock_items', 'get_out_of_stock_items'),
+               'search_invoices', 'list_repairs', 'get_low_stock_items', 'get_out_of_stock_items',
+               'get_operational_report', 'compare_monthly_collections'),
+    'quotation': ('search_job_cards', 'get_job_card_details', 'search_inventory', 'get_job_invoice'),
+    'workspace': ('get_workshop_summary',),
 }
 FOCUS_GROUP = {'customer': 'customer', 'vehicle': 'vehicle', 'job_card': 'repair', 'item': 'parts',
-               'booking': 'booking', 'technician': 'technician', 'invoice': 'invoice', 'payment': 'invoice'}
+               'booking': 'booking', 'technician': 'technician', 'invoice': 'invoice', 'payment': 'invoice',
+               'quotation': 'quotation', 'notification': 'workspace'}
 PRONOUN = re.compile(r'\b(?:it|its|that|this|previous|same|those|there|his|her)\b', re.I)
 CHOICE_COMMAND = re.compile(
     r'convert booking (BK-[0-9A-F]{16}) with customer (new|[1-9][0-9]{0,18}) and vehicle '
@@ -88,6 +94,20 @@ def local_command(command, references):
     if re.fullmatch(r"(?:give me |show me )?(?:today'?s|this week'?s|this month'?s) (?:workshop |business )?(?:summary|report)", text):
         period = 'week' if 'week' in text else 'month' if 'month' in text else 'today'
         return 'get_workshop_summary', {'period': period}, None
+    if text in {"compare this month's collections with last month", "compare this month’s collections with last month"}:
+        return 'compare_monthly_collections', {}, None
+    if re.fullmatch(r'how many quotations are (?:waiting|awaiting)(?: for)? approval', text):
+        return 'count_quotations', {'status': 'sent'}, None
+    if text in {'show unread notifications', 'list unread notifications', 'show my unread notifications'}:
+        return 'list_unread_notifications', {}, None
+    if text in {'how many unread notifications do i have', 'count unread notifications'}:
+        return 'count_unread_notifications', {}, None
+    if text in {'which technician completed the most jobs', 'which technician completed the most jobs this month'}:
+        return 'get_operational_report', {'category': 'technicians', 'period': 'month' if 'month' in text else 'today'}, None
+    if text in {'which spare parts are used most frequently', 'which parts are used most frequently'}:
+        return 'get_operational_report', {'category': 'inventory', 'period': 'month'}, None
+    if text == 'show me customers with outstanding invoices':
+        return 'get_operational_report', {'category': 'customers', 'period': 'today'}, None
     if re.fullmatch(r'(?:how many (?:registered )?(?:cars|vehicles)(?: do we have)?|count (?:registered )?vehicles)', text):
         return 'count_vehicles', {}, None
     if re.fullmatch(r'(?:show |list |find (?:a )?)?(?:pending (?:booking requests|bookings?)|(?:today|tomorrow)\x27?s appointments)', text):

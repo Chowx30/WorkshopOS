@@ -6,7 +6,6 @@
 {% block page_actions %}
 <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-primary" href="{% url 'job_cards:add' %}"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Job Card</a>
-    <button class="btn btn-outline-secondary" type="button" disabled title="CSV export is not available yet"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v6h16v-6"/></svg>Export</button>
     <a class="btn btn-outline-secondary" href="#job-filters"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v8l-4-2v-6L3 4Z"/></svg>Filters</a>
 </div>
 {% endblock %}
@@ -25,8 +24,6 @@
     <div class="job-filter-grid">
         <div class="job-search-field"><label class="visually-hidden" for="{{ filter_form.q.id_for_label }}">Search job cards</label><svg class="ui-icon" aria-hidden="true"><use href="{{ job_icons }}#search"></use></svg>{{ filter_form.q }}</div>
         <div><label class="form-label" for="{{ filter_form.status.id_for_label }}">Status</label>{{ filter_form.status }}</div>
-
-        <div><label class="form-label" for="job-service-filter">Service Type</label><select class="form-select" id="job-service-filter" disabled title="Not available yet"><option>Not available yet</option></select></div>
         <div><label class="form-label" for="{{ filter_form.technician.id_for_label }}">Technician</label>{{ filter_form.technician }}<div class="form-check mt-1">{{ filter_form.unassigned }}<label class="form-check-label small" for="{{ filter_form.unassigned.id_for_label }}">Unassigned only</label></div><div class="form-check">{{ filter_form.open_only }}<label class="form-check-label small" for="{{ filter_form.open_only.id_for_label }}">Active jobs only</label></div></div>
         <fieldset class="job-date-range"><legend>Check-in Date Range</legend><div><label class="visually-hidden" for="{{ filter_form.date_from.id_for_label }}">Check-in from</label>{{ filter_form.date_from }}<span aria-hidden="true">–</span><label class="visually-hidden" for="{{ filter_form.date_to.id_for_label }}">Check-in through</label>{{ filter_form.date_to }}</div></fieldset>
         <div class="job-filter-actions"><button class="btn btn-primary" type="submit">Apply</button><a class="job-link" href="{% url 'job_cards:list' %}">Reset</a></div>

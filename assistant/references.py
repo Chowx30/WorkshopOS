@@ -43,6 +43,13 @@ KINDS = {
         'search_invoices', 'get_invoice_details', 'get_job_invoice', 'create_invoice_draft', 'add_invoice_charge',
         'correct_invoice_charge', 'set_invoice_discount', 'issue_invoice',
     })),
+    'quotation': RecordKind('quotation', 'quotation_id', 'reference', 'get_quotation_details', frozenset({
+        'search_quotations', 'get_quotation_details', 'create_quotation_draft', 'add_quotation_line',
+        'set_quotation_discount', 'send_quotation', 'revise_quotation', 'convert_quotation_to_draft',
+    })),
+    'notification': RecordKind('notification', 'notification_id', 'update', 'get_notification_details', frozenset({
+        'list_unread_notifications', 'get_notification_details',
+    })),
     'payment': RecordKind('payment', 'payment_id', 'invoice_reference', 'get_payment_details', frozenset({
         'get_payment_details', 'record_invoice_payment', 'get_invoice_payments',
     })),
@@ -55,7 +62,7 @@ RECENT_READS = {
     'job_card': re.compile(READ_PREFIX + r'(?:that|the previous|the same) job card'),
     'item': re.compile(READ_PREFIX + r'(?:that|the previous|the same) (?:inventory )?item'),
     **{entity: re.compile(READ_PREFIX + rf'(?:that|the previous|the same) {entity}')
-       for entity in ('vehicle', 'booking', 'technician', 'invoice', 'payment')},
+       for entity in ('vehicle', 'booking', 'technician', 'invoice', 'payment', 'quotation', 'notification')},
 }
 PHONE_FOLLOWUP = re.compile(
     r"(?:(?:what(?:'s| is)|(?:can you )?(?:tell|give|show) me|(?:can you )?find) )?"
@@ -123,7 +130,9 @@ def prune_references(references, workshop_id):
     from inventory.models import InventoryItem
     from job_cards.queries import workshop_jobs
     from vehicles.queries import workshop_vehicles
-    from workshops.models import Technician
+    from workshops.models import Technician, Workshop
+    from notifications.models import Notification
+    from quotations.queries import owner_quotes
 
     jobs = workshop_jobs(workshop_id)
     invoices = Invoice.objects.filter(job__in=jobs)
@@ -132,6 +141,8 @@ def prune_references(references, workshop_id):
         'vehicle': workshop_vehicles(workshop_id), 'job_card': jobs,
         'item': InventoryItem.objects.filter(workshop_id=workshop_id),
         'booking': workshop_bookings(workshop_id), 'technician': Technician.objects.filter(workshop_id=workshop_id),
+        'quotation': owner_quotes(workshop_id), 'notification': Notification.objects.filter(workshop_id=workshop_id, recipient_id__in=
+            Workshop.objects.filter(pk=workshop_id).values('owner_id')),
         'invoice': invoices, 'payment': Payment.objects.filter(invoice__in=invoices, invoice__issued_at__isnull=False),
     }
     for entity, queryset in queries.items():

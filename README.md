@@ -697,12 +697,116 @@ status field at its original value. SQLite regression tests cover stale data and
 field isolation. Verifying row locks, overlapping transactions, and uniqueness
 error diagnostics requires a separate, disposable PostgreSQL database.
 
+## Operational completion
+
+### Quotations and customer approval
+
+Open a Job Card’s **Quotation** tab to create a draft. **Quotations** in the
+sidebar opens the searchable, date- and status-filtered directory. Drafts
+itemize labour, services, and proposed inventory parts in BDT, with a discount,
+validity, terms, and customer-visible remarks. When issued, a quotation
+preserves its lines and the workshop, customer, vehicle, and job details as
+they appeared at sending. Both roles can print the document or save it as a PDF.
+
+- The linked recipient can explicitly approve or reject a pending quotation in
+  the customer portal. Only the intended, still-linked customer can decide
+  online. For an unlinked walk-in, the owner can record a verified in-person,
+  phone, or written decision. The record retains the source, actor, timestamp,
+  and optional rejection reason.
+- A pending quotation can be withdrawn or expire. Changes to issued terms use
+  a new draft revision. Sending it supersedes the preceding revision and
+  preserves the earlier document and decision history. An expired, withdrawn,
+  or superseded version cannot accept a decision.
+- While the latest issued quotation lacks approval, diagnosis and inspection
+  can continue. Starting the repair, completing it, and increasing issued parts
+  require approval. Jobs with no issued quotation retain the existing workflow.
+- Drafting, sending, and approving estimates leave stock unchanged. Issue or
+  return physical parts through the Job Card **Parts** tab. **Reconcile invoice
+  draft** uses actual parts and adds the approved labour and service lines once.
+  The owner reviews differences and issues the invoice separately. An increase
+  beyond an approved line’s scope, quantity, unit price, or value, or an increase
+  in the invoice total, requires a fresh approval. Issued invoices preserve
+  their snapshots and payment history.
+
+### Notifications, reports, and settings
+
+- **Notifications** shows recent items and unread counts in the navbar. The
+  center supports read/unread filters, individual and bulk read actions, and
+  access-checked links. Booking, quotation, repair, billing, and inventory
+  events use stable event keys. Notifications are in-app and optional
+  categories can be managed per account.
+- **Reports** provides owner-only finance, jobs, technicians, inventory, bookings,
+  quotations, and customers reports with date filters, print views, and CSV
+  export. Reports use Asia/Dhaka business dates. Invoice totals follow the issue
+  date. Collections follow each payment timestamp, including partial payments.
+  Outstanding balances and current workload and stock are labeled as current.
+  Quotation reporting uses the latest issued revision in the selected period
+  per Job Card. Technician measurements use recorded assignments and job
+  completion times. Inventory value uses stock cost and billed parts use
+  issued invoice lines.
+- **Settings** provides permitted account details, Django password changes, and
+  in-app preferences for both roles. Owners can open the existing workshop
+  profile, hours, and service settings. Document defaults supply new quotation
+  validity and terms and new invoice footer and payment instructions. Owners
+  enabled for Ask AI can choose an interface and spoken replies preference, or
+  clear the current browser’s conversation and pending proposal. Voice recording
+  still requires an explicit start.
+
+| Routes | Access |
+| --- | --- |
+| `/quotations/`, `/quotations/<id>/`, `/quotations/<id>/print/` | Owner’s workshop and the authorized recipient’s portal |
+| `/quotations/create/<job_id>/`, `/quotations/<id>/edit/` | Workshop owner |
+| `/quotations/<id>/<action>/` | Owner operations or the recipient’s approve/reject actions, as applicable |
+| `/notifications/`, `/notifications/<id>/`, `/notifications/<id>/read/`, `/notifications/read/` | Current account, with target access checked on open |
+| `/reports/`, `/reports/<category>/`, `/reports/<category>/csv/`, `/reports/<category>/print/` | Workshop owner |
+| `/settings/`, `/settings/<section>/`, `/settings/assistant/clear/` | Signed-in role with section-specific access |
+
+### Migrations and scheduled alerts
+
+Apply the additive migrations in a local or staging database before using the
+new pages. `quotations/0001` creates `Quotation` and `QuotationLine`.
+`notifications/0001` creates `Notification`. `workspace/0001` creates
+`AccountPreferences` and `DocumentDefaults`. `billing/0002` adds the invoice
+footer and payment instruction snapshots, `billing/0003` links an invoice to
+its quotation revision, and `job_cards/0003` adds quotation timeline event types.
+
+For a fresh local browser session, run these commands from the repository with
+its virtual environment active. Use a different temporary filename for an
+independent run. Populate the database with fictional workshop and customer
+records before opening the owner and customer pages.
+
+```sh
+export DATABASE_URL="sqlite:///$(mktemp /tmp/workshopos-10-5.XXXXXX)"
+export SECRET_KEY=workshopos-local-fictional-fixture
+export GEMINI_API_KEY='' GEMINI_ALLOWED_WORKSHOP_IDS=''
+python manage.py migrate --plan
+python manage.py migrate --noinput
+python manage.py check_operational_alerts
+DEBUG=True ALLOWED_HOSTS=127.0.0.1,localhost python manage.py runserver 127.0.0.1:8000
+```
+
+To record quotation expiries and overdue repairs in a running environment,
+schedule `python manage.py check_operational_alerts` every five minutes using
+the application’s existing runtime environment and database. The command is
+idempotent and requires only a scheduler such as cron. One overdue notification
+is recorded per job and estimate; a later estimate can produce a new alert.
+Expired quotations stop accepting decisions as soon as their validity ends,
+even before the next scheduled run.
+
+For a repeatable local verification of the full journey and the populated
+database upgrade, run:
+
+```sh
+DATABASE_URL=sqlite:///:memory: python manage.py test quotations job_cards.test_operations_migrations --testrunner=accounts.test_runner.AuthenticationTestRunner
+```
+
 ## Voice AI
 
 **Ask AI** lets Workshop Owners use English text or voice for daily operations.
-The assistant registers 63 tools, including the original 20. It remembers
+The assistant registers 79 tools, including all 63 from Module 10. It remembers
 authorized customers, vehicles, bookings, technicians, Job Cards, inventory
-items, invoices, and payments in the current user, session and workshop. When a
+items, invoices, payments, quotations, and notifications in the current user,
+session and workshop. When a
 record is missing or ownership changes, the assistant discards the stale reference.
 Ambiguous results ask the owner to identify the specific record.
 
@@ -802,6 +906,10 @@ For local debugging, the same agent is available through
 | Invoices (8) | Find invoices by payment status, preview by job or invoice, create drafts, add or correct charges, set discounts, and issue. `search_invoices`, `get_invoice_details`, `get_job_invoice`, `create_invoice_draft`, `add_invoice_charge`, `correct_invoice_charge`, `set_invoice_discount`, `issue_invoice` |
 | Payments (3) | View recorded payments and balances, or record received payments in full or part. `get_invoice_payments`, `get_payment_details`, `record_invoice_payment` |
 | Reports (2) | View workshop activity and collections by period or payment method, using Asia/Dhaka calendar boundaries. `get_workshop_summary`, `get_collections` |
+| Quotations (9) | Find, count, and review estimates, create or revise a draft, add charges and proposed parts, set discounts, send, or reconcile into an invoice draft. `search_quotations`, `count_quotations`, `get_quotation_details`, `create_quotation_draft`, `add_quotation_line`, `set_quotation_discount`, `send_quotation`, `revise_quotation`, `convert_quotation_to_draft` |
+| Notifications (4) | List, count, and inspect unread items, and propose a read-state change. `list_unread_notifications`, `count_unread_notifications`, `get_notification_details`, `mark_notifications_read` |
+| Operational reports (2) | View detailed operational reports and compare collections in the current and previous month. `get_operational_report`, `compare_monthly_collections` |
+| Business preferences (1) | View safe document-default metadata. `get_business_preferences` |
 
 ### Example commands
 
@@ -829,6 +937,9 @@ For local debugging, the same agent is available through
   and “Which customers have outstanding invoices?” See invoiced amounts,
   receipts, and remaining balances separately. Workload comes from assigned
   jobs and does not establish physical availability.
+- “How many quotations are waiting for approval?”, “Compare this month’s
+  collections with last month,” and “Show my unread notifications” use scoped
+  records. Online and offline quotation decisions are made in the website forms.
 
 ### Limits and privacy
 

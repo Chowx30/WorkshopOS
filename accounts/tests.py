@@ -652,13 +652,16 @@ class CustomerWelcomeTests(SimpleTestCase):
         self.assertContains(response, f'href="{reverse("customer_portal:dashboard")}"')
         for label in (
             'Dashboard', 'My Vehicles', 'My Repairs', 'Service History', 'My Bookings',
-            'Quotations', 'Invoices', 'Messages',
+            'Quotations', 'Invoices', 'Settings',
         ):
             with self.subTest(label=label):
                 self.assertContains(response, f'<span>{label}</span>')
         self.assertContains(response, f'href="{reverse("customer_portal:bookings")}"')
         self.assertContains(response, f'href="{reverse("customer_portal:invoices")}"')
-        self.assertContains(response, 'class="sidebar-link" type="button" disabled>', count=2)
+        self.assertNotContains(response, '<span>Messages</span>')
+        self.assertNotContains(response, 'class="sidebar-link" type="button" disabled>')
+        self.assertContains(response, reverse('quotations:list'))
+        self.assertContains(response, reverse('workspace:settings'))
         self.assertNotContains(response, 'Search jobs, customers, vehicles, invoices...')
         self.assertNotContains(response, '<table')
 
