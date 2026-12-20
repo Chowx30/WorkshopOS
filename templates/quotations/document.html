@@ -1,0 +1,32 @@
+{% load tz %}
+<section class="card workspace-card invoice-document p-3 p-md-4 mb-3" aria-label="Quotation document">
+    <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+        <div class="text-break">
+            <h2>{{ preview.document.workshop_details.name }}</h2>
+            <div>{{ preview.document.workshop_details.address|linebreaksbr }}</div>
+            <div>{{ preview.document.workshop_details.area }} {{ preview.document.workshop_details.city }}</div>
+            <div>{{ preview.document.workshop_details.phone }} {{ preview.document.workshop_details.email }}</div>
+        </div>
+        <div>{% include 'quotations/status.html' %}<span class="d-block small text-secondary">Revision {{ quote.revision }}</span></div>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-6 text-break"><h3 class="h6">Prepared for</h3>{{ preview.document.customer_details.full_name }}<br>{{ preview.document.vehicle_details.make }} {{ preview.document.vehicle_details.model }} · {{ preview.document.vehicle_details.registration_number }}<br>{{ preview.document.job_reference }}</div>
+        <div class="col-12 col-sm-6">
+            {% timezone 'Asia/Dhaka' %}
+            <p class="mb-1">Created {{ quote.created_at|date:'j M Y · H:i' }} (Dhaka)</p>
+            {% if quote.sent_at %}<p class="mb-1">Issued {{ quote.sent_at|date:'j M Y · H:i' }}</p><p class="mb-1">Valid until {{ quote.expires_at|date:'j M Y · H:i' }}</p>{% else %}<p class="mb-1">Valid for {{ quote.validity_days }} days from issue</p>{% endif %}
+            {% endtimezone %}
+        </div>
+    </div>
+    <div class="table-responsive invoice-lines" tabindex="0" role="region" aria-label="Quoted charges">
+        <table class="table align-middle mb-0"><thead><tr><th scope="col">Charge</th><th scope="col">Qty</th><th scope="col" class="text-end">Unit BDT</th><th scope="col" class="text-end">Total BDT</th></tr></thead>
+            <tbody>{% for line in preview.lines %}
+                <tr><th scope="row" class="text-break">{{ line.description }}<small class="d-block text-secondary">{{ line.get_kind_display }}{% if line.part_number %} · {{ line.part_number }}{% endif %}</small></th><td>{{ line.quantity }}</td><td class="text-end">{{ line.unit_price|floatformat:'2g' }}</td><td class="text-end">{{ line.total|floatformat:'2g' }}</td></tr>
+            {% empty %}<tr><td colspan="4">No charges have been added.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    <dl class="invoice-totals mt-3"><div><dt>Subtotal</dt><dd>BDT {{ quote.subtotal|floatformat:'2g' }}</dd></div><div><dt>Discount</dt><dd>BDT {{ quote.discount|floatformat:'2g' }}</dd></div><div class="invoice-balance"><dt>Total estimate</dt><dd>BDT {{ quote.total|floatformat:'2g' }}</dd></div></dl>
+    {% if quote.remarks %}<h3 class="h6">Remarks</h3><p class="text-break">{{ quote.remarks|linebreaksbr }}</p>{% endif %}
+    {% if quote.terms %}<h3 class="h6">Terms</h3><p class="text-break">{{ quote.terms|linebreaksbr }}</p>{% endif %}
+    <p class="small text-secondary mb-0">Proposed parts are estimates. The final invoice reflects actual charges and parts issued.</p>
+</section>

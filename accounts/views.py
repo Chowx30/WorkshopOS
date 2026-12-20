@@ -155,6 +155,12 @@ class CustomerDashboardView(RoleRequiredMixin, TemplateView):
         # Page parameters control pagination only, never which account owns the data.
         context.update(dashboard_context(self.request.user, self.request.GET))
         context.update(customer_dashboard_bookings(self.request.user), booking_timezone=WORKSHOP_TIME_ZONE)
+        from quotations.queries import apply_status, customer_quotes
+        quotes = customer_quotes(self.request.user)
+        context.update(
+            pending_quotations=apply_status(quotes, 'sent').filter(recipient=self.request.user)[:5],
+            recent_quote_decisions=quotes.exclude(decision='').order_by('-decided_at', '-pk')[:5],
+        )
         return context
 
 

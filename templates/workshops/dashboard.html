@@ -98,6 +98,16 @@
     </div>
 </div>
 
+<section class="card workspace-card p-3 mb-3" aria-labelledby="operations-dashboard-title">
+    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <div><h2 id="operations-dashboard-title">Approvals and alerts</h2>
+            <a href="{% url 'quotations:list' %}?status=sent">{{ quotation_counts.pending }} awaiting approval</a> ·
+            <a href="{% url 'quotations:list' %}?status=approved">{{ quotation_counts.approved }} approved</a> ·
+            <a href="{% url 'notifications:list' %}?state=unread">{{ unread_notices }} unread notifications</a>
+        </div>
+        <a class="btn btn-outline-secondary" href="{% url 'reports:category' 'finance' %}">Financial reports</a>
+    </div>
+</section>
 <div class="dashboard-panels">
     <section class="card workspace-card dashboard-jobs" aria-labelledby="recent-jobs-title">
         <div class="card-header dashboard-panel-heading">

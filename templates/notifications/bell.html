@@ -1,0 +1,19 @@
+{% load static %}
+{% static 'icons/workshopos.svg' as notice_icons %}
+{% if notifications_enabled %}
+<div class="dropdown notification-dropdown">
+    <button class="icon-button notification-button position-relative d-inline-flex align-items-center justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications{% if unread_notices %}, {{ unread_notices }} unread{% endif %}">
+        <svg class="ui-icon" aria-hidden="true"><use href="{{ notice_icons }}#bell"></use></svg>
+        {% if unread_notices %}<span class="badge rounded-pill text-bg-primary notification-badge" aria-hidden="true">{{ unread_notices }}</span>{% endif %}
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end notification-menu" aria-label="Recent notifications">
+        <li class="dropdown-header">Notifications</li>
+        {% for notice in recent_notices %}
+        <li><a class="dropdown-item text-wrap {% if not notice.read_at %}fw-semibold{% endif %}" href="{% url 'notifications:open' notice.pk %}">
+            <span class="d-block">{{ notice.message }}</span><small class="text-secondary">{{ notice.created_at|timesince }} ago{% if not notice.read_at %} · Unread{% endif %}</small>
+        </a></li>
+        {% empty %}<li class="px-3 py-2 text-secondary">No notifications yet.</li>{% endfor %}
+        <li><hr class="dropdown-divider"><a class="dropdown-item" href="{% url 'notifications:list' %}">View all notifications</a></li>
+    </ul>
+</div>
+{% endif %}

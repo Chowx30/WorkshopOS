@@ -22,7 +22,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
     let lockedOut = false;
     let manual = null;
     let speechFinished = null;
-    let speechPreference;
+    let speechPreference = root.hasAttribute("data-speech-configured") ? voice.checked : undefined;
     let authExpiresAt = Infinity;
 
     function setStatus(message) {
@@ -46,7 +46,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         find("resume-voice").disabled = waiting;
         find("text-mode").hidden = !active;
         find("form").hidden = active && !paused;
-        find("mode-name").textContent = active ? "Voice mode" : "Text mode";
+        find("mode-name").textContent = active ? "Voice mode" : root.dataset.defaultMode === "voice" ? "Voice ready" : "Text mode";
         find("send").disabled = waiting || pending || Boolean(manual) || (active && !paused);
         find("reset").disabled = waiting || Boolean(manual) || active;
         find("confirm").disabled = waiting;
@@ -61,6 +61,10 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         fields: "Proposed values", unit_price: "Unit price", status_label: "Status",
     };
     const operations = {
+        create_quotation_draft: "Create quotation draft", add_quotation_line: "Add quotation line",
+        set_quotation_discount: "Change quotation discount", send_quotation: "Send quotation",
+        revise_quotation: "Create quotation revision", convert_quotation_to_draft: "Reconcile invoice draft",
+        mark_notifications_read: "Mark notifications as read",
         register_vehicle: "Register vehicle", update_vehicle: "Update vehicle",
         accept_booking: "Accept booking", reject_booking: "Reject booking", cancel_booking: "Cancel booking",
         convert_booking: "Convert booking to a Job Card", create_technician: "Create technician",
@@ -124,7 +128,7 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
                     const card = document.createElement("div");
                     card.className = "wo-ai-record";
                     card.append(fieldList(row));
-                    if (typeof row.detail_url === "string" && /^\/(?:customers|vehicles|job-cards|inventory|workshops|invoices)\//.test(row.detail_url)) {
+                    if (typeof row.detail_url === "string" && /^\/(?:customers|vehicles|job-cards|inventory|workshops|invoices|quotations|notifications)\//.test(row.detail_url)) {
                         const link = document.createElement("a");
                         link.href = row.detail_url;
                         link.textContent = "Open record";
@@ -427,6 +431,10 @@ import { asWav, canDetectSpeech, canRecord, conversationalReply, microphoneError
         panel.hidden = false;
         input.focus();
         await sync();
+        const voiceStart = find("start-voice");
+        if (root.dataset.defaultMode === "voice" && document.activeElement === input && !voiceStart.disabled) {
+            voiceStart.focus();
+        }
         if (!canDetectSpeech && !status.textContent) {
             setStatus(canRecord ? "Automatic listening is unavailable. You can record for review or type."
                 : "Recording is unavailable in this browser. You can type instead.");

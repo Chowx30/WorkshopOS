@@ -58,6 +58,15 @@ class InvoiceDocumentView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(preview=invoice_preview(self.object), **kwargs)
         if not self.object.is_issued:
+            from quotations.queries import latest_sent
+            from quotations.services import compare_invoice_quote
+            quote = latest_sent(self.object.job)
+            if quote:
+                context['reconciliation_quote'] = quote
+                if quote.status == 'approved':
+                    context['quotation_differences'], context['quotation_overages'] = compare_invoice_quote(
+                        quote, context['preview']['lines'], context['preview']['total'],
+                    )
             context['issue_form'] = IssueInvoiceForm(initial={'revision': context['preview']['revision']})
         if self.object.is_issued and not self.print_view and not context.get('customer_workspace') and self.object.outstanding > 0:
             context['payment_form'] = PaymentForm(initial={'amount': self.object.outstanding})

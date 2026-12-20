@@ -66,7 +66,9 @@ def detail_context(job, request, status_form=None, *, selected=None):
         'job_stages': JobCard.Status.choices,
         'requested_booking': ServiceBooking.objects.filter(job_card=job, workshop_id=job.workshop_id).first(),
     }
-    if selected in ('parts', 'invoice'):
+    if selected == 'quotation':
+        context['job_quotes'] = job.quotations.order_by('-revision')[:5]
+    if selected in ('parts', 'invoice', 'quotation'):
         context['invoice'] = Invoice.objects.filter(job=job).first()
     if selected == 'parts':
         usages = list(job.part_usages.filter(item__workshop_id=job.workshop_id).select_related('item').annotate(

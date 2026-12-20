@@ -112,6 +112,9 @@ class JobCard(RelationshipValidationMixin, models.Model):
             if current is None or written.intersection({'technician_id', 'workshop_id'}):
                 self.validate_technician(updated.get('workshop_id'), updated.get('technician_id'), using, current=current, lock=True)
             if 'status' in written:
+                if current and self.status != current['status'] and self.status in (self.Status.IN_PROGRESS, self.Status.COMPLETED):
+                    from quotations.services import require_repair_approval
+                    require_repair_approval(self)
                 self.set_completion_time(current)
                 if update_fields is not None:
                     options['update_fields'] = update_fields | {'completed_at'}
@@ -150,6 +153,8 @@ class JobCard(RelationshipValidationMixin, models.Model):
             record(Event.ESTIMATE, 'Estimate updated.' if updated['estimated_completion'] else 'Estimate cleared.')
         if events:
             JobTimelineEvent.objects.using(using).bulk_create(events)
+            from notifications.services import job_notification
+            job_notification(self, events)
 
     def set_completion_time(self, current):
         if self.status != self.Status.COMPLETED:
@@ -183,12 +188,18 @@ class JobTimelineEvent(models.Model):
         PROGRESS = 'progress', 'Workshop update'
         COMPLETED = 'completed', 'Repair completed'
         REOPENED = 'reopened', 'Job reopened'
+        QUOTATION_SENT = 'quote_sent', 'Quotation sent'
+        QUOTATION_APPROVED = 'quote_approved', 'Quotation approved'
+        QUOTATION_REJECTED = 'quote_rejected', 'Quotation rejected'
+        QUOTATION_WITHDRAWN = 'quote_withdrawn', 'Quotation withdrawn'
+        QUOTATION_EXPIRED = 'quote_expired', 'Quotation expired'
         INVOICE = 'invoice', 'Invoice issued'
         PAYMENT = 'payment', 'Payment received'
 
     CUSTOMER_KINDS = (
         Kind.CREATED, Kind.PENDING, Kind.DIAGNOSING, Kind.IN_PROGRESS, Kind.ESTIMATE,
         Kind.PROGRESS, Kind.COMPLETED, Kind.REOPENED, Kind.INVOICE, Kind.PAYMENT,
+        Kind.QUOTATION_SENT, Kind.QUOTATION_APPROVED, Kind.QUOTATION_REJECTED, Kind.QUOTATION_WITHDRAWN, Kind.QUOTATION_EXPIRED,
     )
 
     job = models.ForeignKey(JobCard, on_delete=models.PROTECT, related_name='timeline_events')

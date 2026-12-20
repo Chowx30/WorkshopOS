@@ -266,9 +266,9 @@ class InventoryPageTests(TestCase):
 
         self.assertContains(response, 'Your inventory is empty')
         self.assertEqual(response.context['summary'], {'total_items': 0, 'low_stock': 0, 'total_value': Decimal('0.00')})
-        self.assertContains(response, 'Not available yet')
-        self.assertContains(response, 'type="button" disabled title="Not available yet">Fast Moving')
-        self.assertContains(response, 'type="button" disabled title="Not available yet">Slow Moving')
+        for placeholder in ('Active Suppliers', 'Fast Moving', 'Slow Moving'):
+            self.assertNotContains(response, placeholder)
+        self.assertContains(response, 'Recently Added')
 
     def test_target_stock_is_shown_only_when_configured_including_zero(self):
         InventoryItem.objects.filter(pk=self.item.pk).update(target_stock=0)

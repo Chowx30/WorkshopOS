@@ -396,7 +396,7 @@ class CustomerPageTests(TestCase):
         self.assertContains(response, 'href="#customer-vehicles"')
         self.assertContains(response, 'href="#customer-service-history"')
         self.assertContains(response, 'href="#customer-open-jobs"')
-        self.assertContains(response, 'type="button" disabled>Billing')
+        self.assertNotContains(response, 'type="button" disabled>Billing')
         self.assertContains(response, f'href="{reverse("vehicles:add")}?source=customer&amp;customer={self.customer.pk}"')
         self.assertNotContains(response, 'Create invoice')
 

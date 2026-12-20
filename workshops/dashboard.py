@@ -1,4 +1,5 @@
 from django.db.models import Count, Q
+from django.utils import timezone
 from django.db.models.functions import Coalesce, Greatest
 
 from billing.models import Payment
@@ -6,6 +7,7 @@ from billing.queries import finance_summary, with_payment_total, workshop_invoic
 from inventory.queries import STOCK_FILTERS
 from job_cards.models import JobCard
 from job_cards.queries import workshop_jobs
+from quotations.queries import owner_quotes
 from vehicles.queries import workshop_vehicles
 
 from .technician_queries import technician_workloads
@@ -40,6 +42,10 @@ def workshop_dashboard_context(workshop):
     issued = workshop_invoices(workshop).filter(issued_at__isnull=False)
     technicians = technician_workloads(workshop).filter(is_active=True)
     return {
+        'quotation_counts': owner_quotes(workshop).aggregate(
+            pending=Count('pk', filter=Q(status='sent', expires_at__gt=timezone.now())),
+            approved=Count('pk', filter=Q(status='approved')),
+        ),
         'active_technicians': workshop.technicians.filter(is_active=True).count(), 'unassigned_jobs': job_counts['unassigned'],
         'technician_workloads': technicians.order_by('-active_jobs', 'full_name', 'pk')[:DASHBOARD_LIST_LIMIT],
         'financial_summary': finance_summary(issued),

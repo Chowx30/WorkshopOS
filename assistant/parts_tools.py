@@ -83,6 +83,9 @@ def prepare_parts(workshop, arguments):
         raise ToolError('invalid_input', 'The return exceeds the quantity issued to this job.')
     if proposed == current:
         raise ToolError('no_changes', 'The job already has that parts quantity.')
+    if proposed > current:
+        from quotations.services import require_repair_approval
+        require_repair_approval(job)
     snapshot = _snapshot(job, item, proposed)
     check_snapshot(snapshot['issued_before'], current)
     preview = {key: value for key, value in snapshot.items() if key not in ('item_id', 'stock_revision')}

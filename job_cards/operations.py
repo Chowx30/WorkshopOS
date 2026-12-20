@@ -68,6 +68,9 @@ def set_job_part_quantity(owner, job_id, *, item_id, quantity, revision, token):
     if not difference:
         return usage, False
 
+    if difference > 0:
+        from quotations.services import require_repair_approval
+        require_repair_approval(job)
     if usage is None:
         usage = JobPartUsage.objects.create(
             job=job, item=item, part_name=item.part_name, part_number=item.part_number,
@@ -102,4 +105,7 @@ def add_customer_progress(owner, job_id, *, message, token):
     )
     if not created and event.message != message:
         raise ValidationError('This submission has already been used.')
+    if created:
+        from notifications.services import job_notification
+        job_notification(job, [event])
     return event, created

@@ -14,12 +14,13 @@ RECORD_FIELDS = (
     'active', 'issued_at', 'subtotal', 'discount', 'total', 'outstanding', 'collected', 'lines', 'payment_method',
     'amount', 'received_at', 'invoice_reference', 'event', 'event_at', 'customer_visible', 'update', 'issued_before',
     'issued_after', 'stock_after', 'billing_unit_price', 'line_total', 'choice', 'customer_choice',
+    'revision', 'expires_at', 'remarks', 'terms', 'validity_days', 'category', 'read',
 )
-RECORD_OBJECTS = ('customer', 'vehicle', 'job_card', 'item', 'booking', 'technician', 'invoice', 'payment')
+RECORD_OBJECTS = ('customer', 'vehicle', 'job_card', 'item', 'booking', 'technician', 'invoice', 'payment', 'quotation', 'notification')
 DETAIL_ROUTES = {
     'customer': 'customers:detail', 'vehicle': 'vehicles:detail', 'job_card': 'job_cards:detail',
     'item': 'inventory:edit', 'booking': 'workshops:booking_detail', 'technician': 'workshops:technician_detail',
-    'invoice': 'billing:detail',
+    'invoice': 'billing:detail', 'quotation': 'quotations:detail', 'notification': 'notifications:open',
 }
 
 
@@ -90,6 +91,8 @@ def assistant_message(reply):
                 if key in data and data[key]:
                     rows.append({key: data[key]})
             rows = [row for row in rows if row]
+        for table in data.get('report_tables', ()):
+            message['sections'].append({'label': table['title'], 'rows': table['rows'], 'has_more': table['has_more']})
         if rows or label != message['text']:
             message['sections'].append({
                 'label': label if label != message['text'] else '', 'rows': rows, 'has_more': data.get('has_more', False),

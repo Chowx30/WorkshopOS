@@ -21,23 +21,16 @@
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#my-vehicles"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg><span>My Vehicles</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#active-repairs"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>My Repairs</span></a>
             <a class="sidebar-link text-decoration-none" href="{{ dashboard_url }}#service-history"><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg><span>Service History</span></a>
-            <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Quotations</span></button>
+            <a class="sidebar-link text-decoration-none{% if quotations_navigation %} is-active{% endif %}" href="{% url 'quotations:list' %}"{% if quotations_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Quotations</span></a>
             <a class="sidebar-link text-decoration-none{% if invoices_navigation %} is-active{% endif %}" href="{% url 'customer_portal:invoices' %}"{% if invoices_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></a>
             <a class="sidebar-link text-decoration-none{% if bookings_navigation %} is-active{% endif %}" href="{% url 'customer_portal:bookings' %}"{% if bookings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#calendar"></use></svg><span>My Bookings</span></a>
-            <button class="sidebar-link" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#messages"></use></svg><span>Messages</span></button>
+            <a class="sidebar-link text-decoration-none{% if settings_navigation %} is-active{% endif %}" href="{% url 'workspace:settings' %}"{% if settings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#settings"></use></svg><span>Settings</span></a>
             {% else %}
             {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if request.resolver_match.view_name == 'workshops:dashboard' %} is-active{% endif %}" href="{% url 'workshops:dashboard' %}"{% if request.resolver_match.view_name == 'workshops:dashboard' %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
                 <span>Dashboard</span>
             </a>
-            {% else %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#home"></use></svg>
-                <span>Dashboard</span>
-            </button>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if workshop_navigation %} is-active{% endif %}" href="{% url 'workshops:profile' %}"{% if workshop_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
                 <span>My Workshop</span>
@@ -47,67 +40,28 @@
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#wrench"></use></svg>
                 <span>Services</span>
             </a>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if job_cards_navigation %} is-active{% endif %}" href="{% url 'job_cards:list' %}"{% if job_cards_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
                 <span>Jobs / Service</span>
             </a>
-            {% else %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
-                <span>Jobs / Service</span>
-            </button>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if customers_navigation %} is-active{% endif %}" href="{% url 'customers:list' %}"{% if customers_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
                 <span>Customers</span>
             </a>
-            {% else %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#customers"></use></svg>
-                <span>Customers</span>
-            </button>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if vehicles_navigation %} is-active{% endif %}" href="{% url 'vehicles:list' %}"{% if vehicles_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
                 <span>Vehicles</span>
             </a>
-            {% else %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#car"></use></svg>
-                <span>Vehicles</span>
-            </button>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if inventory_navigation %} is-active{% endif %}" href="{% url 'inventory:list' %}"{% if inventory_navigation %} aria-current="page"{% endif %}>
                 <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#box"></use></svg>
                 <span>Inventory</span>
             </a>
-            {% else %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#box"></use></svg>
-                <span>Inventory</span>
-            </button>
-            {% endif %}
-            {% if user.is_authenticated and user.role == 'workshop_admin' %}
             <a class="sidebar-link text-decoration-none{% if technicians_navigation %} is-active{% endif %}" href="{% url 'workshops:technicians' %}"{% if technicians_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg><span>Technicians</span></a>
             <a class="sidebar-link text-decoration-none{% if invoices_navigation %} is-active{% endif %}" href="{% url 'billing:list' %}"{% if invoices_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Invoices</span></a>
+            <a class="sidebar-link text-decoration-none{% if quotations_navigation %} is-active{% endif %}" href="{% url 'quotations:list' %}"{% if quotations_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#invoice"></use></svg><span>Quotations</span></a>
+            <a class="sidebar-link text-decoration-none{% if reports_navigation %} is-active{% endif %}" href="{% url 'reports:overview' %}"{% if reports_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#chart"></use></svg><span>Reports</span></a>
+            <a class="sidebar-link text-decoration-none{% if settings_navigation %} is-active{% endif %}" href="{% url 'workspace:settings' %}"{% if settings_navigation %} aria-current="page"{% endif %}><svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#settings"></use></svg><span>Settings</span></a>
             {% endif %}
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#chart"></use></svg>
-                <span>Reports</span>
-            </button>
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#user"></use></svg>
-                <span>Users</span>
-            </button>
-            <button class="sidebar-link" type="button" disabled>
-                <svg class="ui-icon" aria-hidden="true"><use href="{{ workshop_icons }}#settings"></use></svg>
-                <span>Settings</span>
-            </button>
             {% endif %}
         </nav>
         <div class="sidebar-footer">

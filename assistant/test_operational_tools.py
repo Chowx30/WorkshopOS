@@ -87,7 +87,7 @@ class OperationalAssistantFixture(TestCase):
 class OperationalAssistantToolsTests(OperationalAssistantFixture):
     def test_every_tool_has_a_valid_schema_and_only_authorized_actions_are_declared(self):
         specs = list(declarations())
-        self.assertEqual((len(LEGACY_TOOLS), len(TOOLS), len(specs)), (20, 63, 63))
+        self.assertEqual((len(LEGACY_TOOLS), len(TOOLS), len(specs)), (20, 79, 79))
         for tool in specs:
             self.assertLessEqual(len(tool.name), 32)
             payload = tool.model_dump(mode='json', exclude_none=True)

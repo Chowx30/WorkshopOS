@@ -1,0 +1,12 @@
+<section class="card workspace-card p-3">
+    <h2>Quotations</h2>
+    {% if job_quotes %}
+    <ul class="list-group list-group-flush mb-3">{% for quote in job_quotes %}
+        <li class="list-group-item px-0"><a href="{% url 'quotations:detail' quote.pk %}">{{ quote.reference }}</a> · Revision {{ quote.revision }} · {% include 'quotations/status.html' %}</li>
+    {% endfor %}</ul>
+    <a href="{% url 'quotations:list' %}?q={{ job.reference }}">View quotation history</a>
+    {% else %}
+    <p class="text-secondary">Create an estimate to review and send for customer approval.</p>
+    {% if not invoice.is_issued %}<form method="post" action="{% url 'quotations:create' job.pk %}">{% csrf_token %}<button class="btn btn-primary">Create quotation draft</button></form>{% endif %}
+    {% endif %}
+</section>

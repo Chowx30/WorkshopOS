@@ -1,0 +1,21 @@
+{% extends 'billing/base.html' %}
+{% load static %}
+{% block title %}Edit {{ quote.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}Edit {{ quote.reference }}{% endblock %}
+{% block page_subtitle %}Add proposed parts and charges in BDT for customer review.{% endblock %}
+{% block content %}
+<form method="post" data-invoice-form>
+    {% csrf_token %}
+    <section class="card workspace-card p-3 mb-3">
+        <h2>Proposed charges</h2>
+        {{ charges.management_form }}
+        {% if charges.non_form_errors %}<div class="alert alert-danger" role="alert">{{ charges.non_form_errors }}</div>{% endif %}
+        <div class="vstack gap-3" data-invoice-charges>{% for charge in charges %}{% include 'billing/charge_form.html' %}{% endfor %}</div>
+        {% if charges.total_form_count < charges.max_num %}<button class="btn btn-outline-primary align-self-start mt-3" type="button" data-add-charge hidden>Add another line</button>{% endif %}
+        <template data-charge-template>{% include 'billing/charge_form.html' with charge=charges.empty_form %}</template>
+    </section>
+    <section class="card workspace-card p-3 mb-3"><h2>Validity and terms</h2>{% include 'job_cards/fields.html' %}</section>
+    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary">Save and preview</button><a class="btn btn-outline-secondary" href="{% url 'quotations:detail' quote.pk %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/invoices.js' %}" defer></script>{% endblock %}

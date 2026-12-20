@@ -21,7 +21,7 @@
 .invoice-print { background: #fff; }
 
 @media (max-width: 575.98px) {
-    .operations-page .btn { min-height: 42px; }
+    .operations-page .btn { min-height: 44px; }
     .invoice-lines th, .invoice-lines td { padding: .4rem .25rem; }
 }
 
@@ -33,4 +33,10 @@
     .invoice-print .table-responsive { overflow: visible; }
     .invoice-print table { min-width: 0; }
     .invoice-print tr, .invoice-print .invoice-totals { break-inside: avoid; }
+}
+
+@media print {
+    .report-controls, .app-sidebar, .app-topbar, .wo-assistant, .skip-link { display: none !important; }
+    .app-shell, .workspace-main, .page-content { display: block !important; width: 100%; max-width: none; margin: 0 !important; padding: 0 !important; }
+    .operations-page .table-responsive { overflow: visible; }
 }

@@ -44,7 +44,7 @@ class OperationalMigrationTests(SimpleTestCase):
                 'inventory': '0001_initial',
                 'job_cards': '0001_initial',
             }
-            previous = [(app, previous_versions.get(app, name)) for app, name in current if app != 'billing']
+            previous = [(app, previous_versions.get(app, name)) for app, name in current if app not in {'billing', 'notifications', 'workspace', 'quotations'}]
             historical = executor.migrate(previous).apps
             self.populate(historical)
             before = self.snapshots(historical)
@@ -62,6 +62,54 @@ class OperationalMigrationTests(SimpleTestCase):
             self.assertIsNone(upgraded.get_model('inventory', 'InventoryItem').objects.get().billing_unit_price)
         self.assertFalse(upgraded.get_model('job_cards', 'JobTimelineEvent').objects.exists())
         connection.check_constraints()
+
+    def test_module_105_upgrades_populated_module_10_rows(self):
+        with TemporaryDirectory(prefix='workshopos-105-schema-') as directory:
+            with self.disposable_connection(directory) as connection:
+                executor = MigrationExecutor(connection)
+                current = executor.loader.graph.leaf_nodes()
+                previous = [(app, {'billing': '0001_initial', 'job_cards': '0002_workshop_operations'}.get(app, name))
+                            for app, name in current if app not in {'notifications', 'workspace', 'quotations'}]
+                historical = executor.migrate(previous).apps
+                self.populate(historical)
+                job = historical.get_model('job_cards', 'JobCard').objects.get()
+                owner = job.workshop.owner
+                part = historical.get_model('inventory', 'InventoryItem').objects.get()
+                technician = historical.get_model('workshops', 'Technician').objects.create(
+                    workshop=job.workshop, full_name='Existing technician', phone='0000000000', specialization='engine',
+                )
+                job.technician = technician
+                job.save(update_fields=['technician'])
+                usage = historical.get_model('job_cards', 'JobPartUsage').objects.create(
+                    job=job, item=part, part_name=part.part_name, part_number=part.part_number,
+                    quantity=1, unit_price=Decimal('35.00'), created_by=owner,
+                )
+                historical.get_model('job_cards', 'JobStockMovement').objects.create(
+                    usage=usage, submission_token=uuid4(), quantity_before=0, quantity_after=1, stock_after=4, actor=owner,
+                )
+                historical.get_model('job_cards', 'JobTimelineEvent').objects.create(job=job, kind='completed', actor=owner)
+                invoice = historical.get_model('billing', 'Invoice').objects.create(
+                    job=job, grand_total=Decimal('35'), subtotal=Decimal('35'), created_by=owner, issued_by=owner,
+                    issued_at=timezone.now(), workshop_details={'name': 'Historic Snapshot'},
+                )
+                historical.get_model('billing', 'InvoiceLine').objects.create(
+                    invoice=invoice, usage=usage, kind='part', description='Existing part', quantity=1, unit_price=Decimal('35'),
+                )
+                historical.get_model('billing', 'Payment').objects.create(
+                    invoice=invoice, submission_token=uuid4(), recorded_by=owner, amount=Decimal('10'), method='cash',
+                )
+                before = self.snapshots(historical)
+                for key in (('workshops', 'Technician'), ('billing', 'Invoice'), ('billing', 'InvoiceLine'), ('billing', 'Payment'),
+                            ('job_cards', 'JobPartUsage'), ('job_cards', 'JobStockMovement'), ('job_cards', 'JobTimelineEvent')):
+                    before[key] = list(historical.get_model(*key).objects.order_by('pk').values())
+                current_apps = MigrationExecutor(connection).migrate(current).apps
+                self.assertEqual(before, self.snapshots(current_apps, {key: list(values[0]) for key, values in before.items()}))
+                saved = current_apps.get_model('billing', 'Invoice').objects.get()
+                self.assertIsNone(saved.quotation_id)
+                self.assertEqual((saved.footer, saved.payment_instructions), ('', ''))
+                for app, model in (('quotations', 'Quotation'), ('notifications', 'Notification'), ('workspace', 'AccountPreferences'), ('workspace', 'DocumentDefaults')):
+                    self.assertFalse(current_apps.get_model(app, model).objects.exists())
+                connection.check_constraints()
 
     @staticmethod
     def snapshots(apps, fields=None):

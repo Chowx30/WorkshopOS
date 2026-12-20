@@ -1,0 +1,45 @@
+{% extends 'billing/base.html' %}
+{% load tz %}
+{% block title %}{{ quote.reference }} | WorkshopOS{% endblock %}
+{% block page_title %}{{ quote.reference }}{% endblock %}
+{% block page_subtitle %}Quotation for {{ preview.document.job_reference }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'quotations:print' quote.pk %}">Print / Save as PDF</a>{% endblock %}
+{% block content %}
+<a class="d-inline-block mb-3" href="{% url 'quotations:list' %}">All quotations</a>
+{% include 'quotations/document.html' %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    {% with state=quote.effective_status %}
+    {% if customer_workspace %}
+        {% if state == 'sent' and quote.recipient_id == user.pk %}
+        <a class="btn btn-primary" href="{% url 'quotations:action' quote.pk 'approve' %}">Approve quotation</a>
+        <a class="btn btn-outline-secondary" href="{% url 'quotations:action' quote.pk 'reject' %}">Reject quotation</a>
+        {% endif %}
+        {% if linked_invoice %}<a class="btn btn-outline-primary" href="{% url 'customer_portal:invoice_detail' linked_invoice.pk %}">View issued invoice</a>{% endif %}
+    {% else %}
+        {% if state == 'draft' %}
+        <a class="btn btn-outline-primary" href="{% url 'quotations:edit' quote.pk %}">Edit draft</a>
+        {% if preview.lines %}<a class="btn btn-primary" href="{% url 'quotations:action' quote.pk 'send' %}">{% if quote.job.customer.account_id %}Send to customer{% else %}Issue walk-in quotation{% endif %}</a>{% endif %}
+        {% elif state != 'superseded' and not linked_invoice.is_issued %}
+        <a class="btn btn-outline-primary" href="{% url 'quotations:action' quote.pk 'revise' %}">Create revision</a>
+        {% if state == 'sent' %}<a class="btn btn-outline-secondary" href="{% url 'quotations:action' quote.pk 'withdraw' %}">Withdraw quotation</a>
+            {% if not quote.recipient_id and not quote.job.customer.account_id %}<a class="btn btn-primary" href="{% url 'quotations:action' quote.pk 'offline' %}">Record offline decision</a>{% endif %}
+        {% elif state == 'approved' %}<a class="btn btn-primary" href="{% url 'quotations:action' quote.pk 'convert' %}">Reconcile invoice draft</a>{% endif %}
+        {% endif %}
+        {% if linked_invoice %}<a class="btn btn-outline-secondary" href="{% url 'billing:detail' linked_invoice.pk %}">View invoice</a>{% endif %}
+    {% endif %}
+    {% endwith %}
+</div>
+<section class="card workspace-card p-3">
+    <h2>Revision and approval history</h2>
+    <ul class="list-group list-group-flush">
+        {% for version in history %}
+        <li class="list-group-item px-0 text-break">
+            <a href="{% url 'quotations:detail' version.pk %}">{{ version.reference }}</a> · Revision {{ version.revision }} · {% include 'quotations/status.html' with quote=version %}
+            {% if version.decision %}{% timezone 'Asia/Dhaka' %}<div>{{ version.get_decision_display }} · {{ version.get_decision_source_display }} · {{ version.decided_at|date:'j M Y · H:i' }} (Dhaka)
+            {% if not customer_workspace and version.decision_source != 'portal' %} · Recorded by {{ version.decided_by.get_username }}{% endif %}</div>{% endtimezone %}{% endif %}
+            {% if version.rejection_reason %}<small>{{ version.rejection_reason|linebreaksbr }}</small>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}

@@ -48,7 +48,6 @@
 .customer-page:has(#customer-vehicles:target) .customer-tab[href="#customer-vehicles"],
 .customer-page:has(#customer-service-history:target) .customer-tab[href="#customer-service-history"],
 .customer-page:has(#customer-open-jobs:target) .customer-tab[href="#customer-open-jobs"] { border-bottom-color: var(--wo-indigo); color: var(--wo-indigo); font-weight: 550; }
-.customer-tab:disabled { color: #929db5; cursor: default; }
 .customer-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
 .customer-overview-grid > div { min-width: 0; }
 .customer-records-empty { padding: 20px 0; color: #687595; font-size: 13px; text-align: center; }

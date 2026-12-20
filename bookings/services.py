@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from config.db_errors import is_unique_conflict
+from notifications.services import booking_notification
 from vehicles.models import PersonalVehicle
 from workshops.discovery import discoverable_workshops
 from workshops.models import Workshop, WorkshopService
@@ -88,6 +89,7 @@ def create_booking(customer, *, workshop_id, service_id, vehicle_id, appointment
                                   sqlite_target='bookings_servicebooking.customer_id, bookings_servicebooking.submission_token'):
             raise
         raise ValidationError(DUPLICATE_SUBMISSION) from error
+    booking_notification(booking, 'requested', to_owner=True)
     return booking
 
 
@@ -129,6 +131,7 @@ def decide_booking(owner, booking_id, target, reason=''):
     booking.status = target
     booking.decided_at = timezone.now()
     booking.save(update_fields=['status', 'decided_at', 'rejection_reason', 'updated_at'])
+    booking_notification(booking, target)
     return booking
 
 
@@ -148,4 +151,5 @@ def cancel_booking(actor, booking_id, *, as_customer, reason=''):
     booking.cancellation_reason = ServiceBooking._meta.get_field('cancellation_reason').clean(reason.strip(), booking)
     booking.cancelled_at = timezone.now()
     booking.save(update_fields=['status', 'cancellation_reason', 'cancelled_at', 'updated_at'])
+    booking_notification(booking, 'customer_cancelled' if as_customer else 'cancelled', to_owner=as_customer)
     return booking

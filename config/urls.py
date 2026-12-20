@@ -35,6 +35,10 @@ urlpatterns = [
     path('job-cards/', include('job_cards.urls')),
     path('invoices/', include('billing.urls')),
     path('assistant/', include('assistant.urls')),
+    path('quotations/', include('quotations.urls')),
+    path('notifications/', include('notifications.urls')),
+    path('settings/', include('workspace.urls')),
+    path('reports/', include('reports.urls')),
     # Keep the old owner landing URL as a protected redirect.
     path(
         'ui-preview/',

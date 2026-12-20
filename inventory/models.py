@@ -1,7 +1,8 @@
 from decimal import Decimal
+from uuid import uuid4
 
 from django.core.validators import MinValueValidator, RegexValidator
-from django.db import models
+from django.db import models, router, transaction
 from django.db.models.functions import Lower, Trim
 
 from .validation import DUPLICATE_PART_NUMBER, PART_NUMBER_CONSTRAINT
@@ -40,14 +41,40 @@ class InventoryItem(models.Model):
             models.CheckConstraint(condition=models.Q(billing_unit_price__isnull=True) | models.Q(billing_unit_price__gte=0), name='inv_billing_price_nonnegative'),
         ]
 
+    def save(self, force_insert=False, force_update=False, using=None, update_fields=None):
+        using = using or router.db_for_write(type(self), instance=self)
+        fields = {'quantity', 'reorder_level'}
+        if update_fields is not None:
+            update_fields = frozenset(update_fields)
+            written = fields & update_fields
+        else:
+            written = fields.difference(self.get_deferred_fields()) if using == self._state.db else fields
+        options = dict(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
+        if self.pk is None or force_insert or not written:
+            return super().save(**options)
+        from .queries import lock_inventory_rows
+        from notifications.services import inventory_notification
+
+        with transaction.atomic(using=using):
+            previous = lock_inventory_rows(type(self).objects.using(using)).filter(pk=self.pk).values('quantity', 'reorder_level').first()
+            result = super().save(**options)
+            if previous:
+                before = self._stock_code(**previous)
+                current = type(self).objects.using(using).filter(pk=self.pk).values(*fields).get()
+                after = self._stock_code(**current)
+                if after != before and after in {'low_stock', 'out_of_stock'}:
+                    inventory_notification(self, after, uuid4())
+            return result
+
+    @staticmethod
+    def _stock_code(quantity, reorder_level):
+        if quantity == 0:
+            return 'out_of_stock'
+        return 'low_stock' if quantity <= reorder_level else 'in_stock'
+
     @property
     def stock_status_code(self):
-        # Zero stock takes precedence even when the reorder level is also zero.
-        if self.quantity == 0:
-            return 'out_of_stock'
-        if self.quantity <= self.reorder_level:
-            return 'low_stock'
-        return 'in_stock'
+        return self._stock_code(self.quantity, self.reorder_level)
 
     @property
     def stock_status(self):

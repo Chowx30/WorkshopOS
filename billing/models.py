@@ -15,6 +15,9 @@ class Invoice(models.Model):
         PARTIAL = 'partial', 'Partially Paid'
         PAID = 'paid', 'Paid'
 
+    quotation = models.ForeignKey('quotations.Quotation', on_delete=models.PROTECT, null=True, blank=True, related_name='invoices')
+    footer = models.TextField(max_length=2000, blank=True)
+    payment_instructions = models.TextField(max_length=2000, blank=True)
     job = models.OneToOneField('job_cards.JobCard', on_delete=models.PROTECT, related_name='invoice')
     discount = models.DecimalField(max_digits=14, decimal_places=2, default=ZERO, validators=[MinValueValidator(ZERO)])
     subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=ZERO, validators=[MinValueValidator(ZERO)])

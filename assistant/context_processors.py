@@ -17,4 +17,16 @@ def assistant_widget(request):
         workshop = user.workshop
     except Workshop.DoesNotExist:
         return {}
-    return {'show_assistant_widget': workshop_ai_enabled(workshop.pk)}
+    if not workshop_ai_enabled(workshop.pk):
+        return {}
+    from workspace.models import AccountPreferences
+    try:
+        preferences = user.workspace_preferences
+    except AccountPreferences.DoesNotExist:
+        preferences = AccountPreferences(account=user)
+    return {
+        'show_assistant_widget': True,
+        'assistant_speech_configured': preferences.spoken_replies is not None,
+        'assistant_spoken_replies': preferences.spoken_replies,
+        'assistant_default_mode': preferences.assistant_mode,
+    }

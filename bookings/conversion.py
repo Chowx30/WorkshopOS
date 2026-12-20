@@ -7,6 +7,7 @@ from django.utils import timezone
 from customers.models import WorkshopCustomer
 from job_cards.models import JobCard
 from job_cards.queries import workshop_jobs
+from notifications.services import booking_notification
 from vehicles.associations import associate_workshop_vehicle, available_workshop_vehicles
 from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
 from vehicles.queries import customer_vehicle_associations
@@ -107,4 +108,5 @@ def convert_booking(owner, booking_id, *, customer_choice, vehicle_choice, separ
     booking.status = Status.CONVERTED
     booking.converted_at = now
     booking.save(update_fields=['job_card', 'status', 'converted_at', 'updated_at'])
+    booking_notification(booking, 'converted')
     return job, True

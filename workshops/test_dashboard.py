@@ -258,7 +258,7 @@ class WorkshopDashboardTests(TestCase):
             response = self.client.get(self.url)
         self.assertEqual(len(initial), len(expanded))
         # Booking counts and today's bounded appointment list add two queries.
-        self.assertLessEqual(len(expanded), 17)
+        self.assertLessEqual(len(expanded), 20)
         for name in ('recent_jobs', 'recent_customers', 'inventory_alerts'):
             self.assertEqual(len(response.context[name]), 5)
 

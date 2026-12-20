@@ -318,6 +318,9 @@ def update_job_status(workshop, arguments):
     before = _job_fields(job, ('status', 'completed_at'))
     preview = _job_option(job)
     status = _clean_form(JobStatusForm({'status': arguments['status']}, instance=job))['status']
+    if status != job.status and status in (JobCard.Status.IN_PROGRESS, JobCard.Status.COMPLETED):
+        from quotations.services import require_repair_approval
+        require_repair_approval(job)
     return PreparedWrite(_job_operation(job, before, status=status), {
         'job_card': preview, 'before': before, 'changes': {'status': status},
     })
