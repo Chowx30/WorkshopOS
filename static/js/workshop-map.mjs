@@ -1,5 +1,17 @@
 export const DHAKA = [23.8103, 90.4125];
 
+export function markerOptions(document, leaflet) {
+    const images = document.querySelector('[data-map-icon]')?.dataset;
+    if (!images || !leaflet) return {};
+    return {
+        icon: leaflet.icon({
+            iconUrl: images.markerUrl, iconRetinaUrl: images.retinaUrl, shadowUrl: images.shadowUrl,
+            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34],
+            tooltipAnchor: [16, -28], shadowSize: [41, 41],
+        }),
+    };
+}
+
 export function mountMap(panel, leaflet, tiles) {
     const status = panel.querySelector('[data-map-message]');
     if (!leaflet || !tiles?.url) {
@@ -42,6 +54,7 @@ export function workshopPopup(document, record) {
 export function workshopMarkers({ map, leaflet, document, onSelect }) {
     const layer = leaflet.layerGroup().addTo(map);
     const markers = new Map();
+    const options = markerOptions(document, leaflet);
     let selected = null;
 
     function select(id) {
@@ -56,7 +69,7 @@ export function workshopMarkers({ map, leaflet, document, onSelect }) {
             markers.clear();
             selected = null;
             for (const record of records) {
-                const marker = leaflet.marker(record.coordinates, { title: record.name, alt: record.name })
+                const marker = leaflet.marker(record.coordinates, { ...options, title: record.name, alt: record.name })
                     .bindPopup(() => workshopPopup(document, record)).addTo(layer);
                 marker.on('click', () => onSelect(record.id));
                 markers.set(record.id, marker);

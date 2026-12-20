@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { approximateDistance, haversineKm, nearbyRecords, parsePoint, requestLocation } from '../static/js/workshop-location.mjs';
-import { mountMap, workshopMarkers, workshopPopup } from '../static/js/workshop-map.mjs';
+import { markerOptions, mountMap, workshopMarkers, workshopPopup } from '../static/js/workshop-map.mjs';
+
+test('Leaflet marker images use manifest URLs for normal and high density screens', () => {
+    const dataset = { markerUrl: '/static/marker.abc.png', retinaUrl: '/static/marker.def.png', shadowUrl: '/static/shadow.ghi.png' };
+    const { icon } = markerOptions({ querySelector: () => ({ dataset }) }, { icon: options => options });
+    assert.equal(icon.iconUrl, dataset.markerUrl);
+    assert.equal(icon.iconRetinaUrl, dataset.retinaUrl);
+    assert.equal(icon.shadowUrl, dataset.shadowUrl);
+    assert.deepEqual(icon.iconAnchor, [12, 41]);
+});
 
 test('coordinates accept zero and inclusive geographic bounds', () => {
     assert.deepEqual(parsePoint('0', 0), [0, 0]);
@@ -110,7 +119,7 @@ test('directory marker clicks select matching cards and filters remove old marke
             };
         },
     };
-    const controller = workshopMarkers({ map, leaflet, document: {}, onSelect: id => selected.push(id) });
+    const controller = workshopMarkers({ map, leaflet, document: { querySelector: () => null }, onSelect: id => selected.push(id) });
     const first = { id: '1', name: 'First', coordinates: [1, 2] };
     const second = { id: '2', name: 'Second', coordinates: [3, 4] };
     controller.replace([first, second]);

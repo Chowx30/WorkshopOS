@@ -1,5 +1,5 @@
 import { approximateDistance, nearbyRecords, parsePoint, requestLocation } from './workshop-location.mjs';
-import { mountMap, workshopMarkers } from './workshop-map.mjs';
+import { markerOptions, mountMap, workshopMarkers } from './workshop-map.mjs';
 
 const PAGE_SIZE = 12;
 
@@ -12,7 +12,8 @@ function initProfileMap(panel, tiles) {
     const map = mountMap(panel, window.L, tiles);
     const point = readJson(document, 'workshop-map-point');
     if (map && point) {
-        window.L.marker(point, { title: 'Workshop location', alt: 'Workshop location' }).addTo(map);
+        const options = markerOptions(document, window.L);
+        window.L.marker(point, { ...options, title: 'Workshop location', alt: 'Workshop location' }).addTo(map);
         map.setView(point, 15);
     }
 }
@@ -22,6 +23,7 @@ function initLocationEditor(panel, tiles) {
     const latitude = form.elements.latitude;
     const longitude = form.elements.longitude;
     const map = mountMap(panel, window.L, tiles);
+    const options = markerOptions(document, window.L);
     let marker;
 
     function showPoint(point, center = false) {
@@ -32,7 +34,7 @@ function initLocationEditor(panel, tiles) {
             return;
         }
         if (!marker) {
-            marker = window.L.marker(point, { draggable: true, title: 'Workshop location', alt: 'Workshop location' }).addTo(map);
+            marker = window.L.marker(point, { ...options, draggable: true, title: 'Workshop location', alt: 'Workshop location' }).addTo(map);
             marker.on('dragend', () => setInputs(map.wrapLatLng(marker.getLatLng())));
         }
         marker.setLatLng(point);

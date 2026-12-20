@@ -28,6 +28,6 @@
         <button class="btn auth-submit w-100 mt-4" type="submit">Create Car Owner Account</button>
     </form>
     <p class="auth-contact mt-4">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
-    <p class="auth-alternate">Own a workshop? <a href="{% url 'accounts:workshop_register' %}">Register Your Workshop</a></p>
+    {% if owner_registration_available %}<p class="auth-alternate">Own a workshop? <a href="{% url 'accounts:workshop_register' %}">Register Your Workshop</a></p>{% endif %}
 </section>
 {% endblock %}

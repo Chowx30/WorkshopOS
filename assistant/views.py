@@ -5,7 +5,7 @@ from functools import partial, wraps
 from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.http import JsonResponse
-from django.views.csrf import csrf_failure as django_csrf_failure
+from operations.views import error_page
 
 from .agent import MAX_COMMAND_CHARS, SESSION_KEY, authorized_workshop, resolve_pending, run_turn
 from .gemini_client import GeminiError
@@ -23,7 +23,7 @@ HTTP_STATUS = {
     'confirmation_expired': 409, 'confirmation_used': 409, 'stale_confirmation': 409,
     'ambiguous': 409, 'selection_required': 409, 'billing_price_required': 409, 'not_found': 404, 'request_limit': 422, 'tool_limit': 422, 'tool_loop': 422,
     'body_too_large': 413, 'unsupported_media': 415, 'method_not_allowed': 405,
-    'rate_limited': 429, 'quota_exhausted': 429, 'web_rate_limited': 429,
+    'rate_limited': 429, 'quota_exhausted': 429, 'web_rate_limited': 429, 'web_daily_limit': 429,
     'database_error': 503, 'transaction_required': 503, 'missing_api_key': 503, 'invalid_api_key': 503, 'unsupported_model': 503,
     'network_error': 502, 'api_error': 502, 'timeout': 504,
 }
@@ -74,7 +74,7 @@ class AssistantRequestLimits:
 def csrf_failure(request, reason=''):
     if _assistant_route(request):
         return _json('csrf_failed', 'Refresh the page before using Ask AI again.', status=403)
-    return django_csrf_failure(request, reason=reason)
+    return error_page(403, 'Refresh the page and try again.')
 
 
 def assistant_endpoint(view):

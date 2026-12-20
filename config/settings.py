@@ -14,13 +14,36 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load local settings without overriding existing environment variables.
-load_dotenv(BASE_DIR / ".env")
+if os.getenv('DJANGO_SETTINGS_MODULE') not in {'config.production', 'config.build'}:
+    load_dotenv(BASE_DIR / ".env")
+
+
+def flag(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in {'true', '1', 'yes', 'on'}
+
+
+def integer_setting(name, default, *, minimum=0, maximum):
+    try:
+        value = int(os.getenv(name, default))
+    except (ValueError, TypeError):
+        raise ImproperlyConfigured(f'{name} must be a whole number.') from None
+    if not minimum <= value <= maximum:
+        raise ImproperlyConfigured(f'{name} must be between {minimum} and {maximum}.')
+    return value
+
+
+def registration_setting(default):
+    mode = os.getenv('WORKSHOPOS_REGISTRATION', default).strip().lower()
+    if mode not in {'open', 'customers', 'closed'}:
+        raise ImproperlyConfigured('WORKSHOPOS_REGISTRATION must be open, customers, or closed.')
+    return mode
 
 
 # Quick-start development settings - unsuitable for production
@@ -41,6 +64,13 @@ GEMINI_ALLOWED_WORKSHOP_IDS = os.getenv("GEMINI_ALLOWED_WORKSHOP_IDS", "")
 GEMINI_MAX_API_REQUESTS = os.getenv("GEMINI_MAX_API_REQUESTS", "4")
 GEMINI_MAX_TOOL_CALLS = os.getenv("GEMINI_MAX_TOOL_CALLS", "6")
 GEMINI_WEB_REQUESTS_PER_MINUTE = os.getenv("GEMINI_WEB_REQUESTS_PER_MINUTE", "8")
+GEMINI_WEB_REQUESTS_PER_DAY = integer_setting('GEMINI_WEB_REQUESTS_PER_DAY', 0, maximum=10000)
+
+WORKSHOPOS_SITE_OPEN = True
+WORKSHOPOS_AUTH_LIMITS = False
+WORKSHOPOS_REGISTRATION = registration_setting('open')
+WORKSHOPOS_ALERT_TOKEN = os.getenv('WORKSHOPOS_ALERT_TOKEN', '').strip()
+WORKSHOPOS_TRUST_CLIENT_IP = flag('WORKSHOPOS_TRUST_CLIENT_IP')
 
 # Leaflet loads visible tiles directly in the browser using the provider's HTTP caching.
 WORKSHOP_MAP_TILE_URL = os.getenv('WORKSHOP_MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png')
@@ -92,6 +122,7 @@ INSTALLED_APPS = [
     'workspace',
     'notifications',
     'quotations',
+    'operations',
 ]
 
 # Use the custom user model for Django authentication and user relationships.
@@ -109,6 +140,7 @@ MIDDLEWARE = [
     'assistant.views.AssistantRequestLimits',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'operations.middleware.ReleaseAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -129,6 +161,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'assistant.context_processors.assistant_widget',
                 'notifications.context_processors.notification_menu',
+                'operations.middleware.registration_links',
             ],
         },
     },

@@ -1,0 +1,9 @@
+{% extends 'base_auth.html' %}
+{% block title %}{{ title }} | WorkshopOS{% endblock %}
+{% block content %}
+<section class="workspace-card p-4 p-md-5 text-center">
+    <h1 class="h3">{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{% url 'accounts:login' %}">Go to sign in</a>
+</section>
+{% endblock %}
