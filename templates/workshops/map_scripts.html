@@ -1,4 +1,8 @@
 {% load static %}
 {{ map_tiles|json_script:'workshop-map-tiles' }}
+<span hidden data-map-icon
+      data-marker-url="{% static 'vendor/leaflet/images/marker-icon.png' %}"
+      data-retina-url="{% static 'vendor/leaflet/images/marker-icon-2x.png' %}"
+      data-shadow-url="{% static 'vendor/leaflet/images/marker-shadow.png' %}"></span>
 <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
 <script src="{% static 'js/workshop-discovery.mjs' %}" type="module"></script>

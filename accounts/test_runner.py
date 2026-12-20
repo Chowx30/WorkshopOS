@@ -14,6 +14,7 @@ from customers.models import AccountLinkQuota, WorkshopCustomer, WorkshopCustome
 from inventory.models import InventoryItem
 from job_cards.models import JobCard, JobPartUsage, JobStockMovement, JobTimelineEvent
 from notifications.models import Notification
+from operations.models import DemoDataset, RequestLimit
 from quotations.models import Quotation, QuotationLine
 from workspace.models import AccountPreferences, DocumentDefaults
 from vehicles.models import PersonalVehicle, PersonalVehicleAssociation, Vehicle
@@ -40,7 +41,7 @@ class AuthenticationTestRunner(DiscoverRunner):
                     AssistantConversation, GeminiWebQuota,
                     WorkshopCustomerLinkCode, AccountLinkQuota, PersonalVehicle, PersonalVehicleAssociation,
                     ServiceBooking, JobTimelineEvent, JobPartUsage, JobStockMovement, Quotation, QuotationLine,
-                    Invoice, InvoiceLine, Payment, AccountPreferences, DocumentDefaults, Notification,
+                    Invoice, InvoiceLine, Payment, AccountPreferences, DocumentDefaults, Notification, DemoDataset, RequestLimit,
                 ):
                     editor.create_model(model)
         except Exception:

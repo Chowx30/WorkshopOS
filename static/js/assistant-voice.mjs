@@ -16,7 +16,7 @@ export const conversationalReply = (code) => (
 );
 const RECOVERABLE = new Set([
     "request_limit", "tool_limit", "tool_loop", "network_error", "timeout", "api_error",
-    "conversation_busy", "stale_turn", "rate_limited", "web_rate_limited",
+    "conversation_busy", "stale_turn", "rate_limited", "web_rate_limited", "web_daily_limit",
 ]);
 
 export const VoiceTiming = Object.freeze({

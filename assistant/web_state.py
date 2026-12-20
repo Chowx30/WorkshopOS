@@ -2,9 +2,11 @@ import json
 from contextlib import contextmanager
 from datetime import timedelta
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.sessions.models import Session
+from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
@@ -68,17 +70,26 @@ def gate_request(leased, *, provider_request=False):
         use_provider_budget(now)
 
 
+@transaction.atomic
 def use_provider_budget(now):
     window = now.replace(second=0, microsecond=0)
     try:
         limit = max(1, min(int(settings.GEMINI_WEB_REQUESTS_PER_MINUTE), 60))
     except (TypeError, ValueError):
         limit = 8
-    GeminiWebQuota.objects.get_or_create(pk=1, defaults={'window': window})
-    quota = GeminiWebQuota.objects.filter(pk=1)
-    quota.filter(window__lt=window).update(window=window, requests=0)
-    if not quota.filter(window=window, requests__lt=limit).update(requests=F('requests') + 1):
+    if not take_budget(1, window, limit):
         raise ToolError('web_rate_limited', 'Ask AI reached its request limit. Try again in a minute.')
+    if daily_limit := settings.GEMINI_WEB_REQUESTS_PER_DAY:
+        day = now.astimezone(ZoneInfo('America/Los_Angeles')).replace(hour=0, minute=0, second=0, microsecond=0)
+        if not take_budget(2, day, daily_limit):
+            raise ToolError('web_daily_limit', 'The demonstration reached its daily Ask AI budget. Try again tomorrow Pacific time.')
+
+
+def take_budget(key, window, limit):
+    GeminiWebQuota.objects.get_or_create(pk=key, defaults={'window': window})
+    quota = GeminiWebQuota.objects.filter(pk=key)
+    quota.filter(window__lt=window).update(window=window, requests=0)
+    return quota.filter(window=window, requests__lt=limit).update(requests=F('requests') + 1)
 
 
 def save_conversation(conversation, leased):

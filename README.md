@@ -1,6 +1,12 @@
 # WorkshopOS
 Automotive Workshop Management &amp; Service Platform built with Django.
 
+## Faculty demonstration and production release
+
+- [Production deployment](docs/production-deployment.md) covers Render Free, Supabase TLS, verified migrations, backups, secrets, and alert scheduling.
+- [Faculty demonstration](docs/faculty-demonstration.md) covers the fictional dataset, the workshop and car owner walkthrough, and physical device checks.
+- [Final release checklist](docs/final-release-checklist.md) records local verification and the checks needed before opening the site.
+
 ## Workshop model
 
 `workshops.Workshop` requires a name and an owner. Contact and location details are
