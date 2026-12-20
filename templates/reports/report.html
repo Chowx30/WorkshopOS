@@ -27,6 +27,7 @@
 {% if chart %}
 <section class="card workspace-card p-3 mb-3">
     <h2>Daily collections</h2>
+    {% if chart_has_earlier_dates %}<p class="text-secondary mb-2">Showing the 30 most recent dates with collections. The Finance report includes the full period.</p>{% endif %}
     <ul class="list-unstyled mb-0">
     {% for day, amount in chart %}<li class="row g-2 align-items-center py-1"><span class="col-12 col-sm-3">{{ day|date:'j M' }}</span><meter class="col-7 col-sm-6" value="{{ amount|stringformat:'f' }}" min="0" max="{{ chart_max|stringformat:'f' }}" aria-label="Collections on {{ day|date:'j M' }}"></meter><strong class="col-5 col-sm-3 text-end">BDT {{ amount|floatformat:'2g' }}</strong></li>{% endfor %}
     </ul>

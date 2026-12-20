@@ -38,9 +38,11 @@ def report(request, category='overview', output='html'):
                 writer.writerows([safe_csv_text(value) for value in row] for row in section['rows'])
                 writer.writerow([])
             return response
+    displayed_chart = chart[-30:]
     context = page_context(
         request, reports_navigation=True, category=category, categories=CATEGORIES, title=CATEGORIES[category],
-        form=form, period=period, summary=summary, tables=tables, chart=chart[:30],
-        chart_max=max((amount for _, amount in chart), default=1) or 1, printable=output == 'print',
+        form=form, period=period, summary=summary, tables=tables, chart=displayed_chart,
+        chart_has_earlier_dates=len(chart) > len(displayed_chart),
+        chart_max=max((amount for _, amount in displayed_chart), default=1) or 1, printable=output == 'print',
     )
     return render(request, 'reports/report.html', context, status=200 if form.is_valid() else 400)

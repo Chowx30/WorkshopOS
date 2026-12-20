@@ -98,12 +98,13 @@ def outstanding_rows(workshop):
     return with_payment_total(issued(workshop)).filter(grand_total__gt=F('paid_total'))
 
 
-def active_customers(jobs, period):
-    return jobs.filter(period.condition('created_at') | period.condition('completed_at')).order_by().values('customer_id').distinct()
-
-
 def overview(workshop, period):
     jobs = workshop_jobs(workshop)
+    job_counts = jobs.aggregate(
+        completed=Count('pk', filter=period.condition('completed_at') & Q(status=JobCard.Status.COMPLETED)),
+        active=Count('pk', filter=ACTIVE),
+        customers=Count('customer_id', distinct=True, filter=period.condition('created_at') | period.condition('completed_at')),
+    )
     period_invoices = period.apply(issued(workshop), 'issued_at')
     amounts = period_invoices.aggregate(value=Sum('grand_total', default=ZERO))
     parts = InvoiceLine.objects.filter(invoice__in=period_invoices, kind=InvoiceLine.Kind.PART).aggregate(quantity=Sum('quantity', default=0))
@@ -111,10 +112,10 @@ def overview(workshop, period):
         ('Invoiced in period (BDT)', rounded(amounts['value'])),
         ('Collected in period (BDT)', collected_total(workshop, period)),
         ('Current outstanding (BDT)', finance_summary(issued(workshop))['outstanding']),
-        ('Completed jobs in period', period.apply(jobs.filter(status=JobCard.Status.COMPLETED), 'completed_at').count()),
-        ('Currently active repairs', jobs.filter(ACTIVE).count()),
+        ('Completed jobs in period', job_counts['completed']),
+        ('Currently active repairs', job_counts['active']),
         ('Booking requests in period', period.apply(workshop_bookings(workshop), 'created_at').count()),
-        ('Active customers in period', active_customers(jobs, period).count()),
+        ('Active customers in period', job_counts['customers']),
         ('Part units billed in period', parts['quantity']),
     ]
 
@@ -266,13 +267,14 @@ def quotations(workshop, period):
 
 def customers(workshop, period):
     rows = workshop_jobs(workshop)
-    active = active_customers(rows, period)
-    returning = workshop.customers.filter(pk__in=active).filter(pk__in=rows.filter(created_at__lt=day_bounds(period.start)[0]).values('customer_id'))
+    new_jobs = period.apply(rows, 'created_at').order_by().values('customer_id')
+    earlier_jobs = rows.filter(created_at__lt=day_bounds(period.start)[0]).order_by().values('customer_id')
+    returning = workshop.customers.filter(pk__in=new_jobs).filter(pk__in=earlier_jobs)
     completed = period.apply(rows.filter(status=JobCard.Status.COMPLETED), 'completed_at').order_by().values('customer_id').distinct().count()
     balance = invoice_balances(workshop)
     return [metrics('Customer activity and current balances', [
         ('New customers in period', period.apply(workshop.customers.all(), 'created_at').count()),
-        ('Returning customers with prior Job Cards', returning.count()), ('Customers with completed services in period', completed),
+                    ('Returning customers with new Job Cards', returning.count()), ('Customers with completed services in period', completed),
         ('Customers currently owing a balance', len(balance)),
     ]), table('Current outstanding balances', ('Customer', 'Outstanding BDT'), balance)]
 

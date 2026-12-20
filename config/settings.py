@@ -53,6 +53,18 @@ ALLOWED_HOSTS = [
     for host in os.getenv("ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+
+SECURE_SSL_REDIRECT = os.getenv('WORKSHOPOS_REQUIRE_HTTPS', '').strip().lower() in {'true', '1', 'yes', 'on'}
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+SECURE_HSTS_SECONDS = int(os.getenv('WORKSHOPOS_HSTS_SECONDS', '0')) if SECURE_SSL_REDIRECT else 0
+if SECURE_SSL_REDIRECT and os.getenv('WORKSHOPOS_TRUST_HTTPS_PROXY', '').strip().lower() in {'true', '1', 'yes', 'on'}:
+    # Enable only behind a controlled proxy that replaces client-supplied values.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -138,7 +150,9 @@ DATABASES = {
 }
 # Keep PostgreSQL encrypted while allowing an isolated local SQLite database.
 if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
-    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
+    postgres_options = DATABASES["default"].setdefault("OPTIONS", {})
+    if postgres_options.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+        postgres_options["sslmode"] = "require"
 
 
 # Password validation

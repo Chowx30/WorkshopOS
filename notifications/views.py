@@ -41,15 +41,19 @@ def target_url(user, notice):
     match notice.target:
         case Notification.Target.BOOKING:
             rows = workshop_bookings(workshop) if owner else customer_bookings(user)
+            rows = rows.filter(workshop_id=workshop)
             route = 'workshops:booking_detail' if owner else 'customer_portal:booking_detail'
         case Notification.Target.QUOTATION:
             rows = owner_quotes(workshop) if owner else customer_quotes(user)
+            rows = rows.filter(job__workshop_id=workshop)
             route = 'quotations:detail'
         case Notification.Target.JOB:
             rows = workshop_jobs(workshop) if owner else customer_jobs(user)
+            rows = rows.filter(workshop_id=workshop)
             route = 'job_cards:detail' if owner else 'customer_portal:repair_detail'
         case Notification.Target.INVOICE:
             rows = workshop_invoices(workshop) if owner else customer_invoices(user)
+            rows = rows.filter(job__workshop_id=workshop)
             route = 'billing:detail' if owner else 'customer_portal:invoice_detail'
         case Notification.Target.INVENTORY:
             if not owner:

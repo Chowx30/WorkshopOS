@@ -273,11 +273,22 @@ def convert_quote(owner, job_id, quote_id, *, token, invoice_token):
     return invoice, True
 
 
+def _exceeds_approved_unit_tiers(approved, billed):
+    available = 0
+    for price in sorted(approved.keys() | billed.keys(), reverse=True):
+        available += approved[price] - billed[price]
+        if available < 0:
+            return True
+    return False
+
+
 def compare_invoice_quote(quote, lines, total):
     approved = defaultdict(lambda: [0, ZERO, ZERO])
     billed = defaultdict(lambda: [0, ZERO, ZERO])
+    approved_tiers = defaultdict(Counter)
+    billed_tiers = defaultdict(Counter)
     descriptions = {}
-    for rows, totals in ((quote.lines.all(), approved), (lines, billed)):
+    for rows, totals, tiers in ((quote.lines.all(), approved, approved_tiers), (lines, billed, billed_tiers)):
         for line in rows:
             if line.kind == Kind.PART:
                 key = (line.kind, line.item_id if isinstance(line, QuotationLine) else line.usage.item_id)
@@ -286,6 +297,7 @@ def compare_invoice_quote(quote, lines, total):
             descriptions.setdefault(key, line.description)
             quantity, amount, highest = totals[key]
             totals[key] = [quantity + line.quantity, amount + line.total, max(highest, line.unit_price)]
+            tiers[key][line.unit_price] += line.quantity
     problems = []
     if total is not None and total > quote.total:
         problems.append('The final total exceeds the approved quotation.')
@@ -294,13 +306,14 @@ def compare_invoice_quote(quote, lines, total):
     for key, name in descriptions.items():
         quantity, amount, highest = billed[key]
         old_quantity, old_amount, old_highest = approved[key]
-        if (quantity, amount, highest) != (old_quantity, old_amount, old_highest):
+        tier_increase = _exceeds_approved_unit_tiers(approved_tiers[key], billed_tiers[key])
+        if (quantity, amount, highest) != (old_quantity, old_amount, old_highest) or tier_increase:
             differences.append({
                 'description': name, 'kind': Kind(key[0]).label, 'approved_quantity': old_quantity,
                 'billed_quantity': quantity, 'approved_amount': old_amount, 'billed_amount': amount,
                 'approved_unit_max': old_highest, 'billed_unit_max': highest,
             })
-        exceeded |= bool(amount and (quantity > old_quantity or amount > old_amount or highest > old_highest))
+        exceeded |= quantity > old_quantity or amount > old_amount or highest > old_highest or tier_increase
     if exceeded:
         problems.append('A billed line exceeds the approved quantity, unit price or scope.')
     return differences, problems

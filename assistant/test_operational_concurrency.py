@@ -16,7 +16,7 @@ from workshops.models import Workshop
 from .tools import confirm_tool, execute_tool
 
 
-@skipUnlessDBFeature('has_select_for_update_no_key')
+@skipUnlessDBFeature('has_select_for_no_key_update')
 class PostgreSQLAssistantConfirmationTests(TransactionTestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username='parallel-ai-owner', role=User.Role.WORKSHOP_ADMIN)
