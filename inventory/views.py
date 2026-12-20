@@ -1,17 +1,14 @@
 import csv
-from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
-from django.utils import timezone
 from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
@@ -24,7 +21,7 @@ from job_cards.queries import workshop_jobs
 from workshops.models import Workshop
 
 from .csv_utils import safe_csv_text
-from .forms import InventoryFilterForm, InventoryItemForm
+from .forms import InventoryEditForm, InventoryFilterForm, InventoryItemForm
 from .models import InventoryItem
 from .queries import filter_inventory, inventory_summary, lock_inventory_rows
 from .validation import DUPLICATE_PART_NUMBER, is_part_number_conflict
@@ -71,13 +68,7 @@ class InventoryListView(InventoryAccessMixin, InventoryFilterMixin, ListView):
     def get_queryset(self):
         queryset = super().get_queryset()
         # Overview cards describe the entire workshop, independent of the current filters.
-        self.summary = inventory_summary(queryset)
-        # Tab badges count real items in this workshop, including the seven-day recent window.
-        self.stock_counts = queryset.aggregate(
-            in_stock=Count('pk', filter=Q(quantity__gt=F('reorder_level'))),
-            out_of_stock=Count('pk', filter=Q(quantity=0)),
-            recently_added=Count('pk', filter=Q(created_at__gte=timezone.now() - timedelta(days=7))),
-        )
+        self.summary, self.stock_counts = inventory_summary(queryset)
         return self.filtered_inventory(queryset)
 
     def get_context_data(self, **kwargs):
@@ -129,6 +120,7 @@ class InventoryCreateView(InventoryAccessMixin, InventoryFormMixin, CreateView):
 @method_decorator(csrf_protect, name='dispatch')
 class InventoryUpdateView(InventoryAccessMixin, InventoryFormMixin, UpdateView):
     success_message = 'Inventory item updated successfully.'
+    form_class = InventoryEditForm
 
     def post(self, request, *args, **kwargs):
         with transaction.atomic():

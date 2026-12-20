@@ -13,9 +13,10 @@
         {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
         <form method="post" action="{% if item %}{% url 'inventory:edit' item.pk %}{% else %}{% url 'inventory:add' %}{% endif %}">
             {% csrf_token %}
+            {% for field in form.hidden_fields %}{{ field }}{% endfor %}
             {# Render only the fields allowed by the inventory ModelForm. #}
             <div class="row g-4">
-                {% for field in form %}<div class="{% if field.name == 'description' %}col-12{% else %}col-12 col-md-6{% endif %}">
+                {% for field in form.visible_fields %}<div class="{% if field.name == 'description' %}col-12{% else %}col-12 col-md-6{% endif %}">
                     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="workshop-required">(required)</span>{% endif %}</label>
                     {{ field }}
                     {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}

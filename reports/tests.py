@@ -1,5 +1,6 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.test import Client
@@ -62,6 +63,39 @@ class ReportsTests(QuotationFixture):
         self.assertEqual((counts['Issued quotations'], counts['Approved quotations'], counts['Rejected quotations']), (1, 1, 0))
         self.assertEqual(second.total, counts['Approved quotation value (BDT)'])
         self.assertEqual(dict(queries.inventory(self.workshop, today)[0]['rows'])['Total stock quantity'], 8)
+
+    def test_returning_customer_needs_a_new_job_after_a_previous_visit(self):
+        earlier = datetime(2024, 2, 28, 14, tzinfo=UTC)
+        in_period = datetime(2024, 2, 28, 18, tzinfo=UTC)
+        leap_day = queries.business_period('today', today=date(2024, 2, 29))
+        JobCard.objects.filter(pk=self.job.pk).update(created_at=earlier, completed_at=in_period, status=JobCard.Status.COMPLETED)
+        metrics = dict(queries.customers(self.workshop, leap_day)[0]['rows'])
+        self.assertEqual(metrics['Returning customers with new Job Cards'], 0)
+        self.assertEqual(metrics['Customers with completed services in period'], 1)
+        JobCard.objects.create(workshop=self.workshop, customer=self.workshop_customer, vehicle=self.vehicle,
+                               created_at=in_period, complaint='Fictional return visit')
+        self.assertEqual(dict(queries.customers(self.workshop, leap_day)[0]['rows'])['Returning customers with new Job Cards'], 1)
+        self.assertEqual(dict(queries.overview(self.workshop, leap_day))['Active customers in period'], 1)
+
+    def test_presets_cross_month_and_year_boundaries(self):
+        jan_1 = date(2025, 1, 1)
+        expected = {
+            'today': (jan_1, jan_1), 'yesterday': (date(2024, 12, 31), date(2024, 12, 31)),
+            'last7': (date(2024, 12, 26), jan_1), 'last30': (date(2024, 12, 3), jan_1),
+            'month': (jan_1, date(2025, 1, 31)), 'previous_month': (date(2024, 12, 1), date(2024, 12, 31)),
+        }
+        for name, (start, end) in expected.items():
+            with self.subTest(preset=name):
+                self.assertEqual(queries.business_period(name, today=jan_1), queries.Period(start, end))
+        self.assertEqual(queries.business_period('previous_month', today=date(2024, 3, 1)).end, date(2024, 2, 29))
+
+    def test_overview_labels_recent_chart_when_a_long_period_is_selected(self):
+        days = [(date(2024, 1, 1) + timedelta(days=i), Decimal(i + 1)) for i in range(31)]
+        self.client.force_login(self.owner)
+        with patch('reports.views.collections_by_period', return_value=days):
+            response = self.client.get(reverse('reports:overview'), {'period': 'custom', 'start': '2024-01-01', 'end': '2024-01-31'})
+        self.assertEqual(response.context['chart'], days[1:])
+        self.assertContains(response, '30 most recent dates with collections')
 
     def test_report_pages_exports_and_csv_safety(self):
         self.workshop_customer.full_name = '=Fictional Formula'

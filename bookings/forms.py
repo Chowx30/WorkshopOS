@@ -43,8 +43,8 @@ class WorkshopBookingSearchForm(BookingSearchForm):
 
     def clean_date(self):
         value = self.cleaned_data['date']
-        if value == date.max:
-            raise forms.ValidationError('Choose an earlier appointment date.')
+        if value == date.max or value == date.min:
+            raise forms.ValidationError('Choose an appointment date within the supported calendar range.')
         return value
 
 

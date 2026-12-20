@@ -114,6 +114,16 @@ class InvoiceTests(OperationsFixture):
         self.assertContains(self.client.get(reverse('billing:list'), {'status': 'paid'}), invoice.reference)
         self.assertNotContains(self.client.get(reverse('billing:list'), {'status': 'partial'}), invoice.reference)
 
+    def test_fully_discounted_invoice_has_no_balance_or_cash_receipt(self):
+        invoice = self.issue_bill(parts=False, discount=Decimal('100.25'))
+        self.assertEqual((invoice.grand_total, invoice.outstanding, invoice.payment_status),
+                         (Decimal('0'), Decimal('0'), Invoice.PaymentStatus.PAID))
+        self.assertFalse(invoice.payments.exists())
+        with self.assertRaises(ValidationError):
+            self.pay('0.01')
+        self.assertContains(self.client.get(reverse('billing:list'), {'status': 'paid'}), invoice.reference)
+        self.assertEqual(finance_summary(workshop_invoices(self.workshop))['collected'], Decimal('0'))
+
     def test_draft_payment_is_rejected_and_failed_append_rolls_back(self):
         draft = self.draft(parts=False)
         with self.assertRaisesMessage(ValidationError, 'Issue the invoice'):

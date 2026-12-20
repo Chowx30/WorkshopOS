@@ -8,7 +8,9 @@ from django.utils import timezone
 
 from accounts.models import User
 from billing.models import Invoice
+from billing.services import invoice_preview, issue_invoice, record_payment
 from bookings.models import ServiceBooking
+from customers.linking import issue_link_code
 from inventory.models import InventoryItem
 from job_cards.models import JobCard
 from notifications.models import Notification
@@ -17,6 +19,7 @@ from workshops.models import Technician, Workshop, WorkshopService
 from workshops.operating_hours import WEEKDAYS, WORKSHOP_TIME_ZONE, save_weekly_operating_hours
 
 from .models import Quotation
+from .tests import QuotationFixture
 
 
 class CustomerAuthorizationJourneyTests(TestCase):
@@ -155,3 +158,33 @@ class CustomerAuthorizationJourneyTests(TestCase):
         summary = dict(staff.get(reverse('reports:overview')).context['summary'])
         self.assertEqual((summary['Invoiced in period (BDT)'], summary['Collected in period (BDT)'], summary['Current outstanding (BDT)']),
                          (Decimal('450'), Decimal('450'), Decimal('0')))
+
+
+class WalkInHistoryTests(QuotationFixture):
+    def test_walk_in_history_becomes_available_only_after_the_verified_account_link(self):
+        self.workshop_customer.account = None
+        self.workshop_customer.save(update_fields=['account'])
+        quote = self.send(self.draft())
+        decision = self.decide(quote, actor=self.owner, source='in_person')
+        self.job.status = JobCard.Status.COMPLETED
+        self.job.save(update_fields=['status'])
+        draft, _ = self.convert(decision)
+        invoice, _ = issue_invoice(self.owner, self.job.pk, revision=invoice_preview(draft)['revision'])
+        record_payment(self.owner, self.job.pk, amount=Decimal('350'), method='cash', transaction_reference='', token=uuid4())
+        invoice_url = reverse('customer_portal:invoice_detail', args=[invoice.pk])
+        quote_url = reverse('quotations:detail', args=[decision.pk])
+        self.client.force_login(self.customer)
+        for url in (invoice_url, quote_url):
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+        code, _ = issue_link_code(self.owner, self.workshop_customer.pk)
+        preview_url = reverse('customer_portal:confirm_link')
+        self.assertRedirects(self.client.post(reverse('customer_portal:link'), {'code': code}), preview_url)
+        token = self.client.get(preview_url).context['form'].initial['confirmation']
+        self.assertRedirects(self.client.post(preview_url, {'confirmation': token}), reverse('customer_portal:dashboard'))
+        self.assertContains(self.client.get(quote_url), 'Offline · in person')
+        self.assertContains(self.client.get(invoice_url), 'Paid')
+        self.assertContains(self.client.get(reverse('customer_portal:dashboard')), self.job.reference)
+        self.client.force_login(self.other)
+        for url in (invoice_url, quote_url):
+            self.assertEqual(self.client.get(url).status_code, 404)

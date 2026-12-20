@@ -154,15 +154,20 @@ class JobPartTests(OperationsFixture):
         InventoryItem.objects.filter(pk=self.item.pk).update(part_name='Renamed part', billing_unit_price=Decimal('999.33'))
         with self.assertRaisesMessage(ValidationError, 'Parts usage changed'):
             self.issue(2)
-        usage, _ = self.issue(4, first_movement.pk)
+        usage, _ = self.issue(5, first_movement.pk)
         self.assertEqual((usage.part_name, usage.unit_price), ('Fictional brake pad', Decimal('205.25')))
-        self.assertEqual(usage.total, Decimal('821.00'))
+        self.assertEqual(usage.total, Decimal('1026.25'))
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 5)
+        usage, _ = self.issue(4, usage.movements.first().pk)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 6)
         self.issue(0, usage.movements.first().pk)
         self.item.refresh_from_db()
         usage.refresh_from_db()
         self.assertEqual((self.item.quantity, usage.quantity), (10, 0))
         self.assertEqual(JobPartUsage.objects.count(), 1)
-        self.assertEqual([row.issued_quantity for row in reversed(list(usage.movements.all()))], [3, 1, -4])
+        self.assertEqual([row.issued_quantity for row in reversed(list(usage.movements.all()))], [3, 2, -1, -4])
         self.assertContains(self.client.get(reverse('inventory:job_history', args=[self.item.pk])), self.job.reference)
 
     def test_invalid_requests_foreign_stock_and_insufficient_stock_do_not_write(self):
@@ -187,6 +192,8 @@ class JobPartTests(OperationsFixture):
         self.assertFalse(JobStockMovement.objects.exists())
 
     def test_manual_and_ai_stock_edits_respect_existing_approval_and_keep_billing_price(self):
+        url = reverse('inventory:edit', args=[self.item.pk])
+        revision = self.client.get(url).context['form'].initial['revision']
         preview = adjust_inventory_stock(self.workshop, {'item_id': self.item.pk, 'direction': 'increase', 'quantity': 5})
         self.issue()
         with self.assertRaises(ToolError) as error:
@@ -195,9 +202,9 @@ class JobPartTests(OperationsFixture):
         refreshed = adjust_inventory_stock(self.workshop, {'item_id': self.item.pk, 'direction': 'increase', 'quantity': 5})
         apply_adjust_inventory_stock(self.workshop, refreshed.operation)
         # This editor opened at 10. Editing metadata must retain the live quantity of 13.
-        response = self.client.post(reverse('inventory:edit', args=[self.item.pk]), {
+        response = self.client.post(url, {
             'part_name': 'Adjusted name', 'part_number': self.item.part_number, 'category': '', 'brand': '', 'description': '',
-            'quantity': 10, 'initial-quantity': 10, 'unit_price': '111.11', 'reorder_level': 1, 'storage_location': '',
+            'quantity': 10, 'revision': revision, 'unit_price': '111.11', 'reorder_level': 1, 'storage_location': '',
         })
         self.assertEqual(response.status_code, 302)
         self.item.refresh_from_db()

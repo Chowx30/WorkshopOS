@@ -21,7 +21,7 @@ from .models import JobCard, JobStockMovement
 from .operations import set_job_part_quantity
 
 
-@skipUnlessDBFeature('has_select_for_update_no_key')
+@skipUnlessDBFeature('has_select_for_no_key_update')
 class PostgreSQLOperationConcurrencyTests(TransactionTestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username='parallel-owner', role=User.Role.WORKSHOP_ADMIN)

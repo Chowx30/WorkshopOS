@@ -111,6 +111,11 @@ class BookingTests(TestCase):
         self.assertEqual(WorkshopCustomer.objects.count(), 0)
         self.assertEqual(JobCard.objects.count(), 0)
 
+    def test_booking_directory_rejects_unrepresentable_business_dates(self):
+        for value in ('0001-01-01', '9999-12-31'):
+            response = self.staff.get(reverse('workshops:bookings'), {'date': value})
+            self.assertContains(response, 'supported calendar range')
+
     def test_returning_customer_prefill_and_empty_garage_action(self):
         self.linked()
         self.assertEqual(self.client.get(self.request_url).context['form'].initial['contact_phone'], '01700000000')

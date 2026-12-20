@@ -71,6 +71,9 @@ class NotificationTests(QuotationFixture):
                target_id=self.job.pk, event_key='fictional:bad-target', message='Generic repair update')
         forged = Notification.objects.get(recipient=self.other)
         self.assertEqual(client.get(reverse('notifications:open', args=[forged.pk])).status_code, 404)
+        client.force_login(self.customer)
+        Notification.objects.filter(pk=notice.pk).update(workshop=self.other_workshop)
+        self.assertEqual(client.get(reverse('notifications:open', args=[notice.pk])).status_code, 404)
 
     def test_scheduled_alerts_are_repeatable(self):
         quote = self.send(self.draft())
@@ -83,3 +86,11 @@ class NotificationTests(QuotationFixture):
         quote.refresh_from_db()
         self.assertEqual(quote.status, 'expired')
         self.assertEqual(Notification.objects.filter(recipient=self.owner).count(), 2)
+        type(self.job).objects.filter(pk=self.job.pk).update(estimated_completion=now - timedelta(hours=2))
+        for _ in range(2):
+            call_command('check_operational_alerts', stdout=StringIO())
+        self.assertEqual(Notification.objects.filter(recipient=self.owner).count(), 3)
+        AccountPreferences.objects.create(account=self.owner, repair_updates=False)
+        type(self.job).objects.filter(pk=self.job.pk).update(estimated_completion=now - timedelta(hours=3))
+        call_command('check_operational_alerts', stdout=StringIO())
+        self.assertEqual(Notification.objects.filter(recipient=self.owner).count(), 3)

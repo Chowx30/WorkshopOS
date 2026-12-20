@@ -59,7 +59,7 @@ def _lock_service(workshop, service_id):
 def create_booking(customer, *, workshop_id, service_id, vehicle_id, appointment_at, submission_token, contact_name,
                    contact_phone, contact_email, complaint):
     # A garage row is the shared lock for concurrent requests, including requests at different workshops.
-    vehicle = PersonalVehicle.objects.select_for_update(no_key=True).filter(
+    vehicle = PersonalVehicle.objects.select_for_update(of=('self',), no_key=True).filter(
         pk=vehicle_id, owner_id=customer.pk, owner__role=User.Role.CUSTOMER, owner__is_active=True,
     ).first()
     if vehicle is None:
@@ -69,6 +69,12 @@ def create_booking(customer, *, workshop_id, service_id, vehicle_id, appointment
     workshop = discoverable_workshops().select_for_update(no_key=True).filter(pk=workshop_id).first()
     if workshop is None:
         raise ValidationError('This workshop is no longer taking new bookings.')
+    # Conversions can lock this account after the workshop. Locking it in the
+    # initial garage query would invert that order for different garage vehicles.
+    if not User.objects.select_for_update(no_key=True).filter(
+        pk=customer.pk, role=User.Role.CUSTOMER, is_active=True,
+    ).exists():
+        raise ValidationError('Your Car Owner account is no longer active.')
     service = _lock_service(workshop, service_id)
     end = _validate_appointment(workshop, appointment_at, service.duration_minutes, timezone.now())
     if ServiceBooking.objects.filter(personal_vehicle=vehicle, status__in=ACTIVE_STATUSES,
